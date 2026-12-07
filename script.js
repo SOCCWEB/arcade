@@ -26,9 +26,11 @@ const games = [
   {number:20,title:'Stick World Adventure',creator:'',laptop:true,mobile:true,art:'🗺️',color:'#70b85a',href:'games/stick-world-adventure.html',addedAt:'2026-12-07'},
   {number:21,title:'Stickman Action Fight',creator:'',laptop:true,mobile:true,art:'⚔️',color:'#8d6be8',href:'games/stickman-action-fight.html',addedAt:'2026-12-07'},
   {number:22,title:'Sister Fun Day',creator:'',laptop:true,mobile:true,art:'💖',color:'#ec6fa6',href:'games/sister-fun-day.html',addedAt:'2026-12-07'},
-  ...Array.from({length:23},(_,i)=>({number:i+23,title:`Game slot ${String(i+23).padStart(2,'0')}`,creator:'SOCC Creator',laptop:true,mobile:true}))
+  {number:23,title:'Skyline Flow 2088',creator:'Mr. Chris',laptop:true,mobile:false,art:'🏙️',color:'#ff6b2b',href:'games/skyline-flow-2088.html',addedAt:'2026-12-07'},
+  ...Array.from({length:22},(_,i)=>({number:i+24,title:`Game slot ${String(i+24).padStart(2,'0')}`,creator:'SOCC Creator',laptop:true,mobile:true}))
 ];
 const newest = [
+  {number:23,icon:'🏙️',title:'Skyline Flow 2088',art:'🏙️',color:'#ff6b2b',href:'games/skyline-flow-2088.html'},
   {number:22,icon:'💖',title:'Sister Fun Day',art:'💖',color:'#ec6fa6',href:'games/sister-fun-day.html'},
   {number:14,icon:'⚽',title:"Ari's Soccer World 3D",art:'⚽',color:'#49b66b',href:'games/aris-soccer-world-3d.html'},
   {number:15,icon:'🐉',title:'Dragon Kingdom',art:'🐉',color:'#d95b5b',href:'games/dragon-kingdom.html'},
@@ -39,8 +41,7 @@ const newest = [
   {number:20,icon:'🗺️',title:'Stick World Adventure',art:'🗺️',color:'#70b85a',href:'games/stick-world-adventure.html'},
   {number:21,icon:'⚔️',title:'Stickman Action Fight',art:'⚔️',color:'#8d6be8',href:'games/stickman-action-fight.html'},
   {number:10,icon:'🍍',title:'Pineapple Head',art:'🍍',color:'#e5b83e',href:'games/pineapple-head.html'},
-  {number:1,icon:'🛹',title:'Endless Skater',art:'🛹',color:'#a9d94d',href:'games/endless-skater.html'},
-  {number:12,icon:'⛏️',title:'Bobby Game',art:'⛏️',color:'#56a6b5',href:'games/bobby-game.html'}
+  {number:1,icon:'🛹',title:'Endless Skater',art:'🛹',color:'#a9d94d',href:'games/endless-skater.html'}
 ];
 const gameGrid=document.querySelector('#games-grid');
 const filter=document.querySelector('#support-filter');
