@@ -17,21 +17,29 @@ const games = [
   {number:11,title:'La Festa Simulator',featured:true,featuredOrder:1,creator:'JP',laptop:true,mobile:true,art:'🍕',color:'#ca5946',href:'games/la-festa-simulator.html',updatedAt:'2026-10-31'},
   {number:12,title:'Bobby Game',creator:'CB',laptop:true,mobile:false,art:'⛏️',color:'#56a6b5',href:'games/bobby-game.html',updatedAt:'2026-11-08'},
   {number:13,title:'BasketBall Showdown',creator:'MS',laptop:true,mobile:false,art:'🏀',color:'#5680c5',href:'games/basketball-showdown.html',updatedAt:'2026-10-29'},
-  ...Array.from({length:32},(_,i)=>({number:i+14,title:`Game slot ${String(i+14).padStart(2,'0')}`,creator:'SOCC Creator',laptop:true,mobile:true}))
+  {number:14,title:"Ari's Soccer World 3D",creator:'',laptop:true,mobile:true,art:'⚽',color:'#49b66b',href:'games/aris-soccer-world-3d.html',addedAt:'2026-12-07'},
+  {number:15,title:'Dragon Kingdom',creator:'',laptop:true,mobile:true,art:'🐉',color:'#d95b5b',href:'games/dragon-kingdom.html',addedAt:'2026-12-07'},
+  {number:16,title:'Gymnastics Fame!',creator:'',laptop:true,mobile:true,art:'🤸‍♀️',color:'#e06db0',href:'games/gymnastics-fame.html',addedAt:'2026-12-07'},
+  {number:17,title:'Laser Eyes Craft',creator:'',laptop:true,mobile:true,art:'⚡',color:'#4b9be0',href:'games/laser-eyes-craft.html',addedAt:'2026-12-07'},
+  {number:18,title:'Pitch Juke 3D',creator:'',laptop:true,mobile:true,art:'🥅',color:'#38a89d',href:'games/pitch-juke-3d.html',addedAt:'2026-12-07'},
+  {number:19,title:'Shopping Spree!',creator:'',laptop:true,mobile:true,art:'🛍️',color:'#f0a34a',href:'games/shopping-spree.html',addedAt:'2026-12-07'},
+  {number:20,title:'Stick World Adventure',creator:'',laptop:true,mobile:true,art:'🗺️',color:'#70b85a',href:'games/stick-world-adventure.html',addedAt:'2026-12-07'},
+  {number:21,title:'Stickman Action Fight',creator:'',laptop:true,mobile:true,art:'⚔️',color:'#8d6be8',href:'games/stickman-action-fight.html',addedAt:'2026-12-07'},
+  ...Array.from({length:24},(_,i)=>({number:i+22,title:`Game slot ${String(i+22).padStart(2,'0')}`,creator:'SOCC Creator',laptop:true,mobile:true}))
 ];
 const newest = [
+  {number:14,icon:'⚽',title:"Ari's Soccer World 3D",art:'⚽',color:'#49b66b',href:'games/aris-soccer-world-3d.html'},
+  {number:15,icon:'🐉',title:'Dragon Kingdom',art:'🐉',color:'#d95b5b',href:'games/dragon-kingdom.html'},
+  {number:16,icon:'🤸‍♀️',title:'Gymnastics Fame!',art:'🤸‍♀️',color:'#e06db0',href:'games/gymnastics-fame.html'},
+  {number:17,icon:'⚡',title:'Laser Eyes Craft',art:'⚡',color:'#4b9be0',href:'games/laser-eyes-craft.html'},
+  {number:18,icon:'🥅',title:'Pitch Juke 3D',art:'🥅',color:'#38a89d',href:'games/pitch-juke-3d.html'},
+  {number:19,icon:'🛍️',title:'Shopping Spree!',art:'🛍️',color:'#f0a34a',href:'games/shopping-spree.html'},
+  {number:20,icon:'🗺️',title:'Stick World Adventure',art:'🗺️',color:'#70b85a',href:'games/stick-world-adventure.html'},
+  {number:21,icon:'⚔️',title:'Stickman Action Fight',art:'⚔️',color:'#8d6be8',href:'games/stickman-action-fight.html'},
   {number:10,icon:'🍍',title:'Pineapple Head',art:'🍍',color:'#e5b83e',href:'games/pineapple-head.html'},
   {number:1,icon:'🛹',title:'Endless Skater',art:'🛹',color:'#a9d94d',href:'games/endless-skater.html'},
   {number:12,icon:'⛏️',title:'Bobby Game',art:'⛏️',color:'#56a6b5',href:'games/bobby-game.html'},
-  {number:11,icon:'🍕',title:'La Festa Simulator',art:'🍕',color:'#ca5946',href:'games/la-festa-simulator.html'},
-  {number:5,icon:'🍩',title:'Donut Mania',art:'🍩',color:'#df78b6',href:'games/donut-mania.html'},
-  {number:13,icon:'🏀',title:'BasketBall Showdown',art:'🏀',color:'#5680c5',href:'games/basketball-showdown.html'},
-  {number:2,icon:'🥔',title:'Potato Wars',art:'🥔',color:'#e79a51',href:'games/potato-wars.html'},
-  {number:3,icon:'⛏️',title:'MineWorld',art:'⛏️',color:'#4ea66e',href:'games/mine-world.html'},
-  {number:4,icon:'🦀',title:"Crabby's Ocean Quest",art:'🦀',color:'#38afc1',href:'games/crabbys-ocean-quest.html'},
-  {number:6,icon:'🐰',title:'Bunny Hops',art:'🐰',color:'#91c958',href:'games/bunny-hops.html'},
-  {number:7,icon:'🍭',title:'Stickgirl Candy Adventure',art:'🍭',color:'#ae75dc',href:'games/stickgirl-candy-adventure.html'},
-  {number:8,icon:'🪐',title:'Astro Explorer',art:'🪐',color:'#587ad3',href:'games/astro-explorer.html'}
+  {number:11,icon:'🍕',title:'La Festa Simulator',art:'🍕',color:'#ca5946',href:'games/la-festa-simulator.html'}
 ];
 const gameGrid=document.querySelector('#games-grid');
 const filter=document.querySelector('#support-filter');
@@ -60,8 +68,9 @@ function renderGames(){
   gameGrid.innerHTML=games.filter(g=>value==='all'||g[value]).map(g=>{
     const supportedDevices=[g.laptop?'laptop':'',g.mobile?'mobile':''].filter(Boolean).join(' and ');
     const deviceIcons=`${g.laptop?`<span class="support-icon" title="Laptop supported">${laptopIcon}</span>`:''}${g.mobile?`<span class="support-icon" title="Mobile supported">${mobileIcon}</span>`:''}`;
-    const card=`<div class="game-thumb" style="--game-art-color:${g.color||'#302b59'}"><span class="slot-number">SLOT ${String(g.number).padStart(2,'0')}</span>${justDroppedBadge(g)}${recentlyUpdatedBadge(g)}<span class="thumb-placeholder ${g.href?'game-art-playable':''}" aria-hidden="true">${g.href?g.art:'＋'}</span></div><div class="game-info"><div class="game-title-row"><span class="game-title">${g.title}</span><span class="support-icons" aria-label="Supported on ${supportedDevices}">${deviceIcons}</span></div><div class="game-byline"><span class="creator"><span class="creator-dot">✦</span>${g.creator}</span><span>${g.href?'PLAY ▶':'♡ 0'}</span></div></div>`;
-    return g.href?`<div class="game-card-shell"><a class="game-card game-card-link" href="${g.href}" aria-label="Play ${g.title} by ${g.creator}${isRecentlyUpdated(g)?', recently updated':''}">${card}</a>${gameDownloadMenu(g)}</div>`:`<article class="game-card" aria-label="${g.title} placeholder">${card}</article>`;
+    const creatorHtml=g.creator?`<span class="creator"><span class="creator-dot">✦</span>${g.creator}</span>`:'<span class="creator"></span>';
+    const card=`<div class="game-thumb" style="--game-art-color:${g.color||'#302b59'}"><span class="slot-number">SLOT ${String(g.number).padStart(2,'0')}</span>${justDroppedBadge(g)}${recentlyUpdatedBadge(g)}<span class="thumb-placeholder ${g.href?'game-art-playable':''}" aria-hidden="true">${g.href?g.art:'＋'}</span></div><div class="game-info"><div class="game-title-row"><span class="game-title">${g.title}</span><span class="support-icons" aria-label="Supported on ${supportedDevices}">${deviceIcons}</span></div><div class="game-byline">${creatorHtml}<span>${g.href?'PLAY ▶':'♡ 0'}</span></div></div>`;
+    return g.href?`<div class="game-card-shell"><a class="game-card game-card-link" href="${g.href}" aria-label="Play ${g.title}${g.creator?` by ${g.creator}`:''}${isRecentlyUpdated(g)?', recently updated':''}">${card}</a>${gameDownloadMenu(g)}</div>`:`<article class="game-card" aria-label="${g.title} placeholder">${card}</article>`;
   }).join('');
 }
 filter.addEventListener('change',renderGames);renderGames();

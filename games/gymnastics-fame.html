@@ -1,0 +1,2671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Gymnastics Fame! — Addy's Big Meet</title>
+  <style>
+    :root {
+      --bg-top: #e0f2fe;
+      --bg-bottom: #fef3c7;
+      --panel: #ffffff;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --pink: #ec4899;
+      --purple: #8b5cf6;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+      --green: #10b981;
+      --red: #ef4444;
+      --shadow: 0 8px 20px rgba(30, 41, 59, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Inter", "Nunito", "Comic Sans MS", "Trebuchet MS", system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, var(--bg-top) 0%, #f8fafc 55%, var(--bg-bottom) 100%);
+      color: var(--ink);
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 12px 12px;
+      gap: 8px;
+    }
+
+    /* Top HUD */
+    .hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel);
+      border-radius: 18px;
+      padding: 8px 14px;
+      box-shadow: var(--shadow);
+      border: 2px solid #e2e8f0;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f472b6, #8b5cf6);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 4px 10px rgba(139, 92, 246, 0.3);
+    }
+
+    .brand-title {
+      font-weight: 900;
+      font-size: 18px;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #db2777, #7c3aed);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .stats-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .stat-pill.fame {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .stat-pill.combo {
+      background: #ede9fe;
+      border-color: #c4b5fd;
+      color: #5b21b6;
+    }
+
+    .stat-pill.mood.happy {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .stat-pill.mood.grumpy {
+      background: #ffedd5;
+      border-color: #fdba74;
+      color: #9a3412;
+    }
+
+    .stat-pill.mood.mad {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+      animation: shakeSmall 0.35s ease-in-out infinite;
+    }
+
+    @keyframes shakeSmall {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-2px); }
+      75% { transform: translateX(2px); }
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+      color: var(--ink);
+      border-radius: 12px;
+      height: 36px;
+      padding: 0 11px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s ease;
+    }
+
+    .icon-btn:hover { background: #f1f5f9; }
+    .icon-btn:active { transform: scale(0.95); }
+
+    /* Equipment Tabs */
+    .equip-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .equip-tab {
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 7px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--ink);
+      box-shadow: 0 3px 0 #cbd5e1;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .equip-tab:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #cbd5e1;
+    }
+
+    .equip-tab.active {
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      color: #ffffff;
+      border-color: #4f46e5;
+      box-shadow: 0 3px 0 #3730a3;
+    }
+
+    .equip-tab .eq-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .equip-tab .eq-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .equip-tab .eq-stars {
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: #f59e0b;
+      flex-shrink: 0;
+    }
+
+    .equip-tab.active .eq-stars {
+      color: #fde047;
+    }
+
+    /* Stage Canvas Container */
+    .stage-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 220px;
+      background: #ffffff;
+      border-radius: 22px;
+      border: 3px solid #cbd5e1;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Overlay Banner inside Stage */
+    .stage-toast {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px) scale(0.92);
+      background: rgba(255, 255, 255, 0.95);
+      border: 3px solid #8b5cf6;
+      border-radius: 999px;
+      padding: 6px 18px;
+      font-weight: 900;
+      font-size: 15px;
+      color: #4c1d95;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      white-space: nowrap;
+      z-index: 5;
+    }
+
+    .stage-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .stage-toast.fall {
+      border-color: #ef4444;
+      color: #b91c1c;
+      background: #fef2f2;
+    }
+
+    .stage-toast.perfect {
+      border-color: #f59e0b;
+      color: #b45309;
+      background: #fffbeb;
+    }
+
+    /* Controls Deck */
+    .controls-deck {
+      background: var(--panel);
+      border-radius: 20px;
+      padding: 10px 12px;
+      border: 2px solid #e2e8f0;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .controls-top {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .move-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .ctrl-btn {
+      border: none;
+      border-radius: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.12s ease, box-shadow 0.1s ease;
+      font-family: inherit;
+    }
+
+    .ctrl-btn:active {
+      transform: translateY(3px);
+    }
+
+    .move-btn {
+      width: 54px;
+      min-height: 54px;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 2px solid #7dd3fc;
+      box-shadow: 0 4px 0 #38bdf8;
+      font-size: 20px;
+    }
+
+    .move-btn:active { box-shadow: 0 1px 0 #38bdf8; }
+
+    .tricks-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .trick-btn {
+      min-height: 54px;
+      padding: 6px 8px;
+      color: #ffffff;
+      font-size: 13px;
+      line-height: 1.1;
+      text-align: center;
+      position: relative;
+    }
+
+    .trick-btn .t-ico { font-size: 18px; }
+    .trick-btn .t-name { font-size: 12px; font-weight: 900; }
+    .trick-btn .t-pts { font-size: 10px; opacity: 0.92; font-weight: 700; }
+    .trick-btn .t-key {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      font-size: 10px;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 6px;
+      padding: 1px 5px;
+    }
+
+    .t-c0 { background: linear-gradient(135deg, #ec4899, #db2777); box-shadow: 0 4px 0 #9d174d; }
+    .t-c0:active { box-shadow: 0 1px 0 #9d174d; }
+    .t-c1 { background: linear-gradient(135deg, #8b5cf6, #7c3aed); box-shadow: 0 4px 0 #5b21b6; }
+    .t-c1:active { box-shadow: 0 1px 0 #5b21b6; }
+    .t-c2 { background: linear-gradient(135deg, #06b6d4, #0284c7); box-shadow: 0 4px 0 #075985; }
+    .t-c2:active { box-shadow: 0 1px 0 #075985; }
+    .t-c3 { background: linear-gradient(135deg, #f59e0b, #ea580c); box-shadow: 0 4px 0 #9a3412; }
+    .t-c3:active { box-shadow: 0 1px 0 #9a3412; }
+
+    .action-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .stick-btn {
+      min-width: 128px;
+      min-height: 54px;
+      padding: 6px 14px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      box-shadow: 0 4px 0 #047857;
+      font-size: 14px;
+    }
+
+    .stick-btn:active { box-shadow: 0 1px 0 #047857; }
+
+    .stick-btn.glow {
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      color: #78350f;
+      box-shadow: 0 4px 0 #b45309, 0 0 18px rgba(245, 158, 11, 0.7);
+      animation: pulseBtn 0.45s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulseBtn {
+      from { transform: scale(1); }
+      to { transform: scale(1.04); }
+    }
+
+    .oops-btn {
+      min-width: 64px;
+      min-height: 54px;
+      padding: 6px 8px;
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 2px solid #fca5a5;
+      box-shadow: 0 4px 0 #f87171;
+      font-size: 11px;
+    }
+
+    .oops-btn:active { box-shadow: 0 1px 0 #f87171; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 24px;
+      max-width: 480px;
+      width: 100%;
+      padding: 20px 22px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
+      border: 3px solid #c4b5fd;
+    }
+
+    .modal-card h2 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      color: #5b21b6;
+    }
+
+    .modal-card p {
+      margin: 0 0 10px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #334155;
+    }
+
+    .modal-list {
+      margin: 0 0 16px;
+      padding-left: 18px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #1e293b;
+    }
+
+    .modal-close {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 12px;
+      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      color: white;
+      font-weight: 900;
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #6d28d9;
+    }
+
+    .modal-close:active { transform: translateY(2px); }
+
+    @media (max-width: 820px) {
+      .controls-top {
+        grid-template-columns: 1fr;
+      }
+      .move-group, .action-group {
+        justify-content: center;
+      }
+      .stick-btn { flex: 1; }
+      .equip-bar {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .brand-sub { display: none; }
+    }
+
+    @media (max-width: 520px) {
+      .tricks-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .trick-btn .t-key { display: none; }
+      .app-shell { padding: 6px 8px 8px; gap: 6px; }
+      .hud { padding: 6px 10px; }
+      .stat-pill { padding: 3px 8px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud">
+      <div class="brand">
+        <div class="brand-badge">🤸‍♀️</div>
+        <div>
+          <div class="brand-title">Gymnastics Fame!</div>
+          <div class="brand-sub">Starring Addy • Stick tricks or make Parent &amp; Coach mad!</div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-pill fame">⭐ Fame: <span id="scoreVal">0</span></div>
+        <div class="stat-pill combo">🔥 Combo: <span id="comboVal">x1</span></div>
+        <div class="stat-pill mood happy" id="moodPill">😊 Crowd: Proud!</div>
+      </div>
+
+      <div class="hud-actions">
+        <button class="icon-btn" id="outfitBtn" title="Change Addy's Leotard">🎀 Outfit</button>
+        <button class="icon-btn" id="soundBtn" title="Toggle Sound">🔊 Sound</button>
+        <button class="icon-btn" id="helpBtn" title="How to Play">❓ Help</button>
+      </div>
+    </header>
+
+    <!-- Equipment Selector (from the sketch!) -->
+    <nav class="equip-bar" aria-label="Gymnastics Equipment">
+      <button class="equip-tab active" data-eq="bar">
+        <span class="eq-left"><span>🎪</span><span class="eq-name">High Bar</span></span>
+        <span class="eq-stars" id="stars-bar">☆☆☆</span>
+      </button>
+      <button class="equip-tab" data-eq="tower">
+        <span class="eq-left"><span>🪜</span><span class="eq-name">Ladder Tower</span></span>
+        <span class="eq-stars" id="stars-tower">☆☆☆</span>
+      </button>
+      <button class="equip-tab" data-eq="beam">
+        <span class="eq-left"><span>🪵</span><span class="eq-name">Balance Beam</span></span>
+        <span class="eq-stars" id="stars-beam">☆☆☆</span>
+      </button>
+      <button class="equip-tab" data-eq="floor">
+        <span class="eq-left"><span>⚡</span><span class="eq-name">Spring Floor</span></span>
+        <span class="eq-stars" id="stars-floor">☆☆☆</span>
+      </button>
+    </nav>
+
+    <!-- Main Game Canvas -->
+    <main class="stage-wrap" id="stageWrap">
+      <div class="stage-toast" id="stageToast">Let's go, Addy!</div>
+      <canvas id="gameCanvas"></canvas>
+    </main>
+
+    <!-- Kid-Friendly Controls -->
+    <section class="controls-deck" aria-label="Game Controls">
+      <div class="controls-top">
+        <div class="move-group">
+          <button class="ctrl-btn move-btn" id="leftBtn" aria-label="Move Left">◀</button>
+          <button class="ctrl-btn move-btn" id="rightBtn" aria-label="Move Right">▶</button>
+        </div>
+
+        <div class="tricks-grid" id="tricksGrid"></div>
+
+        <div class="action-group">
+          <button class="ctrl-btn stick-btn" id="stickBtn">
+            <span>✨ STICK IT!</span>
+            <span style="font-size:10px;opacity:0.9;">SPACE / TAP</span>
+          </button>
+          <button class="ctrl-btn oops-btn" id="oopsBtn" title="Make Addy wipe out on purpose!">
+            <span style="font-size:17px;">🤪</span>
+            <span>OOPS!</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- How to Play Modal -->
+  <div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal-card">
+      <h2 id="helpTitle">🤸‍♀️ How to Play Gymnastics Fame!</h2>
+      <p>Help <strong>Addy</strong> become a gymnastics superstar across all 4 gym stations from your sketch!</p>
+      <ul class="modal-list">
+        <li><strong>Pick Equipment:</strong> Switch anytime between the <strong>High Bar</strong>, <strong>Ladder Tower</strong>, <strong>Balance Beam</strong>, and <strong>Spring Floor</strong>.</li>
+        <li><strong>Do Tricks:</strong> Tap any colorful trick button (or press keys <strong>1–4</strong>) and move with <strong>◀ / ▶</strong>.</li>
+        <li><strong>Stick the Landing:</strong> When the glowing timing bar appears, press <strong>STICK IT! (Space)</strong> inside the green or gold zone for big Fame points and cheering!</li>
+        <li><strong>Watch Out for Falls:</strong> Miss the landing zone (or tap <strong>🤪 OOPS!</strong>) and Addy will bounce onto the springs — making <strong>Parent</strong> and <strong>Coach</strong> in the background steam with cartoon anger!</li>
+      </ul>
+      <button class="modal-close" id="closeHelpBtn">Let's Play! ⭐</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // EASING & INTERPOLATION HELPERS
+      // ============================================================
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const smoothFactor = (rate, dt) => 1 - Math.exp(-rate * dt);
+      const easeOutCubic = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+      const easeInOutSine = t => -(Math.cos(Math.PI * clamp(t, 0, 1)) - 1) / 2;
+      const easeOutBack = t => {
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        const x = clamp(t, 0, 1) - 1;
+        return 1 + c3 * x * x * x + c1 * x * x;
+      };
+      const easeOutBounce = t => {
+        const n1 = 7.5625, d1 = 2.75;
+        let x = clamp(t, 0, 1);
+        if (x < 1 / d1) return n1 * x * x;
+        if (x < 2 / d1) return n1 * (x -= 1.5 / d1) * x + 0.75;
+        if (x < 2.5 / d1) return n1 * (x -= 2.25 / d1) * x + 0.9375;
+        return n1 * (x -= 2.625 / d1) * x + 0.984375;
+      };
+
+      function lerpColor(hexA, hexB, t) {
+        const k = clamp(t, 0, 1);
+        const a = parseInt(hexA.slice(1), 16);
+        const b = parseInt(hexB.slice(1), 16);
+        const r = Math.round(lerp((a >> 16) & 255, (b >> 16) & 255, k));
+        const g = Math.round(lerp((a >> 8) & 255, (b >> 8) & 255, k));
+        const bl = Math.round(lerp(a & 255, b & 255, k));
+        return `rgb(${r},${g},${bl})`;
+      }
+
+      // ============================================================
+      // EQUIPMENT & TRICK DEFINITIONS
+      // ============================================================
+      const EQUIPMENT = {
+        bar: {
+          id: 'bar',
+          name: 'High Bar',
+          hint: 'Swing & launch off the bar!',
+          tricks: [
+            { name: 'Giant Swing', icon: '🌀', pts: 120, style: 'giant', speed: 1.0, duration: 1.65, trail: '#ec4899' },
+            { name: 'Tuck Flip', icon: '🤸', pts: 150, style: 'tuck', speed: 1.12, duration: 1.5, trail: '#8b5cf6' },
+            { name: 'Star Release', icon: '⭐', pts: 180, style: 'star', speed: 1.18, duration: 1.6, trail: '#06b6d4' },
+            { name: 'Mega Twist', icon: '🌪️', pts: 240, style: 'twist', speed: 1.32, duration: 1.65, trail: '#f59e0b' }
+          ]
+        },
+        tower: {
+          id: 'tower',
+          name: 'Ladder Tower',
+          hint: 'Leap from the tall blue tower!',
+          tricks: [
+            { name: 'Swan Dive', icon: '🦢', pts: 130, style: 'swan', speed: 1.0, duration: 1.65, trail: '#ec4899' },
+            { name: 'Cannonball', icon: '💥', pts: 150, style: 'tuck', speed: 1.1, duration: 1.5, trail: '#8b5cf6' },
+            { name: 'Double Flip', icon: '🔄', pts: 200, style: 'double', speed: 1.22, duration: 1.7, trail: '#06b6d4' },
+            { name: 'Sky Star', icon: '🌠', pts: 260, style: 'star', speed: 1.3, duration: 1.75, trail: '#f59e0b' }
+          ]
+        },
+        beam: {
+          id: 'beam',
+          name: 'Balance Beam',
+          hint: 'Balance across the beam!',
+          tricks: [
+            { name: 'Cartwheel', icon: '🎡', pts: 120, style: 'cartwheel', speed: 1.0, duration: 1.45, trail: '#ec4899' },
+            { name: 'Split Leap', icon: '🦋', pts: 150, style: 'split', speed: 1.08, duration: 1.5, trail: '#8b5cf6' },
+            { name: 'Handstand', icon: '🙃', pts: 180, style: 'handstand', speed: 1.12, duration: 1.55, trail: '#06b6d4' },
+            { name: 'Beam Backflip', icon: '⚡', pts: 250, style: 'backflip', speed: 1.28, duration: 1.6, trail: '#f59e0b' }
+          ]
+        },
+        floor: {
+          id: 'floor',
+          name: 'Spring Floor',
+          hint: 'Bounce high on the springs!',
+          tricks: [
+            { name: 'Somersault', icon: '🌀', pts: 110, style: 'tuck', speed: 0.95, duration: 1.4, trail: '#ec4899' },
+            { name: 'Round-Off', icon: '🌈', pts: 150, style: 'cartwheel', speed: 1.08, duration: 1.45, trail: '#8b5cf6' },
+            { name: 'Back Handspring', icon: '💫', pts: 200, style: 'backflip', speed: 1.22, duration: 1.55, trail: '#06b6d4' },
+            { name: 'Super Star Flip', icon: '👑', pts: 270, style: 'double', speed: 1.32, duration: 1.7, trail: '#f59e0b' }
+          ]
+        }
+      };
+
+      const OUTFITS = [
+        { name: 'Berry Star', leo: '#ec4899', trim: '#fde047', hair: '#451a03' },
+        { name: 'Sketch Classic', leo: '#7c2d12', trim: '#38bdf8', hair: '#1e3a8a' },
+        { name: 'Galaxy Purple', leo: '#7c3aed', trim: '#f472b6', hair: '#292524' },
+        { name: 'Ocean Sparkle', leo: '#0284c7', trim: '#a7f3d0', hair: '#78350f' }
+      ];
+
+      const QUOTES = {
+        parentHappy: [
+          'Way to go, Addy!',
+          "That's my superstar!",
+          '10 out of 10!',
+          'So proud of you!',
+          'Best gymnast ever!'
+        ],
+        coachHappy: [
+          'Stuck the landing!',
+          'Gold medal form!',
+          'Textbook trick!',
+          'What a combo!',
+          'Olympic ready!'
+        ],
+        parentMad: [
+          'ADDY!! FOCUS!',
+          'We practiced this!',
+          'Watch your landing!',
+          'Oh no, not again!',
+          'My heart stopped!'
+        ],
+        coachMad: [
+          'POINT YOUR TOES!',
+          '50 more cartwheels!',
+          'Stick the landing!',
+          'Again from the top!',
+          'Not on my watch!'
+        ]
+      };
+
+      // ============================================================
+      // WEB AUDIO SYNTHESIZER (No external files!)
+      // ============================================================
+      const AudioFX = {
+        ctx: null,
+        muted: false,
+        ensure() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        },
+        tone(freq, dur, type = 'sine', vol = 0.14, slideTo = null, delay = 0) {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        },
+        whoosh() {
+          this.tone(260, 0.22, 'triangle', 0.12, 680);
+          this.tone(440, 0.18, 'sine', 0.08, 880, 0.06);
+        },
+        landGood() {
+          this.tone(523.25, 0.14, 'triangle', 0.15, null, 0);
+          this.tone(659.25, 0.14, 'triangle', 0.15, null, 0.08);
+          this.tone(783.99, 0.24, 'triangle', 0.17, null, 0.16);
+        },
+        landPerfect() {
+          this.tone(523.25, 0.12, 'triangle', 0.16, null, 0);
+          this.tone(659.25, 0.12, 'triangle', 0.16, null, 0.07);
+          this.tone(783.99, 0.14, 'triangle', 0.17, null, 0.14);
+          this.tone(1046.5, 0.34, 'sine', 0.18, null, 0.21);
+        },
+        boingFall() {
+          this.tone(170, 0.28, 'sawtooth', 0.12, 420, 0);
+          this.tone(420, 0.22, 'triangle', 0.12, 130, 0.12);
+          this.tone(240, 0.24, 'sawtooth', 0.10, 210, 0.30);
+          this.tone(195, 0.36, 'sawtooth', 0.11, 145, 0.56);
+          this.tone(2150, 0.11, 'sine', 0.08, 2450, 0.40);
+          this.tone(2350, 0.14, 'sine', 0.08, 2000, 0.53);
+        },
+        click() {
+          this.tone(620, 0.06, 'sine', 0.08, 760);
+        }
+      };
+
+      // ============================================================
+      // GAME STATE (with Smooth Animation Channels!)
+      // ============================================================
+      const state = {
+        eq: 'bar',
+        outfitIdx: 0,
+        score: 0,
+        bestScore: 0,
+        combo: 1,
+        stars: { bar: 0, tower: 0, beam: 0, floor: 0 },
+        eqScore: { bar: 0, tower: 0, beam: 0, floor: 0 },
+
+        // Addy gameplay & smooth animation state
+        addy: {
+          normX: 0.5,
+          mode: 'idle',     // 'idle' | 'trick' | 'celebrate' | 'fall' | 'return'
+          trick: null,
+          trickTime: 0,
+          trickDur: 1.5,
+          timingPos: 0,
+          timingDir: 1,
+          wobble: 0,
+          facing: 1,
+          walkPhase: 0,
+          stateTimer: 0,
+          stateDur: 1,
+          isPerfectLand: false,
+          fallStartX: 0,
+          fallStartY: 0,
+          returnStartX: 0,
+          returnStartY: 0,
+          returnDur: 0.65,
+          returnTime: 0,
+          // Smoothly interpolated visual pose
+          anim: {
+            x: 260,
+            y: 220,
+            rot: 0,
+            scaleX: 1,
+            scaleY: 1,
+            twistX: 1,       // simulated 3D horizontal spin width
+            armL: -0.6,
+            armR: 0.6,
+            elbowL: 0.15,
+            elbowR: -0.15,
+            legL: -0.2,
+            legR: 0.2,
+            kneeL: 0.1,
+            kneeR: -0.1,
+            hairLag: 0
+          },
+          trail: []
+        },
+
+        // Apparatus dynamic physics (springs compress & bar flexes!)
+        apparatus: {
+          springDisp: 0,
+          springVel: 0,
+          barFlex: 0,
+          spotlightAlpha: 0,
+          spotlightX: 260
+        },
+
+        // Parent & Coach smooth reaction animation state
+        crowd: {
+          mood: 'happy',    // 'happy' | 'grumpy' | 'mad'
+          madLevel: 0,      // 0..3
+          reactTimer: 0,
+          reactTotal: 2.5,
+          parentText: '',
+          coachText: '',
+          signScore: '10!',
+          // Smoothly interpolated values
+          angerBlend: 0,    // 0 = happy, 1 = mad (smooth blush, brow angle, arms!)
+          cheerBlend: 0,    // 0 = relaxed, 1 = cheering
+          bubbleScale: 0,   // elastic pop-in 0..1
+          signScale: 0      // elastic pop-in 0..1
+        },
+
+        keys: { left: false, right: false },
+        particles: [],
+        floatTexts: [],
+        shake: 0,
+        time: 0
+      };
+
+      try {
+        const saved = localStorage.getItem('gymnastics_fame_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (typeof parsed.bestScore === 'number') state.bestScore = parsed.bestScore;
+          if (parsed.stars) Object.assign(state.stars, parsed.stars);
+        }
+      } catch (e) {}
+
+      function saveProgress() {
+        try {
+          localStorage.setItem('gymnastics_fame_v1', JSON.stringify({
+            bestScore: state.bestScore,
+            stars: state.stars
+          }));
+        } catch (e) {}
+      }
+
+      // ============================================================
+      // DOM REFERENCES
+      // ============================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const stageWrap = document.getElementById('stageWrap');
+      const scoreVal = document.getElementById('scoreVal');
+      const comboVal = document.getElementById('comboVal');
+      const moodPill = document.getElementById('moodPill');
+      const tricksGrid = document.getElementById('tricksGrid');
+      const stickBtn = document.getElementById('stickBtn');
+      const oopsBtn = document.getElementById('oopsBtn');
+      const leftBtn = document.getElementById('leftBtn');
+      const rightBtn = document.getElementById('rightBtn');
+      const soundBtn = document.getElementById('soundBtn');
+      const outfitBtn = document.getElementById('outfitBtn');
+      const helpBtn = document.getElementById('helpBtn');
+      const helpModal = document.getElementById('helpModal');
+      const closeHelpBtn = document.getElementById('closeHelpBtn');
+      const stageToast = document.getElementById('stageToast');
+
+      let toastTimer = null;
+      function showToast(msg, variant = '') {
+        stageToast.textContent = msg;
+        stageToast.className = 'stage-toast show' + (variant ? ' ' + variant : '');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          stageToast.classList.remove('show');
+        }, 1900);
+      }
+
+      function pickRandom(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      // ============================================================
+      // UI RENDERING & CONTROLS
+      // ============================================================
+      function updateHUD() {
+        scoreVal.textContent = state.score;
+        comboVal.textContent = 'x' + state.combo;
+
+        moodPill.className = 'stat-pill mood ' + state.crowd.mood;
+        if (state.crowd.mood === 'happy') {
+          moodPill.textContent = '😊 Parent & Coach: Proud!';
+        } else if (state.crowd.mood === 'grumpy') {
+          moodPill.textContent = '😠 Parent & Coach: Grumpy!';
+        } else {
+          moodPill.textContent = '🤬 Parent & Coach: MAD!';
+        }
+
+        ['bar', 'tower', 'beam', 'floor'].forEach(id => {
+          const el = document.getElementById('stars-' + id);
+          if (el) {
+            const s = state.stars[id] || 0;
+            el.textContent = '★'.repeat(s) + '☆'.repeat(3 - s);
+          }
+        });
+
+        stickBtn.classList.toggle('glow', state.addy.mode === 'trick');
+      }
+
+      function renderTrickButtons() {
+        const eq = EQUIPMENT[state.eq];
+        tricksGrid.innerHTML = '';
+        eq.tricks.forEach((tr, idx) => {
+          const btn = document.createElement('button');
+          btn.className = `ctrl-btn trick-btn t-c${idx}`;
+          btn.innerHTML = `
+            <span class="t-key">${idx + 1}</span>
+            <span class="t-ico">${tr.icon}</span>
+            <span class="t-name">${tr.name}</span>
+            <span class="t-pts">+${tr.pts} Fame</span>
+          `;
+          btn.addEventListener('click', () => startTrick(idx));
+          tricksGrid.appendChild(btn);
+        });
+      }
+
+      function selectEquipment(eqId) {
+        if (!EQUIPMENT[eqId]) return;
+        AudioFX.click();
+        state.eq = eqId;
+        state.addy.mode = 'idle';
+        state.addy.trick = null;
+        state.addy.normX = 0.5;
+        state.addy.wobble = 0;
+        state.addy.trail = [];
+        // Smoothly glide Addy into the new apparatus
+        const target = getIdleAnchor();
+        state.addy.anim.rot = 0;
+        state.addy.anim.twistX = 1;
+        state.addy.anim.scaleX = 0.85;
+        state.addy.anim.scaleY = 1.15;
+        state.apparatus.springVel = 160;
+
+        document.querySelectorAll('.equip-tab').forEach(tab => {
+          tab.classList.toggle('active', tab.dataset.eq === eqId);
+        });
+
+        renderTrickButtons();
+        updateHUD();
+        showToast(`${EQUIPMENT[eqId].name}! ${EQUIPMENT[eqId].hint}`);
+        spawnChalk(target.x, target.y + 15, 8);
+      }
+
+      // ============================================================
+      // GAMEPLAY ACTIONS
+      // ============================================================
+      function impulseSprings(strength) {
+        state.apparatus.springVel += strength;
+      }
+
+      function startTrick(idx) {
+        const eq = EQUIPMENT[state.eq];
+        const trick = eq.tricks[idx];
+        if (!trick) return;
+        if (state.addy.mode === 'trick') {
+          attemptStick();
+          return;
+        }
+
+        AudioFX.whoosh();
+        state.addy.mode = 'trick';
+        state.addy.trick = trick;
+        state.addy.trickTime = 0;
+        state.addy.trickDur = trick.duration;
+        state.addy.timingPos = 0.08;
+        state.addy.timingDir = 1;
+        state.addy.trail = [];
+        // Launch stretch + spring push!
+        state.addy.anim.scaleX = 0.78;
+        state.addy.anim.scaleY = 1.28;
+        impulseSprings(260);
+        spawnChalk(state.addy.anim.x, state.addy.anim.y + 14, 12);
+        updateHUD();
+      }
+
+      function attemptStick() {
+        if (state.addy.mode !== 'trick') {
+          if (state.addy.mode === 'idle') {
+            startTrick(0);
+          }
+          return;
+        }
+
+        const dist = Math.abs(state.addy.timingPos - 0.5);
+        if (dist <= 0.09) {
+          succeedTrick(true);
+        } else if (dist <= 0.24) {
+          succeedTrick(false);
+        } else {
+          triggerFall('Missed the landing!');
+        }
+      }
+
+      function succeedTrick(isPerfect) {
+        const tr = state.addy.trick;
+        const basePts = tr ? tr.pts : 120;
+        const bonus = isPerfect ? 1.5 : 1.0;
+        const gained = Math.round(basePts * bonus * state.combo);
+
+        state.score += gained;
+        state.eqScore[state.eq] = (state.eqScore[state.eq] || 0) + gained;
+        state.combo = Math.min(8, state.combo + 1);
+        if (state.score > state.bestScore) state.bestScore = state.score;
+
+        const eqPts = state.eqScore[state.eq];
+        const newStars = eqPts >= 1200 ? 3 : eqPts >= 550 ? 2 : eqPts >= 180 ? 1 : 0;
+        if (newStars > state.stars[state.eq]) {
+          state.stars[state.eq] = newStars;
+        }
+        saveProgress();
+
+        state.addy.mode = 'celebrate';
+        state.addy.stateDur = 1.15;
+        state.addy.stateTimer = 1.15;
+        state.addy.isPerfectLand = isPerfect;
+        state.addy.wobble = 0;
+        state.addy.trail = [];
+        // Soft landing squash!
+        state.addy.anim.scaleX = 1.32;
+        state.addy.anim.scaleY = 0.72;
+        state.addy.anim.twistX = 1;
+        impulseSprings(280);
+
+        // Calm Parent & Coach down and make them cheer!
+        state.crowd.madLevel = Math.max(0, state.crowd.madLevel - 1);
+        state.crowd.mood = state.crowd.madLevel === 0 ? 'happy' : 'grumpy';
+        state.crowd.reactTotal = 2.6;
+        state.crowd.reactTimer = 2.6;
+        state.crowd.bubbleScale = 0.01;
+        state.crowd.signScale = 0.01;
+        state.crowd.parentText = pickRandom(QUOTES.parentHappy);
+        state.crowd.coachText = pickRandom(QUOTES.coachHappy);
+        state.crowd.signScore = isPerfect ? '10.0!' : '9.5!';
+
+        const landPos = getLandingAnchor();
+        state.apparatus.spotlightX = landPos.x;
+        state.apparatus.spotlightAlpha = isPerfect ? 1.0 : 0.65;
+
+        if (isPerfect) {
+          AudioFX.landPerfect();
+          spawnConfetti(landPos.x, landPos.y - 30, 38);
+          spawnSparkleRing(landPos.x, landPos.y - 10, 14);
+          addFloatText(landPos.x, landPos.y - 68, `PERFECT! +${gained}`, '#d97706');
+          showToast(`🌟 PERFECT ${tr.name.toUpperCase()}! +${gained} Fame!`, 'perfect');
+        } else {
+          AudioFX.landGood();
+          spawnConfetti(landPos.x, landPos.y - 25, 22);
+          addFloatText(landPos.x, landPos.y - 60, `STUCK IT! +${gained}`, '#059669');
+          showToast(`✨ Nice ${tr.name}! +${gained} Fame!`);
+        }
+
+        updateHUD();
+      }
+
+      function triggerFall(reason = 'Whoops! Tumbled!') {
+        AudioFX.boingFall();
+        state.combo = 1;
+        state.addy.mode = 'fall';
+        state.addy.stateDur = 2.0;
+        state.addy.stateTimer = 2.0;
+        state.addy.fallStartX = state.addy.anim.x;
+        state.addy.fallStartY = state.addy.anim.y;
+        state.addy.wobble = 0;
+        state.addy.trail = [];
+        state.addy.anim.twistX = 1;
+        state.shake = 13;
+        impulseSprings(480);
+
+        // Parent & Coach smoothly erupt into cartoon anger!
+        state.crowd.madLevel = Math.min(3, state.crowd.madLevel + 1);
+        state.crowd.mood = 'mad';
+        state.crowd.reactTotal = 3.2;
+        state.crowd.reactTimer = 3.2;
+        state.crowd.bubbleScale = 0.01;
+        state.crowd.signScale = 0.01;
+        state.crowd.parentText = pickRandom(QUOTES.parentMad);
+        state.crowd.coachText = pickRandom(QUOTES.coachMad);
+        state.crowd.signScore = '0.0!';
+
+        const landPos = getLandingAnchor();
+        spawnChalk(landPos.x, getFloorY() - 6, 26);
+        spawnSteam(W * 0.71, getFloorY() - 122, 9);
+        spawnSteam(W * 0.87, getFloorY() - 122, 9);
+        addFloatText(landPos.x, getFloorY() - 55, 'BOING! OOPS!', '#dc2626');
+        showToast(`💥 ${reason} Parent & Coach are MAD!`, 'fall');
+        updateHUD();
+      }
+
+      function startReturnToIdle() {
+        if (state.eq === 'bar' || state.eq === 'tower') {
+          state.addy.mode = 'return';
+          state.addy.returnStartX = state.addy.anim.x;
+          state.addy.returnStartY = state.addy.anim.y;
+          state.addy.returnTime = 0;
+          state.addy.returnDur = state.eq === 'tower' ? 0.85 : 0.55;
+        } else {
+          state.addy.mode = 'idle';
+        }
+        updateHUD();
+      }
+
+      // ============================================================
+      // PARTICLES & FLOATING TEXT
+      // ============================================================
+      function spawnConfetti(x, y, count) {
+        const colors = ['#ec4899', '#8b5cf6', '#f59e0b', '#10b981', '#3b82f6', '#f43f5e'];
+        for (let i = 0; i < count; i++) {
+          const ang = -Math.PI / 2 + (Math.random() - 0.5) * 2.5;
+          const spd = 115 + Math.random() * 235;
+          state.particles.push({
+            kind: 'confetti',
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 45,
+            size: 5 + Math.random() * 5,
+            color: colors[i % colors.length],
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 11,
+            life: 0.9 + Math.random() * 0.65,
+            maxLife: 1.5
+          });
+        }
+      }
+
+      function spawnSparkleRing(x, y, count) {
+        for (let i = 0; i < count; i++) {
+          const ang = (i / count) * Math.PI * 2;
+          const spd = 95 + Math.random() * 55;
+          state.particles.push({
+            kind: 'star',
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd * 0.65 - 25,
+            size: 8 + Math.random() * 5,
+            color: i % 2 === 0 ? '#facc15' : '#f472b6',
+            rot: 0,
+            vrot: 6,
+            life: 0.75 + Math.random() * 0.25,
+            maxLife: 1.0
+          });
+        }
+      }
+
+      function spawnChalk(x, y, count) {
+        for (let i = 0; i < count; i++) {
+          state.particles.push({
+            kind: 'chalk',
+            x: x + (Math.random() - 0.5) * 28,
+            y: y + (Math.random() - 0.5) * 14,
+            vx: (Math.random() - 0.5) * 95,
+            vy: -25 - Math.random() * 80,
+            size: 6 + Math.random() * 10,
+            color: '#ffffff',
+            life: 0.5 + Math.random() * 0.45,
+            maxLife: 0.95
+          });
+        }
+      }
+
+      function spawnSteam(x, y, count) {
+        for (let i = 0; i < count; i++) {
+          state.particles.push({
+            kind: 'steam',
+            x: x + (Math.random() - 0.5) * 26,
+            y: y + (Math.random() - 0.5) * 10,
+            vx: (Math.random() - 0.5) * 38,
+            vy: -48 - Math.random() * 55,
+            size: 8 + Math.random() * 11,
+            color: '#f8fafc',
+            life: 0.7 + Math.random() * 0.5,
+            maxLife: 1.2
+          });
+        }
+      }
+
+      function addFloatText(x, y, text, color) {
+        state.floatTexts.push({ x, y, text, color, life: 1.25, maxLife: 1.25 });
+      }
+
+      // ============================================================
+      // CANVAS SIZING & ANCHOR HELPERS
+      // ============================================================
+      let W = 800;
+      let H = 400;
+
+      function resizeCanvas() {
+        const rect = stageWrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(320, Math.floor(rect.width));
+        H = Math.max(220, Math.floor(rect.height));
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const anchor = getIdleAnchor();
+        if (state.time < 0.1) {
+          state.addy.anim.x = anchor.x;
+          state.addy.anim.y = anchor.y;
+        }
+        draw();
+      }
+
+      function getFloorY() {
+        return H * 0.80;
+      }
+
+      function getPlayBounds() {
+        return {
+          left: W * 0.14,
+          right: W * 0.58,
+          centerX: W * 0.36
+        };
+      }
+
+      function getIdleAnchor() {
+        const floorY = getFloorY();
+        const b = getPlayBounds();
+        const normX = state.addy.normX;
+        if (state.eq === 'bar') {
+          const barY = floorY - Math.min(135, H * 0.36);
+          return { x: b.centerX + (normX - 0.5) * 48, y: barY + 28 };
+        }
+        if (state.eq === 'tower') {
+          const towerTopY = floorY - Math.min(185, H * 0.48);
+          return { x: b.left + 90, y: towerTopY - 32 };
+        }
+        if (state.eq === 'beam') {
+          const beamY = floorY - Math.min(85, H * 0.22);
+          return { x: b.left + (b.right - b.left) * normX, y: beamY - 34 };
+        }
+        return { x: b.left + (b.right - b.left) * normX, y: floorY - 36 };
+      }
+
+      function getLandingAnchor() {
+        const floorY = getFloorY();
+        const b = getPlayBounds();
+        if (state.eq === 'bar') {
+          return { x: b.centerX + Math.min(105, W * 0.14), y: floorY - 36 };
+        }
+        if (state.eq === 'tower') {
+          return { x: b.left + 90 + Math.min(180, W * 0.24), y: floorY - 38 };
+        }
+        if (state.eq === 'beam') {
+          const beamY = floorY - Math.min(85, H * 0.22);
+          return { x: b.left + (b.right - b.left) * state.addy.normX, y: beamY - 34 };
+        }
+        return { x: b.left + (b.right - b.left) * state.addy.normX, y: floorY - 36 };
+      }
+
+      // ============================================================
+      // SMOOTH TARGET POSE COMPUTATION FOR EVERY MOVE & OUTCOME
+      // ============================================================
+      function computeTargetPose() {
+        const floorY = getFloorY();
+        const b = getPlayBounds();
+        const a = state.addy;
+        const idlePos = getIdleAnchor();
+        const landPos = getLandingAnchor();
+
+        const target = {
+          x: idlePos.x,
+          y: idlePos.y,
+          rot: 0,
+          scaleX: 1,
+          scaleY: 1,
+          twistX: 1,
+          armL: -0.65,
+          armR: 0.65,
+          elbowL: 0.15,
+          elbowR: -0.15,
+          legL: -0.2,
+          legR: 0.2,
+          kneeL: 0.08,
+          kneeR: -0.08,
+          snapPos: false
+        };
+
+        if (a.mode === 'idle') {
+          const moving = (state.keys.right ? 1 : 0) - (state.keys.left ? 1 : 0);
+          const breathe = Math.sin(state.time * 3.6);
+          if (state.eq === 'bar') {
+            // Smooth pendulum swing on the High Bar!
+            const swing = Math.sin(state.time * 3.1) * 0.34 + moving * 0.18;
+            target.x = idlePos.x + Math.sin(swing) * 16;
+            target.y = idlePos.y - (1 - Math.cos(swing)) * 8 + state.apparatus.barFlex * 0.6;
+            target.rot = -swing * 0.85;
+            target.armL = -2.92;
+            target.armR = 2.92;
+            target.elbowL = 0.05;
+            target.elbowR = -0.05;
+            target.legL = -0.12 - Math.cos(state.time * 3.1) * 0.18;
+            target.legR = 0.12 - Math.cos(state.time * 3.1) * 0.18;
+            target.kneeL = 0.22;
+            target.kneeR = 0.22;
+          } else if (state.eq === 'beam') {
+            // Graceful beam walk & balance sway!
+            const stride = moving !== 0 ? Math.sin(a.walkPhase) * 0.42 : 0;
+            target.y = idlePos.y - Math.abs(stride) * 5 + breathe * 1.5;
+            target.rot = a.wobble * 0.42;
+            target.armL = -1.45 - a.wobble * 0.5 + breathe * 0.08;
+            target.armR = 1.45 - a.wobble * 0.5 - breathe * 0.08;
+            target.elbowL = 0.18;
+            target.elbowR = -0.18;
+            target.legL = -0.14 + stride;
+            target.legR = 0.14 - stride;
+            target.kneeL = stride > 0 ? 0.32 : 0.08;
+            target.kneeR = stride < 0 ? -0.32 : -0.08;
+          } else {
+            // Tower top or Spring Floor poised bounce / walk
+            const stride = moving !== 0 && state.eq === 'floor' ? Math.sin(a.walkPhase) * 0.48 : 0;
+            target.y = idlePos.y - Math.abs(stride) * 6 + breathe * 2 + state.apparatus.springDisp * 0.5;
+            target.rot = moving * 0.08 + breathe * 0.04;
+            target.scaleX = 1 + breathe * 0.025;
+            target.scaleY = 1 - breathe * 0.025;
+            target.armL = -0.95 + breathe * 0.12 - stride * 0.6;
+            target.armR = 0.95 - breathe * 0.12 + stride * 0.6;
+            target.legL = -0.18 + stride;
+            target.legR = 0.18 - stride;
+          }
+          return target;
+        }
+
+        if (a.mode === 'trick') {
+          const p = clamp(a.trickTime / a.trickDur, 0, 1);
+          const style = a.trick ? a.trick.style : 'tuck';
+          // Smooth anticipation (0..0.14), airborne arc (0.14..0.92), landing prep (0.92..1)
+          const airP = clamp((p - 0.1) / 0.84, 0, 1);
+          const arc = Math.sin(airP * Math.PI);
+          const crouch = p < 0.12 ? Math.sin((p / 0.12) * Math.PI) : 0;
+
+          // Base trajectory per equipment
+          if (state.eq === 'bar') {
+            const barY = floorY - Math.min(135, H * 0.36);
+            if (style === 'giant') {
+              // Build speed around bar for 2 full smooth rotations then release to mat!
+              if (p < 0.68) {
+                const gp = p / 0.68;
+                const ang = easeInOutSine(gp) * Math.PI * 4;
+                target.x = b.centerX + Math.sin(ang) * 44;
+                target.y = barY - Math.cos(ang) * 44;
+                target.rot = ang;
+                target.armL = -3.0;
+                target.armR = 3.0;
+                target.legL = -0.1;
+                target.legR = 0.1;
+                target.scaleY = 1.1;
+                target.scaleX = 0.92;
+                target.snapPos = true;
+                return target;
+              } else {
+                const rp = (p - 0.68) / 0.32;
+                const rArc = Math.sin(rp * Math.PI);
+                target.x = lerp(b.centerX, landPos.x, easeOutCubic(rp));
+                target.y = lerp(barY - 40, landPos.y, rp) - rArc * 55;
+                target.rot = Math.PI * 4 + rp * Math.PI * 2;
+                target.armL = -2.2;
+                target.armR = 2.2;
+                target.legL = -0.35;
+                target.legR = 0.35;
+                target.snapPos = true;
+                return target;
+              }
+            } else {
+              target.x = lerp(b.centerX, landPos.x, easeInOutSine(airP));
+              target.y = lerp(barY + 18, landPos.y, airP) - arc * Math.min(105, H * 0.27) + crouch * 12;
+            }
+          } else if (state.eq === 'tower') {
+            const towerTopY = floorY - Math.min(185, H * 0.48);
+            target.x = lerp(idlePos.x, landPos.x, easeInOutSine(airP));
+            target.y = lerp(towerTopY - 32, landPos.y, airP * airP * 0.35 + airP * 0.65) - arc * Math.min(95, H * 0.25) + crouch * 14;
+          } else if (state.eq === 'beam') {
+            const beamY = floorY - Math.min(85, H * 0.22);
+            const travel = style === 'cartwheel' ? Math.sin(airP * Math.PI) * 32 * a.facing : 0;
+            const jumpH = style === 'handstand' ? 18 : Math.min(88, H * 0.23);
+            target.x = idlePos.x + travel;
+            target.y = beamY - 34 - arc * jumpH + crouch * 12;
+          } else {
+            const travel = style === 'cartwheel' ? Math.sin(airP * Math.PI) * 38 * a.facing : 0;
+            target.x = idlePos.x + travel;
+            target.y = floorY - 36 - arc * Math.min(138, H * 0.35) + crouch * 16;
+          }
+
+          // Smooth squash on crouch, stretch on launch
+          target.scaleX = 1 + crouch * 0.24 - arc * 0.08;
+          target.scaleY = 1 - crouch * 0.22 + arc * 0.1;
+
+          // Trick-specific fluid limb & spin choreography!
+          if (style === 'tuck') {
+            const openOut = airP > 0.8 ? (airP - 0.8) / 0.2 : 0;
+            const tuckAmt = arc * (1 - openOut);
+            target.rot = easeInOutSine(airP) * Math.PI * 4;
+            target.armL = lerp(-1.2, -0.5, tuckAmt);
+            target.armR = lerp(1.2, 0.5, tuckAmt);
+            target.elbowL = 1.45 * tuckAmt;
+            target.elbowR = -1.45 * tuckAmt;
+            target.legL = lerp(-0.2, -0.85, tuckAmt);
+            target.legR = lerp(0.2, 0.85, tuckAmt);
+            target.kneeL = 1.55 * tuckAmt;
+            target.kneeR = -1.55 * tuckAmt;
+          } else if (style === 'double') {
+            const openOut = airP > 0.82 ? (airP - 0.82) / 0.18 : 0;
+            const tuckAmt = Math.min(1, arc * 1.4) * (1 - openOut);
+            target.rot = easeInOutSine(airP) * Math.PI * 6;
+            target.armL = -0.45;
+            target.armR = 0.45;
+            target.elbowL = 1.55 * tuckAmt;
+            target.elbowR = -1.55 * tuckAmt;
+            target.legL = -0.9 * tuckAmt;
+            target.legR = 0.9 * tuckAmt;
+            target.kneeL = 1.65 * tuckAmt;
+            target.kneeR = -1.65 * tuckAmt;
+          } else if (style === 'cartwheel') {
+            target.rot = easeInOutSine(airP) * Math.PI * 2 * a.facing;
+            target.armL = lerp(-0.8, -2.35, arc);
+            target.armR = lerp(0.8, 2.35, arc);
+            target.legL = lerp(-0.2, -1.05, arc);
+            target.legR = lerp(0.2, 1.05, arc);
+            target.elbowL = 0.05;
+            target.elbowR = -0.05;
+          } else if (style === 'handstand') {
+            // Smoothly kick up to inverted hold, sway gracefully, then step down
+            const hold = Math.sin(airP * Math.PI);
+            const inv = Math.pow(hold, 0.55);
+            target.rot = inv * Math.PI + Math.sin(state.time * 9) * 0.07 * inv;
+            target.armL = lerp(-0.8, -3.0, inv);
+            target.armR = lerp(0.8, 3.0, inv);
+            target.legL = lerp(-0.2, -0.1, inv);
+            target.legR = lerp(0.2, 0.1, inv);
+          } else if (style === 'split') {
+            const splitAmt = Math.pow(arc, 0.65);
+            target.rot = Math.sin(airP * Math.PI) * 0.15 * a.facing;
+            target.armL = lerp(-0.7, -2.45, splitAmt);
+            target.armR = lerp(0.7, 2.45, splitAmt);
+            target.legL = lerp(-0.2, -1.52, splitAmt);
+            target.legR = lerp(0.2, 1.52, splitAmt);
+            target.elbowL = 0.25 * splitAmt;
+            target.elbowR = -0.25 * splitAmt;
+          } else if (style === 'swan') {
+            target.rot = lerp(-0.45, Math.PI * 1.85, easeInOutSine(airP));
+            target.armL = lerp(-0.8, -1.9, arc);
+            target.armR = lerp(0.8, 1.9, arc);
+            target.elbowL = -0.35 * arc;
+            target.elbowR = 0.35 * arc;
+            target.legL = -0.25;
+            target.legR = 0.25;
+            target.kneeL = 0.28 * arc;
+            target.kneeR = -0.28 * arc;
+          } else if (style === 'star') {
+            const spread = Math.pow(arc, 0.6);
+            target.rot = easeInOutSine(airP) * Math.PI * 2;
+            target.armL = lerp(-0.7, -2.25, spread);
+            target.armR = lerp(0.7, 2.25, spread);
+            target.legL = lerp(-0.2, -1.15, spread);
+            target.legR = lerp(0.2, 1.15, spread);
+          } else if (style === 'twist') {
+            target.rot = -easeInOutSine(airP) * Math.PI * 4;
+            target.twistX = Math.cos(airP * Math.PI * 6);
+            target.armL = -2.75;
+            target.armR = 2.75;
+            target.legL = -0.15;
+            target.legR = 0.15;
+          } else if (style === 'backflip') {
+            const tuckAmt = arc;
+            target.rot = -easeInOutSine(airP) * Math.PI * 4;
+            target.armL = lerp(-2.6, -0.7, tuckAmt);
+            target.armR = lerp(2.6, 0.7, tuckAmt);
+            target.elbowL = 1.2 * tuckAmt;
+            target.elbowR = -1.2 * tuckAmt;
+            target.legL = -0.55 * tuckAmt;
+            target.legR = 0.55 * tuckAmt;
+            target.kneeL = 1.2 * tuckAmt;
+            target.kneeR = -1.2 * tuckAmt;
+          }
+
+          target.snapPos = true;
+          return target;
+        }
+
+        if (a.mode === 'celebrate') {
+          // Classic Gymnastics "TA-DA!" Salute & Victory Hop!
+          const p = 1 - clamp(a.stateTimer / a.stateDur, 0, 1);
+          const absorb = p < 0.18 ? Math.sin((p / 0.18) * Math.PI) : 0;
+          const hopP = clamp((p - 0.18) / 0.45, 0, 1);
+          const hop = Math.sin(hopP * Math.PI) * (a.isPerfectLand ? 34 : 22);
+          const salute = easeOutBack(clamp((p - 0.12) / 0.35, 0, 1));
+
+          target.x = landPos.x;
+          target.y = landPos.y - hop + absorb * 10 + state.apparatus.springDisp * 0.45;
+          target.rot = Math.sin(p * Math.PI * 2) * 0.08;
+          target.scaleX = 1 + absorb * 0.25 - (hop / 180);
+          target.scaleY = 1 - absorb * 0.22 + (hop / 160);
+          target.armL = lerp(-0.8, -2.55, salute);
+          target.armR = lerp(0.8, 2.55, salute);
+          target.elbowL = -0.15;
+          target.elbowR = 0.15;
+          target.legL = -0.25 - (hop > 6 ? 0.25 : 0);
+          target.legR = 0.25 + (hop > 6 ? 0.25 : 0);
+          target.kneeL = absorb * 0.65;
+          target.kneeR = -absorb * 0.65;
+          return target;
+        }
+
+        if (a.mode === 'fall') {
+          // Smooth parabolic tumble -> bouncy spring impact -> dizzy sit-up -> smooth hop up!
+          const p = 1 - clamp(a.stateTimer / a.stateDur, 0, 1);
+          const endX = landPos.x + (state.eq === 'beam' ? 14 : -10);
+          const matY = floorY - 14;
+
+          if (p < 0.72) {
+            const fp = p / 0.72;
+            const bounceY = easeOutBounce(fp);
+            target.x = lerp(a.fallStartX, endX, easeOutCubic(fp));
+            target.y = lerp(a.fallStartY, matY, bounceY) + state.apparatus.springDisp * 0.65;
+            // Tumble rotation settling on back/side
+            target.rot = lerp(0.2, Math.PI * 0.54, easeOutCubic(fp)) + Math.sin(fp * Math.PI * 5) * (1 - fp) * 0.35;
+            // Squash on bounce hits
+            const impactSquash = Math.max(0, 1 - Math.abs(target.y - matY) / 14) * (1 - fp * 0.5);
+            target.scaleX = 1 + impactSquash * 0.28;
+            target.scaleY = 1 - impactSquash * 0.24;
+            target.armL = -1.9 + Math.sin(state.time * 16) * 0.25;
+            target.armR = 1.9 - Math.sin(state.time * 16) * 0.25;
+            target.elbowL = 0.6;
+            target.elbowR = -0.6;
+            target.legL = -0.85;
+            target.legR = 0.95;
+            target.kneeL = 0.7;
+            target.kneeR = -0.7;
+          } else {
+            // Smooth dust-off & pop back onto feet!
+            const gp = (p - 0.72) / 0.28;
+            const upArc = Math.sin(gp * Math.PI) * 26;
+            target.x = endX;
+            target.y = lerp(matY, floorY - 36, easeOutCubic(gp)) - upArc;
+            target.rot = lerp(Math.PI * 0.54, 0, easeOutBack(gp));
+            target.armL = lerp(-1.8, -0.7, gp);
+            target.armR = lerp(1.8, 0.7, gp);
+            target.legL = lerp(-0.8, -0.2, gp);
+            target.legR = lerp(0.8, 0.2, gp);
+          }
+          return target;
+        }
+
+        if (a.mode === 'return') {
+          // Smooth climb up the Ladder Tower or hop back onto the High Bar!
+          const p = clamp(a.returnTime / a.returnDur, 0, 1);
+          if (state.eq === 'tower') {
+            const ladderX = b.left + 44;
+            if (p < 0.25) {
+              const hp = p / 0.25;
+              target.x = lerp(a.returnStartX, ladderX, easeInOutSine(hp));
+              target.y = floorY - 36 - Math.sin(hp * Math.PI) * 22;
+              target.legL = -0.25 + Math.sin(hp * Math.PI * 4) * 0.35;
+              target.legR = 0.25 - Math.sin(hp * Math.PI * 4) * 0.35;
+            } else if (p < 0.85) {
+              // Climbing ladder rungs smoothly!
+              const cp = (p - 0.25) / 0.6;
+              const rungSwing = Math.sin(cp * Math.PI * 8);
+              target.x = ladderX;
+              target.y = lerp(floorY - 36, idlePos.y + 8, easeInOutSine(cp));
+              target.armL = -2.3 + rungSwing * 0.45;
+              target.armR = 2.3 + rungSwing * 0.45;
+              target.elbowL = 0.65;
+              target.elbowR = -0.65;
+              target.legL = -0.25 - rungSwing * 0.4;
+              target.legR = 0.25 - rungSwing * 0.4;
+              target.kneeL = 0.75;
+              target.kneeR = -0.75;
+            } else {
+              // Step onto top of tower!
+              const sp = (p - 0.85) / 0.15;
+              target.x = lerp(ladderX, idlePos.x, easeOutCubic(sp));
+              target.y = idlePos.y - Math.sin(sp * Math.PI) * 16;
+            }
+          } else {
+            // Smooth vault hop back up onto the High Bar!
+            const hp = easeInOutSine(p);
+            target.x = lerp(a.returnStartX, idlePos.x, hp);
+            target.y = lerp(a.returnStartY, idlePos.y, hp) - Math.sin(p * Math.PI) * 45;
+            target.armL = lerp(-0.8, -2.9, hp);
+            target.armR = lerp(0.8, 2.9, hp);
+          }
+          target.snapPos = true;
+          return target;
+        }
+
+        return target;
+      }
+
+      // ============================================================
+      // DRAWING HELPERS (Sketch-Inspired Gymnastics Arena!)
+      // ============================================================
+      function drawZigZagSprings(x, y, width, rows = 2) {
+        ctx.save();
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const compress = clamp(state.apparatus.springDisp * 0.35, -4, 7);
+        const cols = Math.max(4, Math.floor(width / 24));
+        const step = width / cols;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const sx = x + c * step + step * 0.35;
+            const sy = y + r * (17 - compress * 0.45) + 6 + compress * 0.5;
+            const h = Math.max(8, 15 - compress * 0.75);
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx - 4.5, sy + h * 0.45);
+            ctx.lineTo(sx + 5, sy + h * 0.5);
+            ctx.lineTo(sx + 1, sy + h);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawArenaBackground() {
+        const floorY = getFloorY();
+
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, floorY);
+        skyGrad.addColorStop(0, '#dbeafe');
+        skyGrad.addColorStop(0.55, '#f0f9ff');
+        skyGrad.addColorStop(1, '#fff7ed');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, floorY);
+
+        // Celebration Golden Spotlight Beam!
+        if (state.apparatus.spotlightAlpha > 0.02) {
+          ctx.save();
+          const sx = state.apparatus.spotlightX;
+          const beamGrad = ctx.createLinearGradient(sx, H * 0.08, sx, floorY);
+          beamGrad.addColorStop(0, `rgba(253, 224, 71, ${0.38 * state.apparatus.spotlightAlpha})`);
+          beamGrad.addColorStop(1, `rgba(253, 224, 71, ${0.04 * state.apparatus.spotlightAlpha})`);
+          ctx.fillStyle = beamGrad;
+          ctx.beginPath();
+          ctx.moveTo(sx - 18, H * 0.06);
+          ctx.lineTo(sx + 18, H * 0.06);
+          ctx.lineTo(sx + 95, floorY);
+          ctx.lineTo(sx - 95, floorY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Big curved arena dome roof line (homage to the sketch!)
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(0, H * 0.22);
+        ctx.quadraticCurveTo(W * 0.5, H * 0.04, W, H * 0.22);
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#475569';
+        ctx.stroke();
+
+        // Gently swaying colorful gym bunting flags along the dome
+        const flagColors = ['#ec4899', '#f59e0b', '#3b82f6', '#10b981', '#8b5cf6'];
+        const numFlags = 14;
+        for (let i = 1; i < numFlags; i++) {
+          const t = i / numFlags;
+          const fx = W * t;
+          const fy = (1 - t) * (1 - t) * (H * 0.22) + 2 * (1 - t) * t * (H * 0.04) + t * t * (H * 0.22);
+          const sway = Math.sin(state.time * 2.2 + i * 0.7) * 2.2;
+          ctx.fillStyle = flagColors[i % flagColors.length];
+          ctx.beginPath();
+          ctx.moveTo(fx - 10, fy + 2);
+          ctx.lineTo(fx + 10, fy + 2);
+          ctx.lineTo(fx + sway, fy + 20);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Gym floor & blue mat trim
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(0, floorY, W, H - floorY);
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(0, floorY);
+        ctx.lineTo(W, floorY);
+        ctx.stroke();
+
+        // Little gym doorway in background (from the sketch!)
+        const doorX = W * 0.05;
+        const doorW = 34;
+        const doorH = 54;
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(doorX, floorY - doorH, doorW, doorH);
+        ctx.strokeRect(doorX, floorY - doorH, doorW, doorH);
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath();
+        ctx.arc(doorX + doorW - 7, floorY - doorH * 0.45, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawParentAndCoach() {
+        const floorY = getFloorY();
+        const c = state.crowd;
+        const anger = c.angerBlend;
+        const cheer = c.cheerBlend;
+        const shakeX = anger > 0.35 ? Math.sin(state.time * 40) * 3.8 * anger : 0;
+        const cheerBounceP = cheer * Math.abs(Math.sin(state.time * 11.5)) * 15;
+        const cheerBounceC = cheer * Math.abs(Math.sin(state.time * 11.5 + 0.6)) * 13;
+
+        // Spectator stand behind Parent & Coach
+        const standX = W * 0.61;
+        const standW = W * 0.35;
+        ctx.fillStyle = '#f1f5f9';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(standX, floorY - 30, standW, 30, [10, 10, 0, 0]);
+        ctx.fill();
+        ctx.stroke();
+
+        const px = W * 0.71 + shakeX;
+        const py = floorY - 30 - cheerBounceP;
+        drawSpectatorCharacter({
+          x: px,
+          y: py,
+          label: 'PARENT',
+          shirtColor: '#2563eb',
+          hairType: 'curly',
+          anger,
+          cheer,
+          signScale: c.signScale,
+          prop: 'sign',
+          signText: c.signScore
+        });
+
+        const cx = W * 0.87 - shakeX;
+        const cy = floorY - 30 - cheerBounceC;
+        drawSpectatorCharacter({
+          x: cx,
+          y: cy,
+          label: 'COACH',
+          shirtColor: '#ea580c',
+          hairType: 'coach',
+          anger,
+          cheer,
+          signScale: c.signScale,
+          prop: 'clipboard',
+          signText: c.signScore
+        });
+
+        // Smooth elastic pop-in Speech Bubbles!
+        if (c.bubbleScale > 0.04) {
+          const isMadBubble = anger > 0.45;
+          if (c.parentText) {
+            drawSpeechBubble(px - 10, py - 118, c.parentText, isMadBubble, c.bubbleScale);
+          }
+          if (c.coachText) {
+            drawSpeechBubble(cx - 12, cy - 150, c.coachText, isMadBubble, c.bubbleScale);
+          }
+        }
+      }
+
+      function drawSpectatorCharacter({ x, y, label, shirtColor, hairType, anger, cheer, signScale, prop, signText }) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Subtle breathing squash-stretch
+        const breath = Math.sin(state.time * 3.2 + (prop === 'sign' ? 0 : 1.2)) * 0.02;
+        ctx.scale(1 - breath, 1 + breath);
+
+        // Legs
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-7, -28);
+        ctx.lineTo(-10, 0);
+        ctx.moveTo(7, -28);
+        ctx.lineTo(10, 0);
+        ctx.stroke();
+
+        // Torso
+        ctx.fillStyle = shirtColor;
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-16, -62, 32, 36, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        // Smoothly blended Arm Positions (relaxed -> cheering OR angry shaking fists!)
+        const waveMad = Math.sin(state.time * 24) * 9 * anger;
+        const clapCheer = Math.sin(state.time * 16) * 5 * cheer;
+        const leftEndX = lerp(lerp(-22, -26 + clapCheer, cheer), -29, anger);
+        const leftEndY = lerp(lerp(-36, -84, cheer), -68 + waveMad, anger);
+        const rightEndX = lerp(lerp(22, 26 - clapCheer, cheer), 29, anger);
+        const rightEndY = lerp(lerp(-36, -84, cheer), -68 - waveMad, anger);
+
+        ctx.strokeStyle = shirtColor;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(-14, -54);
+        ctx.lineTo(leftEndX, leftEndY);
+        ctx.moveTo(14, -54);
+        ctx.lineTo(rightEndX, rightEndY);
+        ctx.stroke();
+
+        // Prop: Elastic Score Sign or Waving Clipboard
+        if (prop === 'sign' && cheer > 0.15 && signScale > 0.05) {
+          ctx.save();
+          ctx.translate(28, -96);
+          ctx.scale(signScale * cheer, signScale * cheer);
+          ctx.fillStyle = '#fef08a';
+          ctx.strokeStyle = '#ca8a04';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(-18, -13, 36, 26, 6);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#854d0e';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(signText, 0, 4);
+          ctx.restore();
+        } else if (prop === 'clipboard') {
+          ctx.save();
+          ctx.translate(rightEndX, rightEndY);
+          ctx.rotate(lerp(0.15, Math.sin(state.time * 24) * 0.5, anger));
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(-9, -12, 18, 22);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-6, -8, 12, 15);
+          ctx.restore();
+        }
+
+        // Head with smooth red blush interpolation!
+        const headY = -78;
+        ctx.fillStyle = lerpColor('#fed7aa', '#f87171', anger * 0.85);
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, headY, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Hair (matching the sketch!)
+        ctx.fillStyle = '#1e293b';
+        if (hairType === 'curly') {
+          const puffs = [[-15, -6], [-12, -16], [0, -19], [12, -16], [15, -6], [-16, 4], [16, 4]];
+          puffs.forEach(([ox, oy]) => {
+            ctx.beginPath();
+            ctx.arc(ox, headY + oy, 7.5, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, headY - 4, 17, Math.PI, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(-17, headY - 4);
+          ctx.lineTo(-20, headY + 12);
+          ctx.lineTo(-12, headY + 6);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(17, headY - 4);
+          ctx.lineTo(20, headY + 12);
+          ctx.lineTo(12, headY + 6);
+          ctx.fill();
+        }
+
+        // Eyes
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(-6, headY - 1, 2.3, 0, Math.PI * 2);
+        ctx.arc(6, headY - 1, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Smoothly morphing Eyebrows (only visible/angled as anger rises!)
+        if (anger > 0.08) {
+          ctx.save();
+          ctx.globalAlpha = clamp(anger * 1.4, 0, 1);
+          ctx.strokeStyle = '#7f1d1d';
+          ctx.lineWidth = 2.8;
+          const browDrop = anger * 4.5;
+          ctx.beginPath();
+          ctx.moveTo(-11, headY - 8);
+          ctx.lineTo(-2, headY - 8 + browDrop);
+          ctx.moveTo(11, headY - 8);
+          ctx.lineTo(2, headY - 8 + browDrop);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Mouth smoothly switches between happy smile and angry shout
+        if (anger > 0.45) {
+          ctx.fillStyle = '#991b1b';
+          const openR = 3.5 + anger * 2.5 + Math.abs(Math.sin(state.time * 18)) * 1.5;
+          ctx.beginPath();
+          ctx.arc(0, headY + 9, openR, Math.PI, Math.PI * 2);
+          ctx.fill();
+
+          // Cartoon anger vein pops in
+          ctx.strokeStyle = '#dc2626';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(11, headY - 14);
+          ctx.lineTo(15, headY - 10);
+          ctx.moveTo(15, headY - 14);
+          ctx.lineTo(11, headY - 10);
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(0, headY + 4, 5.5 + cheer * 1.5, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.stroke();
+        }
+
+        // Name tag pill
+        ctx.fillStyle = lerpColor('#334155', '#dc2626', anger);
+        ctx.beginPath();
+        ctx.roundRect(-24, 5, 48, 17, 8);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, 0, 17);
+
+        ctx.restore();
+      }
+
+      function drawSpeechBubble(x, y, text, isMad, scale) {
+        ctx.save();
+        ctx.font = 'bold 12px sans-serif';
+        const padX = 10;
+        const tw = ctx.measureText(text).width;
+        const bw = tw + padX * 2;
+        const bh = 26;
+        const bx = Math.max(10, Math.min(W - bw - 10, x - bw / 2));
+        const by = Math.max(12, y);
+
+        const pivotX = bx + bw / 2;
+        const pivotY = by + bh + 6;
+        ctx.translate(pivotX, pivotY);
+        ctx.scale(scale, scale);
+        ctx.translate(-pivotX, -pivotY);
+
+        ctx.fillStyle = isMad ? '#fef2f2' : '#ffffff';
+        ctx.strokeStyle = isMad ? '#ef4444' : '#3b82f6';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(bx + bw / 2 - 5, by + bh);
+        ctx.lineTo(bx + bw / 2 + 5, by + bh);
+        ctx.lineTo(bx + bw / 2, by + bh + 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isMad ? '#b91c1c' : '#1e3a8a';
+        ctx.textAlign = 'center';
+        ctx.fillText(text, bx + bw / 2, by + 17);
+        ctx.restore();
+      }
+
+      function drawActiveEquipment() {
+        const floorY = getFloorY();
+        const b = getPlayBounds();
+        const sprY = state.apparatus.springDisp * 0.45;
+
+        if (state.eq === 'bar') {
+          const frameW = Math.min(160, W * 0.24);
+          const frameH = Math.min(135, H * 0.36);
+          const fx = b.centerX - frameW / 2;
+          const fy = floorY - frameH;
+
+          drawZigZagSprings(fx - 10, floorY + 2, frameW + 20, 2);
+
+          ctx.fillStyle = '#92400e';
+          ctx.fillRect(fx - 8, floorY - 10 + sprY * 0.4, frameW + 16, 10);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(fx + frameW + 8, floorY - 12 + sprY * 0.5, 95, 12);
+
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 5;
+          ctx.strokeRect(fx, fy, frameW, frameH);
+
+          // Slightly flexing shiny top bar!
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 7;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(fx - 6, fy);
+          ctx.quadraticCurveTo(fx + frameW / 2, fy + state.apparatus.barFlex, fx + frameW + 6, fy);
+          ctx.stroke();
+
+        } else if (state.eq === 'tower') {
+          const towerW = Math.min(115, W * 0.16);
+          const towerH = Math.min(185, H * 0.48);
+          const tx = b.left + 32;
+          const ty = floorY - towerH;
+
+          drawZigZagSprings(tx + 10, floorY + 2, towerW + 145, 2);
+
+          ctx.fillStyle = '#e0f2fe';
+          ctx.strokeStyle = '#2563eb';
+          ctx.lineWidth = 4;
+          ctx.fillRect(tx, ty, towerW, towerH);
+          ctx.strokeRect(tx, ty, towerW, towerH);
+
+          const ladW = 24;
+          ctx.strokeStyle = '#1d4ed8';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(tx + ladW, ty);
+          ctx.lineTo(tx + ladW, floorY);
+          ctx.stroke();
+          const rungs = 9;
+          for (let i = 1; i < rungs; i++) {
+            const ry = ty + (towerH / rungs) * i;
+            ctx.beginPath();
+            ctx.moveTo(tx, ry);
+            ctx.lineTo(tx + ladW, ry);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = '#a78bfa';
+          ctx.strokeStyle = '#5b21b6';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(tx + towerW + 18, floorY - 16 + sprY * 0.55, 130, 16, 6);
+          ctx.fill();
+          ctx.stroke();
+
+        } else if (state.eq === 'beam') {
+          const beamW = b.right - b.left + 20;
+          const beamX = b.left - 10;
+          const beamY = floorY - Math.min(85, H * 0.22);
+
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(beamX + 18, beamY + 18, 12, floorY - beamY - 18);
+          ctx.fillRect(beamX + beamW - 30, beamY + 18, 12, floorY - beamY - 18);
+
+          ctx.fillStyle = '#d97706';
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.roundRect(beamX, beamY, beamW, 20, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(255,255,255,0.75)';
+          ctx.font = 'bold 13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('←   ✦   →', beamX + beamW / 2, beamY + 14);
+
+          ctx.fillStyle = '#60a5fa';
+          ctx.fillRect(beamX - 10, floorY - 8 + sprY * 0.4, beamW + 20, 8);
+
+        } else {
+          const flX = b.left - 20;
+          const flW = b.right - b.left + 60;
+          drawZigZagSprings(flX, floorY + 2, flW, 2);
+          ctx.fillStyle = '#f472b6';
+          ctx.strokeStyle = '#be185d';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(flX, floorY - 14 + sprY * 0.65, flW, 14, 6);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // Draw flowing motion ribbon behind Addy during tricks!
+      function drawMotionTrail() {
+        const trail = state.addy.trail;
+        if (trail.length < 2) return;
+        const color = (state.addy.trick && state.addy.trick.trail) || '#ec4899';
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let i = 1; i < trail.length; i++) {
+          const prev = trail[i - 1];
+          const curr = trail[i];
+          const alpha = (i / trail.length) * 0.45;
+          ctx.strokeStyle = color;
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = (i / trail.length) * 14;
+          ctx.beginPath();
+          ctx.moveTo(prev.x, prev.y);
+          ctx.lineTo(curr.x, curr.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Helper for smooth 2-segment articulated limb (upper + lower segment!)
+      function drawLimb(sx, sy, angle1, bend, len1, len2) {
+        const mx = sx + Math.sin(angle1) * len1;
+        const my = sy + Math.cos(angle1) * len1;
+        const ex = mx + Math.sin(angle1 + bend) * len2;
+        const ey = my + Math.cos(angle1 + bend) * len2;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(mx, my);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+      }
+
+      function drawAddy() {
+        const a = state.addy;
+        const p = a.anim;
+        const outfit = OUTFITS[state.outfitIdx];
+
+        // Soft ground shadow directly beneath Addy
+        const floorY = getFloorY();
+        const shadowY = state.eq === 'beam' && a.mode !== 'fall'
+          ? floorY - Math.min(85, H * 0.22) + 2
+          : floorY - 4;
+        const heightAbove = Math.max(0, shadowY - p.y);
+        const shadowScale = clamp(1 - heightAbove / 260, 0.25, 1);
+        ctx.save();
+        ctx.fillStyle = `rgba(30, 41, 59, ${0.18 * shadowScale})`;
+        ctx.beginPath();
+        ctx.ellipse(p.x, shadowY, 18 * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        drawMotionTrail();
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.scale(p.scaleX * (0.35 + 0.65 * Math.abs(p.twistX)), p.scaleY);
+
+        // Articulated 2-segment limbs!
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = '#fed7aa';
+
+        drawLimb(-5, 8, p.legL, p.kneeL, 12, 11);
+        drawLimb(5, 8, p.legR, p.kneeR, 12, 11);
+        drawLimb(-9, -10, p.armL, p.elbowL, 11, 10);
+        drawLimb(9, -10, p.armR, p.elbowR, 11, 10);
+
+        // Leotard body
+        ctx.fillStyle = outfit.leo;
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.roundRect(-11, -14, 22, 25, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Sparkle star on leotard
+        ctx.fillStyle = outfit.trim;
+        ctx.beginPath();
+        ctx.arc(0, -2, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Head
+        ctx.fillStyle = '#fed7aa';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, -26, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Hair + bouncy tuft with subtle motion lag
+        ctx.fillStyle = outfit.hair;
+        ctx.beginPath();
+        ctx.arc(0, -30, 12.5, Math.PI, Math.PI * 2);
+        ctx.fill();
+        ctx.save();
+        ctx.translate(0, -38);
+        ctx.rotate(clamp(p.hairLag, -0.45, 0.45));
+        ctx.beginPath();
+        ctx.moveTo(-7, 0);
+        ctx.lineTo(-2, -8);
+        ctx.lineTo(3, -1);
+        ctx.lineTo(8, -7);
+        ctx.lineTo(10, 1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Expressive Face
+        ctx.fillStyle = '#1e293b';
+        if (a.mode === 'fall') {
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 2;
+          [-4.5, 4.5].forEach(ex => {
+            ctx.beginPath();
+            ctx.moveTo(ex - 2.5, -28.5);
+            ctx.lineTo(ex + 2.5, -23.5);
+            ctx.moveTo(ex + 2.5, -28.5);
+            ctx.lineTo(ex - 2.5, -23.5);
+            ctx.stroke();
+          });
+          ctx.beginPath();
+          ctx.arc(0, -19, 3, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(-4.5, -26, 2, 0, Math.PI * 2);
+          ctx.arc(4.5, -26, 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          if (a.mode === 'trick') {
+            ctx.arc(0, -20, 3, 0, Math.PI * 2);
+          } else if (a.mode === 'celebrate') {
+            ctx.fillStyle = '#f43f5e';
+            ctx.arc(0, -21, 5, 0, Math.PI);
+            ctx.fill();
+          } else {
+            ctx.arc(0, -22, 4.5, 0.15 * Math.PI, 0.85 * Math.PI);
+          }
+          ctx.stroke();
+        }
+
+        ctx.restore();
+
+        // "Addy ↓" label smoothly tracks Addy
+        ctx.save();
+        ctx.fillStyle = '#7c3aed';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Addy ↓', p.x, Math.max(24, p.y - 54));
+        ctx.restore();
+
+        // Orbiting dizzy stars when Addy falls
+        if (a.mode === 'fall') {
+          ctx.save();
+          for (let i = 0; i < 3; i++) {
+            const ang = state.time * 6.5 + (i * Math.PI * 2) / 3;
+            const sx = p.x + Math.cos(ang) * 25;
+            const sy = p.y - 34 + Math.sin(ang) * 8;
+            ctx.fillStyle = '#facc15';
+            ctx.font = '14px sans-serif';
+            ctx.fillText('★', sx - 6, sy + 5);
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawTimingMeter() {
+        if (state.addy.mode !== 'trick') return;
+
+        const barW = Math.min(260, W * 0.48);
+        const barH = 22;
+        const bx = Math.max(16, Math.min(W - barW - 16, getPlayBounds().centerX - barW / 2));
+        const by = 52;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(bx - 6, by - 24, barW + 12, barH + 34, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '900 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('TAP "STICK IT!" IN THE GREEN OR GOLD!', bx + barW / 2, by - 7);
+
+        ctx.fillStyle = '#fca5a5';
+        ctx.beginPath();
+        ctx.roundRect(bx, by, barW, barH, 10);
+        ctx.fill();
+
+        ctx.fillStyle = '#34d399';
+        ctx.fillRect(bx + barW * 0.26, by, barW * 0.48, barH);
+
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(bx + barW * 0.41, by, barW * 0.18, barH);
+
+        const px = bx + state.addy.timingPos * barW;
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.roundRect(px - 5, by - 4, 10, barH + 8, 5);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(px, by + barH / 2, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawParticlesAndText() {
+        state.particles.forEach(p => {
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(p.x, p.y);
+          if (p.kind === 'confetti') {
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+          } else if (p.kind === 'star') {
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.font = `bold ${Math.round(p.size + 6)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText('✦', 0, 5);
+          } else {
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size * (1.2 - alpha * 0.4), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+
+        state.floatTexts.forEach(ft => {
+          const alpha = Math.max(0, ft.life / ft.maxLife);
+          const pop = easeOutBack(clamp((ft.maxLife - ft.life) / 0.22, 0, 1));
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(ft.x, ft.y);
+          ctx.scale(pop, pop);
+          ctx.font = '900 18px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#ffffff';
+          ctx.strokeText(ft.text, 0, 0);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, 0, 0);
+          ctx.restore();
+        });
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.save();
+        if (state.shake > 0.2) {
+          ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+        }
+
+        drawArenaBackground();
+        drawParentAndCoach();
+        drawActiveEquipment();
+        drawAddy();
+        drawTimingMeter();
+        drawParticlesAndText();
+
+        ctx.restore();
+      }
+
+      // ============================================================
+      // MAIN GAME LOOP (Smooth Spring & Lerp Physics!)
+      // ============================================================
+      let lastTs = 0;
+      let rafId = null;
+
+      function update(dt) {
+        state.time += dt;
+        if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 36);
+
+        // Apparatus spring oscillation (damped harmonic oscillator!)
+        const app = state.apparatus;
+        const k = 180, damping = 12;
+        const acc = -k * app.springDisp - damping * app.springVel;
+        app.springVel += acc * dt;
+        app.springDisp += app.springVel * dt;
+
+        // High bar subtle flex under Addy
+        const targetFlex = state.eq === 'bar' && (state.addy.mode === 'idle' || (state.addy.mode === 'trick' && state.addy.trick && state.addy.trick.style === 'giant' && state.addy.trickTime < state.addy.trickDur * 0.68))
+          ? 7 + Math.sin(state.time * 6.2) * 3 : 0;
+        app.barFlex = lerp(app.barFlex, targetFlex, smoothFactor(12, dt));
+
+        // Spotlight smooth fade
+        if (state.addy.mode !== 'celebrate') {
+          app.spotlightAlpha = lerp(app.spotlightAlpha, 0, smoothFactor(4.5, dt));
+        }
+
+        // Smooth Parent & Coach reaction blending
+        const c = state.crowd;
+        if (c.reactTimer > 0) {
+          c.reactTimer = Math.max(0, c.reactTimer - dt);
+          if (c.mood === 'mad' && Math.random() < dt * 9) {
+            spawnSteam(W * 0.71, getFloorY() - 125, 1);
+            spawnSteam(W * 0.87, getFloorY() - 125, 1);
+          }
+        }
+        const targetAnger = c.mood === 'mad' ? 1 : c.mood === 'grumpy' ? 0.55 : 0;
+        const targetCheer = (c.mood === 'happy' && c.reactTimer > 0) ? 1 : 0;
+        c.angerBlend = lerp(c.angerBlend, targetAnger, smoothFactor(8, dt));
+        c.cheerBlend = lerp(c.cheerBlend, targetCheer, smoothFactor(9, dt));
+
+        // Elastic speech bubble & scorecard pop-in/out
+        if (c.reactTimer > 0.25) {
+          const elapsed = c.reactTotal - c.reactTimer;
+          c.bubbleScale = easeOutBack(clamp(elapsed / 0.28, 0, 1));
+          c.signScale = easeOutBack(clamp(elapsed / 0.32, 0, 1));
+        } else {
+          c.bubbleScale = lerp(c.bubbleScale, 0, smoothFactor(12, dt));
+          c.signScale = lerp(c.signScale, 0, smoothFactor(12, dt));
+        }
+
+        // Addy gameplay state transitions
+        const a = state.addy;
+        const moveDir = (state.keys.right ? 1 : 0) - (state.keys.left ? 1 : 0);
+
+        if (a.mode === 'idle') {
+          if (moveDir !== 0) {
+            a.normX = clamp(a.normX + moveDir * dt * 0.65, 0.08, 0.92);
+            a.facing = moveDir;
+            a.walkPhase += dt * 13;
+          }
+          if (state.eq === 'beam') {
+            a.wobble = Math.sin(state.time * 3.1) * 0.26 + moveDir * 0.16;
+          }
+        } else if (a.mode === 'trick') {
+          a.trickTime += dt;
+          const speed = a.trick ? a.trick.speed : 1.0;
+          a.timingPos += a.timingDir * dt * 1.15 * speed;
+          if (a.timingPos >= 0.96) { a.timingPos = 0.96; a.timingDir = -1; }
+          if (a.timingPos <= 0.04) { a.timingPos = 0.04; a.timingDir = 1; }
+
+          if (a.trickTime >= a.trickDur) {
+            const dist = Math.abs(a.timingPos - 0.5);
+            if (dist <= 0.24) {
+              succeedTrick(dist <= 0.09);
+            } else {
+              triggerFall('Over-rotated!');
+            }
+          }
+        } else if (a.mode === 'celebrate') {
+          a.stateTimer -= dt;
+          if (a.stateTimer <= 0) {
+            startReturnToIdle();
+          }
+        } else if (a.mode === 'fall') {
+          a.stateTimer -= dt;
+          if (a.stateTimer <= 0) {
+            startReturnToIdle();
+          }
+        } else if (a.mode === 'return') {
+          a.returnTime += dt;
+          if (a.returnTime >= a.returnDur) {
+            a.mode = 'idle';
+            updateHUD();
+          }
+        }
+
+        // Smoothly interpolate Addy's visual pose toward target!
+        const target = computeTargetPose();
+        const anim = a.anim;
+        const prevX = anim.x;
+        const posRate = target.snapPos ? 26 : 16;
+        const poseRate = 15;
+        const fp = smoothFactor(posRate, dt);
+        const fpose = smoothFactor(poseRate, dt);
+
+        anim.x = lerp(anim.x, target.x, fp);
+        anim.y = lerp(anim.y, target.y, fp);
+        anim.rot = lerp(anim.rot, target.rot, target.snapPos ? smoothFactor(24, dt) : fpose);
+        anim.scaleX = lerp(anim.scaleX, target.scaleX, smoothFactor(14, dt));
+        anim.scaleY = lerp(anim.scaleY, target.scaleY, smoothFactor(14, dt));
+        anim.twistX = lerp(anim.twistX, target.twistX, smoothFactor(20, dt));
+        anim.armL = lerp(anim.armL, target.armL, fpose);
+        anim.armR = lerp(anim.armR, target.armR, fpose);
+        anim.elbowL = lerp(anim.elbowL, target.elbowL, fpose);
+        anim.elbowR = lerp(anim.elbowR, target.elbowR, fpose);
+        anim.legL = lerp(anim.legL, target.legL, fpose);
+        anim.legR = lerp(anim.legR, target.legR, fpose);
+        anim.kneeL = lerp(anim.kneeL, target.kneeL, fpose);
+        anim.kneeR = lerp(anim.kneeR, target.kneeR, fpose);
+        anim.hairLag = lerp(anim.hairLag, clamp((prevX - anim.x) * 0.08, -0.45, 0.45), smoothFactor(10, dt));
+
+        // Record smooth motion trail while mid-trick
+        if (a.mode === 'trick') {
+          a.trail.push({ x: anim.x, y: anim.y });
+          if (a.trail.length > 16) a.trail.shift();
+        } else if (a.trail.length > 0) {
+          a.trail.shift();
+        }
+
+        // Update particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.life -= dt;
+          if (pt.life <= 0) {
+            state.particles.splice(i, 1);
+            continue;
+          }
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          if (pt.kind === 'confetti') {
+            pt.vy += 380 * dt;
+            pt.rot += pt.vrot * dt;
+          } else if (pt.kind === 'star') {
+            pt.rot += pt.vrot * dt;
+          }
+        }
+
+        // Update floating texts
+        for (let i = state.floatTexts.length - 1; i >= 0; i--) {
+          const ft = state.floatTexts[i];
+          ft.life -= dt;
+          ft.y -= 36 * dt;
+          if (ft.life <= 0) state.floatTexts.splice(i, 1);
+        }
+      }
+
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        update(dt);
+        draw();
+        rafId = requestAnimationFrame(loop);
+      }
+
+      // ============================================================
+      // EVENT WIRING
+      // ============================================================
+      document.querySelectorAll('.equip-tab').forEach(tab => {
+        tab.addEventListener('click', () => selectEquipment(tab.dataset.eq));
+      });
+
+      stickBtn.addEventListener('click', attemptStick);
+      oopsBtn.addEventListener('click', () => triggerFall('Silly wipeout!'));
+
+      function bindHold(btn, keyName) {
+        const down = (e) => { e.preventDefault(); state.keys[keyName] = true; };
+        const up = () => { state.keys[keyName] = false; };
+        btn.addEventListener('mousedown', down);
+        btn.addEventListener('touchstart', down, { passive: false });
+        window.addEventListener('mouseup', up);
+        window.addEventListener('touchend', up);
+        btn.addEventListener('mouseleave', up);
+      }
+      bindHold(leftBtn, 'left');
+      bindHold(rightBtn, 'right');
+
+      canvas.addEventListener('pointerdown', () => {
+        if (state.addy.mode === 'trick') {
+          attemptStick();
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (helpModal.classList.contains('open')) {
+          if (e.key === 'Escape') helpModal.classList.remove('open');
+          return;
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = true;
+        if (e.key === ' ') { e.preventDefault(); attemptStick(); }
+        if (e.key === '1') startTrick(0);
+        if (e.key === '2') startTrick(1);
+        if (e.key === '3') startTrick(2);
+        if (e.key === '4') startTrick(3);
+        if (e.key === 'f' || e.key === 'F') triggerFall('Silly wipeout!');
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = false;
+      });
+
+      soundBtn.addEventListener('click', () => {
+        AudioFX.muted = !AudioFX.muted;
+        soundBtn.textContent = AudioFX.muted ? '🔇 Muted' : '🔊 Sound';
+        if (!AudioFX.muted) AudioFX.click();
+      });
+
+      outfitBtn.addEventListener('click', () => {
+        AudioFX.click();
+        state.outfitIdx = (state.outfitIdx + 1) % OUTFITS.length;
+        state.addy.anim.scaleX = 1.2;
+        state.addy.anim.scaleY = 0.84;
+        showToast(`🎀 Outfit: ${OUTFITS[state.outfitIdx].name}!`);
+      });
+
+      helpBtn.addEventListener('click', () => {
+        AudioFX.click();
+        helpModal.classList.add('open');
+      });
+
+      closeHelpBtn.addEventListener('click', () => {
+        AudioFX.click();
+        helpModal.classList.remove('open');
+      });
+
+      helpModal.addEventListener('click', (e) => {
+        if (e.target === helpModal) helpModal.classList.remove('open');
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      window.onload = function () {
+        renderTrickButtons();
+        updateHUD();
+        resizeCanvas();
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(loop);
+        showToast('Welcome to Gymnastics Fame! Tap a trick for Addy! ⭐');
+      };
+    })();
+  </script>
+</body>
+</html>

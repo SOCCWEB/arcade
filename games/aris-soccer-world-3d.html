@@ -1,0 +1,3247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Ari's Soccer World 3D</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg-dark: #0f172a;
+    --panel: rgba(15, 23, 42, 0.88);
+    --panel-light: rgba(255, 255, 255, 0.96);
+    --accent: #22c55e;
+    --accent-2: #3b82f6;
+    --gold: #f59e0b;
+    --danger: #ef4444;
+    --text: #f8fafc;
+    --text-dark: #0f172a;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #1e293b;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--text);
+  }
+  #game-container {
+    position: relative; width: 100%; height: 100%; overflow: hidden;
+  }
+  #game-canvas {
+    display: block; width: 100%; height: 100%; touch-action: none;
+  }
+
+  /* HUD Top Bar */
+  #hud-top {
+    position: absolute; top: 10px; left: 10px; right: 10px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; pointer-events: none; z-index: 20;
+  }
+  .hud-group {
+    display: flex; align-items: center; gap: 8px; pointer-events: auto; flex-wrap: wrap;
+  }
+  .pill {
+    background: var(--panel); backdrop-filter: blur(8px);
+    border: 2px solid rgba(255,255,255,0.16);
+    border-radius: 999px; padding: 6px 12px;
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 700; font-size: 13px; box-shadow: 0 6px 16px rgba(0,0,0,0.28);
+  }
+  .fame-bar-wrap {
+    width: 110px; height: 10px; background: rgba(255,255,255,0.18);
+    border-radius: 999px; overflow: hidden;
+  }
+  .fame-bar-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #f59e0b, #fde047);
+    transition: width 0.35s ease;
+  }
+  .btn-icon {
+    background: var(--panel); color: #fff;
+    border: 2px solid rgba(255,255,255,0.2); border-radius: 12px;
+    padding: 7px 11px; font-weight: 700; font-size: 13px;
+    cursor: pointer; transition: transform 0.12s, background 0.15s;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn-icon:hover { background: rgba(30, 41, 59, 0.96); transform: translateY(-1px); }
+  .btn-icon:active { transform: scale(0.96); }
+  .btn-green { background: linear-gradient(135deg, #22c55e, #16a34a); border-color: #86efac; color: #fff; }
+  .btn-blue { background: linear-gradient(135deg, #3b82f6, #2563eb); border-color: #93c5fd; color: #fff; }
+  .btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); border-color: #fde68a; color: #fff; }
+  .btn-red { background: linear-gradient(135deg, #ef4444, #dc2626); border-color: #fca5a5; color: #fff; }
+
+  /* Scoreboard during match */
+  #scoreboard {
+    position: absolute; top: 58px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.92); border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 16px; padding: 7px 16px;
+    display: none; align-items: center; gap: 14px;
+    z-index: 20; box-shadow: 0 10px 24px rgba(0,0,0,0.35);
+    pointer-events: none;
+  }
+  .score-team { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 14px; }
+  .team-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; }
+  .score-num { font-size: 22px; font-weight: 900; color: #fde047; min-width: 22px; text-align: center; }
+  .match-clock {
+    background: #1e293b; border: 1px solid rgba(255,255,255,0.2);
+    padding: 3px 10px; border-radius: 8px; font-weight: 800; font-size: 14px; color: #38bdf8;
+  }
+  #active-player-badge {
+    position: absolute; top: 112px; left: 50%; transform: translateX(-50%);
+    background: rgba(15,23,42,0.8); border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700;
+    color: #e2e8f0; display: none; z-index: 20; pointer-events: none;
+  }
+
+  /* Power / Kick Angle bar */
+  #kick-hud {
+    position: absolute; bottom: 138px; left: 50%; transform: translateX(-50%);
+    display: none; flex-direction: column; align-items: center; gap: 4px;
+    z-index: 20; pointer-events: none;
+  }
+  .kick-power-bg {
+    width: 150px; height: 12px; background: rgba(15,23,42,0.85);
+    border: 2px solid rgba(255,255,255,0.35); border-radius: 999px; overflow: hidden;
+  }
+  #kick-power-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #22c55e, #facc15, #ef4444);
+  }
+  #kick-angle-readout {
+    background: rgba(15,23,42,0.82); padding: 2px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; color: #fde047;
+  }
+
+  /* City prompt banner */
+  #interact-prompt {
+    position: absolute; bottom: 155px; left: 50%; transform: translateX(-50%);
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    border: 2px solid #93c5fd; border-radius: 999px;
+    padding: 9px 18px; font-weight: 800; font-size: 14px;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.35);
+    display: none; cursor: pointer; z-index: 22;
+  }
+
+  /* Goal / Event Banner */
+  #big-banner {
+    position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%) scale(0.8);
+    background: linear-gradient(135deg, #f59e0b, #ef4444);
+    border: 4px solid #fff; border-radius: 22px;
+    padding: 16px 34px; text-align: center;
+    font-size: 34px; font-weight: 900; letter-spacing: 1px;
+    text-shadow: 0 4px 10px rgba(0,0,0,0.35);
+    box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    opacity: 0; pointer-events: none; transition: all 0.25s cubic-bezier(.2,1.3,.4,1);
+    z-index: 40;
+  }
+  #big-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #big-banner small { display: block; font-size: 14px; font-weight: 700; margin-top: 4px; }
+
+  /* Toast */
+  #toast {
+    position: absolute; top: 64px; right: 14px;
+    background: rgba(15,23,42,0.94); border-left: 4px solid #22c55e;
+    color: #fff; padding: 10px 14px; border-radius: 10px;
+    font-size: 13px; font-weight: 700; max-width: 280px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    opacity: 0; transform: translateY(-8px); pointer-events: none;
+    transition: all 0.25s ease; z-index: 60;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Controls Overlay (Touch + Quick Actions) */
+  #controls-layer {
+    position: absolute; bottom: 12px; left: 12px; right: 12px;
+    display: none; justify-content: space-between; align-items: flex-end;
+    pointer-events: none; z-index: 25;
+  }
+  #joystick-zone {
+    width: 118px; height: 118px; border-radius: 50%;
+    background: rgba(15, 23, 42, 0.45); border: 2px solid rgba(255,255,255,0.28);
+    position: relative; pointer-events: auto; touch-action: none;
+  }
+  #joystick-knob {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff, #94a3b8);
+    border: 2px solid #0f172a;
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%); pointer-events: none;
+  }
+  #action-buttons {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    pointer-events: auto;
+  }
+  .action-row { display: flex; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
+  .act-btn {
+    min-width: 58px; height: 46px; padding: 0 12px;
+    border-radius: 14px; border: 2px solid rgba(255,255,255,0.35);
+    font-weight: 800; font-size: 12px; color: #fff; cursor: pointer;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.32); touch-action: none;
+    display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1.1;
+  }
+  .act-btn:active { transform: scale(0.93); }
+  .act-btn span.keyhint { font-size: 9px; opacity: 0.85; font-weight: 700; }
+
+  /* Full-Screen Modals (Title, Tutorial, Shop, Match Summary) */
+  .modal-backdrop {
+    position: absolute; inset: 0;
+    background: rgba(15, 23, 42, 0.68); backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px; z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    background: var(--panel-light); color: var(--text-dark);
+    border-radius: 24px; max-width: 680px; width: 100%; max-height: 90vh;
+    overflow-y: auto; padding: 22px 24px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    border: 3px solid #fff;
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 14px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;
+  }
+  .modal-title { font-size: 22px; font-weight: 900; margin: 0; color: #0f172a; }
+  .modal-sub { font-size: 13px; color: #475569; margin: 2px 0 0; font-weight: 600; }
+
+  /* Title Screen Special */
+  .hero-badge {
+    display: inline-block; background: #dcfce7; color: #166534;
+    font-weight: 800; font-size: 12px; padding: 4px 12px; border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  .title-logo {
+    font-size: clamp(28px, 5vw, 40px); font-weight: 900; margin: 0 0 6px;
+    background: linear-gradient(135deg, #16a34a, #2563eb);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .setup-box {
+    background: #f1f5f9; border-radius: 16px; padding: 14px 16px; margin: 14px 0;
+    border: 2px solid #e2e8f0;
+  }
+  .setup-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    margin-top: 8px;
+  }
+  .time-presets { display: flex; gap: 6px; flex-wrap: wrap; }
+  .preset-btn {
+    padding: 6px 12px; border-radius: 10px; border: 2px solid #cbd5e1;
+    background: #fff; font-weight: 800; font-size: 13px; cursor: pointer; color: #334155;
+  }
+  .preset-btn.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+  input[type="number"], input[type="text"], select {
+    padding: 7px 10px; border-radius: 10px; border: 2px solid #cbd5e1;
+    font-size: 14px; font-weight: 700; color: #0f172a; background: #fff;
+  }
+  .primary-cta {
+    width: 100%; padding: 14px 20px; border-radius: 16px; border: none;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #fff; font-size: 17px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 10px 22px rgba(22, 163, 74, 0.35);
+    transition: transform 0.12s;
+  }
+  .primary-cta:hover { transform: translateY(-2px); }
+  .secondary-cta {
+    padding: 10px 16px; border-radius: 12px; border: 2px solid #cbd5e1;
+    background: #fff; color: #0f172a; font-weight: 800; font-size: 14px; cursor: pointer;
+  }
+
+  /* Shop Grids & Tabs */
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tab-btn {
+    padding: 7px 13px; border-radius: 10px; border: 2px solid #e2e8f0;
+    background: #f8fafc; font-weight: 800; font-size: 13px; cursor: pointer; color: #475569;
+  }
+  .tab-btn.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .shop-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .shop-item {
+    background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 14px;
+    padding: 10px; display: flex; flex-direction: column; justify-content: space-between;
+    gap: 6px; text-align: center;
+  }
+  .shop-item.owned { border-color: #22c55e; background: #f0fdf4; }
+  .shop-item.equipped { border-color: #2563eb; background: #eff6ff; box-shadow: 0 0 0 2px #93c5fd; }
+  .item-icon { font-size: 28px; }
+  .item-name { font-weight: 800; font-size: 13px; color: #0f172a; }
+  .item-desc { font-size: 11px; color: #64748b; line-height: 1.3; }
+  .item-btn {
+    padding: 6px 10px; border-radius: 9px; border: none; font-weight: 800;
+    font-size: 12px; cursor: pointer; color: #fff; background: #2563eb;
+  }
+  .item-btn.buy { background: #16a34a; }
+  .item-btn.equipped-btn { background: #64748b; cursor: default; }
+  .item-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .swatch-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 8px 0; }
+  .swatch {
+    width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25); cursor: pointer;
+  }
+  .swatch.active { outline: 3px solid #2563eb; transform: scale(1.12); }
+  .shop-preview-wrap {
+    position: relative; width: 100%; height: 185px; margin-bottom: 12px;
+    border-radius: 16px; overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, #e0f2fe, #93c5fd 65%, #3b82f6);
+    border: 2px solid #cbd5e1; box-shadow: inset 0 2px 10px rgba(15,23,42,0.12);
+    cursor: grab;
+  }
+  .shop-preview-wrap:active { cursor: grabbing; }
+  #shop-preview-canvas { display: block; width: 100%; height: 100%; }
+  .shop-preview-label {
+    position: absolute; bottom: 8px; left: 10px; right: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    pointer-events: none;
+  }
+  .shop-preview-pill {
+    background: rgba(15, 23, 42, 0.82); color: #fff;
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800;
+  }
+  .shop-item.previewing { border-color: #f59e0b; box-shadow: 0 0 0 2px #fde68a; }
+  .item-actions { display: flex; gap: 5px; justify-content: center; margin-top: 2px; }
+  .item-btn.preview-btn { background: #475569; padding: 6px 8px; }
+
+  /* Stats cards */
+  .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 12px 0; }
+  .stat-card {
+    background: #f1f5f9; border-radius: 14px; padding: 12px; text-align: center;
+    border: 2px solid #e2e8f0;
+  }
+  .stat-val { font-size: 22px; font-weight: 900; color: #0f172a; }
+  .stat-lbl { font-size: 12px; font-weight: 700; color: #64748b; }
+
+  /* City Mini-guide bar */
+  #city-quickbar {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+    display: none; gap: 8px; flex-wrap: wrap; justify-content: center;
+    z-index: 22; max-width: 92vw;
+  }
+
+  @media (max-width: 640px) {
+    .pill { font-size: 11px; padding: 5px 9px; }
+    .fame-bar-wrap { width: 70px; }
+    #scoreboard { top: 96px; padding: 5px 11px; gap: 8px; }
+    #active-player-badge { top: 144px; }
+    .act-btn { min-width: 52px; height: 42px; font-size: 11px; padding: 0 8px; }
+    #joystick-zone { width: 100px; height: 100px; }
+  }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Top HUD -->
+  <div id="hud-top">
+    <div class="hud-group">
+      <div class="pill" id="hud-mode-pill">⚽ Ari's Soccer World</div>
+      <div class="pill" title="Fame XP Bar">
+        <span>⭐ Lv.<span id="hud-level">1</span></span>
+        <div class="fame-bar-wrap"><div class="fame-bar-fill" id="hud-fame-bar"></div></div>
+        <span id="hud-fame-txt">0/100</span>
+      </div>
+      <div class="pill" style="color:#86efac;">💵 $<span id="hud-money">250</span></div>
+    </div>
+    <div class="hud-group">
+      <button class="btn-icon btn-green" id="btn-go-stadium" style="display:none;">🏟️ Play Match</button>
+      <button class="btn-icon btn-blue" id="btn-go-city" style="display:none;">🏙️ City</button>
+      <button class="btn-icon btn-gold" id="btn-open-customize" style="display:none;">👕 Team & Style</button>
+      <button class="btn-icon" id="btn-tutorial" title="How to Play">❓</button>
+      <button class="btn-icon" id="btn-mute" title="Toggle Sound">🔊</button>
+    </div>
+  </div>
+
+  <!-- Match Scoreboard -->
+  <div id="scoreboard">
+    <div class="score-team">
+      <span class="team-dot" id="sb-home-dot" style="background:#2563eb;"></span>
+      <span id="sb-home-name">Ari United</span>
+    </div>
+    <div class="score-num" id="sb-home-score">0</div>
+    <div class="match-clock" id="sb-clock">2:00</div>
+    <div class="score-num" id="sb-away-score">0</div>
+    <div class="score-team">
+      <span id="sb-away-name">Rivals FC</span>
+      <span class="team-dot" id="sb-away-dot" style="background:#ef4444;"></span>
+    </div>
+  </div>
+  <div id="active-player-badge">Controlling: Ari #10 (Lv.1 Match)</div>
+
+  <!-- Kick Power & Angle Readout -->
+  <div id="kick-hud">
+    <div id="kick-angle-readout">Angle: Straight (0°) • Low Shot</div>
+    <div class="kick-power-bg"><div id="kick-power-fill"></div></div>
+  </div>
+
+  <!-- City Interact Prompt -->
+  <button id="interact-prompt">🚪 Enter Store (F / Enter)</button>
+
+  <!-- Big Goal/Event Banner -->
+  <div id="big-banner">GOAL!<small>Ari scores!</small></div>
+
+  <!-- Toast Notification -->
+  <div id="toast">Welcome to Ari's Soccer World!</div>
+
+  <!-- On-Screen Touch & Action Controls -->
+  <div id="controls-layer">
+    <div id="joystick-zone"><div id="joystick-knob"></div></div>
+    <div id="action-buttons">
+      <!-- Match buttons -->
+      <div class="action-row" id="match-controls-row1">
+        <button class="act-btn btn-blue" id="btn-angle-left">↶ Left<span class="keyhint">Z</span></button>
+        <button class="act-btn btn-blue" id="btn-lob-toggle">⬆️ Low<span class="keyhint">B</span></button>
+        <button class="act-btn btn-blue" id="btn-angle-right">Right ↷<span class="keyhint">V</span></button>
+      </div>
+      <div class="action-row" id="match-controls-row2">
+        <button class="act-btn btn-gold" id="btn-switch">🔄 Switch<span class="keyhint">Q</span></button>
+        <button class="act-btn btn-red" id="btn-slide">💨 Slide<span class="keyhint">Shift</span></button>
+        <button class="act-btn btn-blue" id="btn-pass">⚡ Pass<span class="keyhint">X</span></button>
+        <button class="act-btn btn-green" id="btn-kick">⚽ Kick<span class="keyhint">Space</span></button>
+      </div>
+      <!-- City buttons -->
+      <div class="action-row" id="city-controls-row" style="display:none;">
+        <button class="act-btn btn-blue" id="btn-cam-left">↶ Cam<span class="keyhint">Q</span></button>
+        <button class="act-btn btn-blue" id="btn-cam-right">Cam ↷<span class="keyhint">E</span></button>
+        <button class="act-btn btn-green" id="btn-city-interact">🚪 Enter/Exit<span class="keyhint">F</span></button>
+        <button class="act-btn btn-gold" id="btn-city-shop" style="display:none;">🛒 Browse Shop<span class="keyhint">Space</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TITLE / MATCH LENGTH MODAL -->
+  <div class="modal-backdrop open" id="modal-title">
+    <div class="modal-card">
+      <div class="hero-badge">⚽ 3D Cartoon-Realistic Soccer Sim</div>
+      <h1 class="title-logo">Ari's Soccer World</h1>
+      <p style="margin:0 0 10px; color:#334155; font-weight:600; font-size:14px;">
+        Play as a rising soccer star! Score goals in a huge 3D stadium, build your Fame XP bar to unlock tougher leagues, recruit famous stars like Messi &amp; Ronaldo, and explore Ari's City between matches!
+      </p>
+
+      <div class="setup-box">
+        <div style="font-weight:800; font-size:14px; color:#0f172a;">⏱️ Choose Match Time Length</div>
+        <div class="setup-row">
+          <div class="time-presets" id="title-time-presets">
+            <button class="preset-btn" data-sec="60">1:00</button>
+            <button class="preset-btn active" data-sec="120">2:00</button>
+            <button class="preset-btn" data-sec="180">3:00</button>
+            <button class="preset-btn" data-sec="300">5:00</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; font-size:13px; font-weight:700;">
+            <label for="input-match-mins">Custom:</label>
+            <input type="number" id="input-match-mins" min="1" max="15" value="2" style="width:62px;" />
+            <span>min</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="setup-box" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <div>
+          <div style="font-weight:800; font-size:14px;">🏆 Current League Tier</div>
+          <div id="title-league-info" style="font-size:13px; color:#475569; font-weight:600;">Level 1: Neighborhood Cup (Rookie AI)</div>
+        </div>
+        <div style="font-size:13px; font-weight:800; color:#16a34a;" id="title-save-status">New Career Ready!</div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
+        <button class="primary-cta" id="btn-start-match">⚽ Kick Off First Match!</button>
+        <div style="display:flex; gap:8px;">
+          <button class="secondary-cta" id="btn-start-city" style="flex:1;">🏙️ Explore Ari's City</button>
+          <button class="secondary-cta" id="btn-reset-save" style="color:#dc2626; border-color:#fecaca;">🔄 Reset Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK TUTORIAL MODAL -->
+  <div class="modal-backdrop" id="modal-tutorial">
+    <div class="modal-card" style="max-width:540px;">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="tut-title">👋 Welcome to Ari's Soccer World!</h2>
+          <p class="modal-sub" id="tut-step-label">Step 1 of 4</p>
+        </div>
+        <button class="secondary-cta" id="btn-tut-skip" style="padding:6px 12px; font-size:12px;">Skip</button>
+      </div>
+      <div id="tut-body" style="font-size:14px; line-height:1.55; color:#1e293b; font-weight:600; min-height:110px;"></div>
+      <div style="display:flex; justify-content:space-between; gap:10px; margin-top:16px;">
+        <button class="secondary-cta" id="btn-tut-prev">← Back</button>
+        <button class="primary-cta" id="btn-tut-next" style="width:auto; padding:10px 24px; font-size:15px;">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MATCH SUMMARY MODAL -->
+  <div class="modal-backdrop" id="modal-summary">
+    <div class="modal-card" style="max-width:540px;">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="sum-headline">🏆 Full Time!</h2>
+          <p class="modal-sub" id="sum-sub">Great match in Ari's Stadium!</p>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-val" id="sum-score">2 - 1</div><div class="stat-lbl">Final Score</div></div>
+        <div class="stat-card"><div class="stat-val" id="sum-money" style="color:#16a34a;">+$180</div><div class="stat-lbl">Money Earned</div></div>
+        <div class="stat-card"><div class="stat-val" id="sum-fame" style="color:#d97706;">+45 Fame</div><div class="stat-lbl">Fame XP Change</div></div>
+        <div class="stat-card"><div class="stat-val" id="sum-tier">Lv. 1</div><div class="stat-lbl">League Level</div></div>
+      </div>
+      <div id="sum-bonus-note" style="background:#eff6ff; border-radius:12px; padding:10px 12px; font-size:13px; font-weight:700; color:#1e40af; margin-bottom:14px;"></div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="primary-cta" id="btn-sum-city" style="flex:1;">🏙️ Walk Around City &amp; Shop</button>
+        <button class="secondary-cta" id="btn-sum-rematch" style="flex:1;">⚽ Play Another Match</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STORE / CUSTOMIZE MODAL -->
+  <div class="modal-backdrop" id="modal-shop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="shop-title">🛍️ Ari's Style &amp; Team Shop</h2>
+          <p class="modal-sub" id="shop-sub">Spend your match earnings!</p>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-weight:900; color:#16a34a; font-size:16px;">💵 $<span id="shop-money">250</span></span>
+          <button class="secondary-cta" id="btn-shop-close" style="padding:6px 12px;">✕ Close</button>
+        </div>
+      </div>
+      <div class="shop-preview-wrap" id="shop-preview-wrap" title="Drag to spin 3D preview">
+        <canvas id="shop-preview-canvas"></canvas>
+        <div class="shop-preview-label">
+          <span class="shop-preview-pill" id="shop-preview-name">👁️ 3D Preview</span>
+          <span class="shop-preview-pill" style="background:rgba(37,99,235,0.85);">Drag to rotate</span>
+        </div>
+      </div>
+      <div class="tabs" id="shop-tabs"></div>
+      <div id="shop-content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // =========================================================================
+  // 1. WEB AUDIO SYNTHESIZER (No external sound files)
+  // =========================================================================
+  let audioCtx = null;
+  let soundMuted = false;
+
+  function ensureAudio() {
+    if (soundMuted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, dur, type, vol, slideTo) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + dur);
+    gain.gain.setValueAtTime(vol || 0.14, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + dur);
+  }
+
+  function sfxKick(power) {
+    playTone(130 + power * 60, 0.13, 'triangle', 0.22, 45);
+  }
+  function sfxPass() {
+    playTone(190, 0.09, 'sine', 0.14, 90);
+  }
+  function sfxSlide() {
+    playTone(260, 0.22, 'sawtooth', 0.08, 70);
+  }
+  function sfxWhistle() {
+    playTone(2600, 0.16, 'sine', 0.12, 2450);
+    setTimeout(() => playTone(2700, 0.26, 'sine', 0.12, 2550), 170);
+  }
+  function sfxGoal() {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((n, i) => setTimeout(() => playTone(n, 0.24, 'triangle', 0.18), i * 95));
+  }
+  function sfxCoin() {
+    playTone(880, 0.08, 'sine', 0.14);
+    setTimeout(() => playTone(1318.5, 0.16, 'sine', 0.14), 80);
+  }
+  function sfxPet() {
+    playTone(520, 0.1, 'triangle', 0.12, 740);
+    setTimeout(() => playTone(680, 0.1, 'triangle', 0.1, 480), 110);
+  }
+
+  // =========================================================================
+  // 2. GAME CATALOGS & PERSISTENT STATE
+  // =========================================================================
+  const LEAGUES = [
+    { level: 1, name: 'Neighborhood Cup', aiName: 'Park Rovers', aiColor: '#ef4444', minFame: 0, aiSpeed: 7.4, aiSmart: 0.45, rewardBase: 120 },
+    { level: 2, name: 'City League', aiName: 'Metro Strikers', aiColor: '#f97316', minFame: 100, aiSpeed: 8.6, aiSmart: 0.62, rewardBase: 190 },
+    { level: 3, name: 'State Championship', aiName: 'Summit United', aiColor: '#9333ea', minFame: 250, aiSpeed: 9.7, aiSmart: 0.76, rewardBase: 280 },
+    { level: 4, name: 'National Cup', aiName: 'Liberty Eagles', aiColor: '#0284c7', minFame: 450, aiSpeed: 10.8, aiSmart: 0.88, rewardBase: 400 },
+    { level: 5, name: 'World Champions', aiName: 'Galaxy Legends', aiColor: '#111827', minFame: 700, aiSpeed: 11.9, aiSmart: 0.98, rewardBase: 560 }
+  ];
+
+  const HAIR_STYLES = [
+    { id: 'spiky', name: 'Spiky Star', icon: '⚡', price: 0 },
+    { id: 'curly', name: 'Curly Afro', icon: '☁️', price: 40 },
+    { id: 'ponytail', name: 'Sport Ponytail', icon: '🎀', price: 50 },
+    { id: 'mohawk', name: 'Champion Mohawk', icon: '🔥', price: 85 },
+    { id: 'swept', name: 'Pro Swept', icon: '🌊', price: 65 }
+  ];
+
+  const HAIR_COLORS = ['#292524', '#78350f', '#eab308', '#dc2626', '#2563eb', '#ec4899', '#f8fafc'];
+  const JERSEY_COLORS = ['#2563eb', '#16a34a', '#dc2626', '#f59e0b', '#9333ea', '#06b6d4', '#ec4899', '#111827'];
+  const SKIN_TONES = ['#fbd3b6', '#f1c27d', '#e0ac69', '#c68642', '#8d5524'];
+
+  const ACCESSORIES = [
+    { id: 'none', name: 'None', icon: '✨', price: 0, desc: 'Classic match look' },
+    { id: 'headband', name: 'Pro Headband', icon: '🥋', price: 45, desc: 'Cool athletic headband' },
+    { id: 'sunglasses', name: 'Star Shades', icon: '🕶️', price: 75, desc: 'Superstar sunglasses' },
+    { id: 'cap', name: 'Soccer Cap', icon: '🧢', price: 60, desc: 'Sporty visor cap' },
+    { id: 'crown', name: 'Fame Crown', icon: '👑', price: 180, desc: 'Golden champion crown!' }
+  ];
+
+  const FAMOUS_STARS = [
+    { id: 'messi', name: 'Lionel Messi', num: 10, role: 'Playmaker', icon: '🐐', price: 0, speed: 11.2, hairColor: '#3f2a1d', skin: '#f1c27d', hair: 'swept', desc: 'Master dribbler & passer (Free Starter Star!)' },
+    { id: 'ronaldo', name: 'Cristiano Ronaldo', num: 7, role: 'Striker', icon: '⚡', price: 120, speed: 11.6, hairColor: '#1c1917', skin: '#e0ac69', hair: 'spiky', desc: 'Rocket shot power & speed!' },
+    { id: 'mbappe', name: 'Kylian Mbappé', num: 9, role: 'Winger', icon: '🚀', price: 150, speed: 12.1, hairColor: '#1c1917', skin: '#8d5524', hair: 'curly', desc: 'Blazing turbo sprint speed!' },
+    { id: 'morgan', name: 'Alex Morgan', num: 13, role: 'Forward', icon: '🌟', price: 110, speed: 11.3, hairColor: '#5c3a21', skin: '#fbd3b6', hair: 'ponytail', desc: 'Clinical finishing & teamwork!' },
+    { id: 'haaland', name: 'Erling Haaland', num: 9, role: 'Striker', icon: '💪', price: 160, speed: 11.4, hairColor: '#eab308', skin: '#fbd3b6', hair: 'ponytail', desc: 'Unstoppable powerhouse!' },
+    { id: 'neymar', name: 'Neymar Jr.', num: 11, role: 'Trickster', icon: '🎯', price: 140, speed: 11.5, hairColor: '#292524', skin: '#c68642', hair: 'mohawk', desc: 'Flair, curve kicks & agility!' }
+  ];
+
+  const STORE_ITEMS = {
+    walmart: [
+      { id: 'wm_cones', name: 'Pro Training Cones', icon: '🚧', price: 60, desc: '+15% Fame XP earned every match!', type: 'perm' },
+      { id: 'wm_ball_gold', name: 'Golden Soccer Ball', icon: '🌟', price: 130, desc: 'Play matches with a shiny gold ball!', type: 'perm' },
+      { id: 'wm_drink', name: 'Sports Drink Pack', icon: '🥤', price: 35, desc: '+12% Sprint Speed in your next match!', type: 'boost', stat: 'speed' },
+      { id: 'wm_boombox', name: 'Stadium Boombox', icon: '📻', price: 95, desc: '+$30 fan bonus after every match!', type: 'perm' }
+    ],
+    target: [
+      { id: 'tg_skate', name: 'City Skateboard', icon: '🛹', price: 110, desc: 'Cruise around Ari\'s City 45% faster!', type: 'perm' },
+      { id: 'tg_jersey', name: 'Bullseye Pro Kit', icon: '🎯', price: 85, desc: 'Unlocks fiery red-white superstar flair!', type: 'perm' },
+      { id: 'tg_cleats', name: 'Turbo Cleats', icon: '👟', price: 140, desc: 'Permanent +10% Kick Power in matches!', type: 'perm' },
+      { id: 'tg_trophy', name: 'Trophy Display', icon: '🏆', price: 120, desc: 'Adds +10% Fame XP bonus!', type: 'perm' }
+    ],
+    wholefoods: [
+      { id: 'wf_smoothie', name: 'Berry Power Smoothie', icon: '🫐', price: 30, desc: '+15% Speed boost for next match!', type: 'boost', stat: 'speed' },
+      { id: 'wf_salad', name: 'Champion Super Salad', icon: '🥗', price: 35, desc: 'Faster slide-tackle recharge next match!', type: 'boost', stat: 'tackle' },
+      { id: 'wf_bar', name: 'Organic Energy Bar', icon: '🍫', price: 25, desc: '+15% Kick Power for next match!', type: 'boost', stat: 'power' },
+      { id: 'wf_acai', name: 'Star Acai Bowl', icon: '🥣', price: 55, desc: 'ALL boosts (Speed + Power + Tackle) next match!', type: 'boost', stat: 'all' }
+    ],
+    petstore: [
+      { id: 'puppy', name: 'Golden Puppy', icon: '🐶', price: 90, color: '#eab308', desc: 'Loyal golden pup follows you in the city!' },
+      { id: 'cat', name: 'Orange Tabby Cat', icon: '🐱', price: 85, color: '#f97316', desc: 'Playful kitty trots right behind you!' },
+      { id: 'bunny', name: 'Floppy Bunny', icon: '🐰', price: 80, color: '#f1f5f9', desc: 'Bouncy white bunny hops along with Ari!' },
+      { id: 'corgi', name: 'Soccer Corgi', icon: '🦊', price: 140, color: '#d97706', desc: 'Adorable corgi wearing a tiny bandana!' },
+      { id: 'panda', name: 'Mini Panda', icon: '🐼', price: 200, color: '#1e293b', desc: 'Rare superstar panda companion!' }
+    ],
+    housestore: [
+      { id: 'cottage', name: 'Cozy Cottage', icon: '🏡', price: 220, desc: 'Charming starter home in Ari\'s City!', color: '#f59e0b', floors: 1 },
+      { id: 'villa', name: 'Modern Soccer Villa', icon: '🏠', price: 420, desc: 'Sleek 2-story home with backyard turf!', color: '#38bdf8', floors: 2 },
+      { id: 'mansion', name: 'Superstar Mansion', icon: '🏰', price: 750, desc: 'Grand 3-story mansion with golden roof!', color: '#facc15', floors: 3 }
+    ]
+  };
+
+  function defaultState() {
+    return {
+      money: 250,
+      fame: 0,
+      matchDurationSec: 120,
+      tutorialDone: false,
+      matchesPlayed: 0,
+      wins: 0,
+      goalsTotal: 0,
+      ari: {
+        hairStyle: 'spiky',
+        hairColor: '#292524',
+        skinColor: '#f1c27d',
+        accessory: 'none',
+        number: 10
+      },
+      team: {
+        name: 'Ari United',
+        primaryColor: '#2563eb',
+        secondaryColor: '#ffffff',
+        starsOwned: ['messi'],
+        activeStars: ['messi'] // up to 2 outfield star teammates + Ari + GK
+      },
+      ownedHair: ['spiky'],
+      ownedAcc: ['none'],
+      ownedItems: [],
+      ownedPets: [],
+      activePet: null,
+      ownedHouse: null,
+      nextMatchBoosts: { speed: false, power: false, tackle: false }
+    };
+  }
+
+  let state = defaultState();
+  function loadState() {
+    try {
+      const raw = localStorage.getItem('aris_soccer_world_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state = Object.assign(defaultState(), parsed);
+        state.ari = Object.assign(defaultState().ari, parsed.ari || {});
+        state.team = Object.assign(defaultState().team, parsed.team || {});
+        state.nextMatchBoosts = Object.assign(defaultState().nextMatchBoosts, parsed.nextMatchBoosts || {});
+      }
+    } catch (e) {}
+  }
+  function saveState() {
+    try { localStorage.setItem('aris_soccer_world_v1', JSON.stringify(state)); } catch (e) {}
+  }
+  loadState();
+
+  function getLeagueForFame(fame) {
+    let cur = LEAGUES[0];
+    for (const lg of LEAGUES) {
+      if (fame >= lg.minFame) cur = lg;
+    }
+    return cur;
+  }
+  function getNextLeague(fame) {
+    for (const lg of LEAGUES) {
+      if (fame < lg.minFame) return lg;
+    }
+    return null;
+  }
+
+  // =========================================================================
+  // 3. PROCEDURAL CANVAS TEXTURES (Cartoon-Realistic Look)
+  // =========================================================================
+  function makeGrassTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    const stripes = 8;
+    for (let i = 0; i < stripes; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#2ea043' : '#268c3a';
+      ctx.fillRect(0, i * (512 / stripes), 512, 512 / stripes);
+    }
+    // Subtle turf grain
+    for (let i = 0; i < 3000; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)';
+      ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 4);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1, 2);
+    return tex;
+  }
+
+  function makeBallTexture(isGold) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = isGold ? '#facc15' : '#f8fafc';
+    ctx.fillRect(0, 0, 256, 128);
+    ctx.fillStyle = isGold ? '#92400e' : '#0f172a';
+    for (let x = 16; x < 256; x += 42) {
+      for (let y = 18; y < 128; y += 44) {
+        ctx.beginPath();
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
+          const px = x + ((y % 88 === 18) ? 0 : 21) + Math.cos(a) * 12;
+          const py = y + Math.sin(a) * 12;
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    return new THREE.CanvasTexture(c);
+  }
+
+  function makeCrowdTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(0, 0, 512, 128);
+    const colors = ['#ef4444','#3b82f6','#f59e0b','#22c55e','#ec4899','#f8fafc','#a855f7','#38bdf8'];
+    for (let row = 0; row < 6; row++) {
+      ctx.fillStyle = row % 2 === 0 ? '#1e293b' : '#283548';
+      ctx.fillRect(0, row * 21, 512, 21);
+      for (let x = 4; x < 512; x += 10) {
+        if (Math.random() < 0.86) {
+          ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+          ctx.fillRect(x, row * 21 + 8, 6, 11);
+          ctx.fillStyle = '#fbd3b6';
+          ctx.beginPath();
+          ctx.arc(x + 3, row * 21 + 5, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(4, 1);
+    return tex;
+  }
+
+  function makeSignTexture(text, bg, fg) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 512, 128);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(6, 6, 500, 116);
+    ctx.fillStyle = fg || '#ffffff';
+    ctx.font = '900 44px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 256, 66);
+    return new THREE.CanvasTexture(c);
+  }
+
+  function makeTileTexture(c1, c2) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = c1; ctx.fillRect(0, 0, 128, 128);
+    ctx.fillStyle = c2; ctx.fillRect(0, 0, 64, 64); ctx.fillRect(64, 64, 64, 64);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(8, 8);
+    return tex;
+  }
+
+  // =========================================================================
+  // 4. THREE.JS SCENE & CHARACTER BUILDERS
+  // =========================================================================
+  const canvas = document.getElementById('game-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#7dd3fc');
+  scene.fog = new THREE.Fog('#bae6fd', 65, 190);
+
+  const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 300);
+
+  // Lights
+  const hemiLight = new THREE.HemisphereLight('#ffffff', '#4ade80', 0.85);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight('#fffbeb', 1.05);
+  sunLight.position.set(28, 46, 24);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.width = 1024;
+  sunLight.shadow.mapSize.height = 1024;
+  sunLight.shadow.camera.near = 5;
+  sunLight.shadow.camera.far = 140;
+  const sc = 46;
+  sunLight.shadow.camera.left = -sc;
+  sunLight.shadow.camera.right = sc;
+  sunLight.shadow.camera.top = sc;
+  sunLight.shadow.camera.bottom = -sc;
+  scene.add(sunLight);
+
+  // World groups (switch visibility cleanly between modes)
+  const stadiumGroup = new THREE.Group();
+  const cityGroup = new THREE.Group();
+  const interiorGroup = new THREE.Group();
+  scene.add(stadiumGroup, cityGroup, interiorGroup);
+
+  function resizeRenderer() {
+    const w = canvas.clientWidth || window.innerWidth;
+    const h = canvas.clientHeight || window.innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / Math.max(1, h);
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', () => { resizeRenderer(); resizeShopPreview(); });
+
+  // Cartoon-Realistic Character Mesh Builder
+  function buildCharacterMesh(opts) {
+    const g = new THREE.Group();
+    const skinMat = new THREE.MeshStandardMaterial({ color: opts.skinColor || '#f1c27d', roughness: 0.65 });
+    const jerseyMat = new THREE.MeshStandardMaterial({ color: opts.jerseyColor || '#2563eb', roughness: 0.55 });
+    const shortMat = new THREE.MeshStandardMaterial({ color: opts.shortColor || '#ffffff', roughness: 0.6 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: opts.hairColor || '#292524', roughness: 0.8 });
+    const shoeMat = new THREE.MeshStandardMaterial({ color: opts.cleatColor || '#0f172a', roughness: 0.4 });
+
+    // Body pivot (tilts during slide tackle!)
+    const body = new THREE.Group();
+    g.add(body);
+    g.userData.body = body;
+
+    // Legs
+    const leftLeg = new THREE.Group();
+    leftLeg.position.set(-0.2, 0.72, 0);
+    const legGeo = new THREE.CylinderGeometry(0.11, 0.09, 0.66, 8);
+    const lLegMesh = new THREE.Mesh(legGeo, skinMat);
+    lLegMesh.position.y = -0.33; lLegMesh.castShadow = true;
+    const lShoe = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.34), shoeMat);
+    lShoe.position.set(0, -0.66, 0.06); lShoe.castShadow = true;
+    leftLeg.add(lLegMesh, lShoe);
+
+    const rightLeg = new THREE.Group();
+    rightLeg.position.set(0.2, 0.72, 0);
+    const rLegMesh = new THREE.Mesh(legGeo, skinMat);
+    rLegMesh.position.y = -0.33; rLegMesh.castShadow = true;
+    const rShoe = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.34), shoeMat);
+    rShoe.position.set(0, -0.66, 0.06); rShoe.castShadow = true;
+    rightLeg.add(rLegMesh, rShoe);
+
+    body.add(leftLeg, rightLeg);
+    g.userData.leftLeg = leftLeg;
+    g.userData.rightLeg = rightLeg;
+
+    // Shorts
+    const shorts = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.34, 0.42), shortMat);
+    shorts.position.y = 0.82; shorts.castShadow = true;
+    body.add(shorts);
+
+    // Torso (Jersey)
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.78, 0.42), jerseyMat);
+    torso.position.y = 1.34; torso.castShadow = true;
+    body.add(torso);
+
+    // Arms
+    const armGeo = new THREE.CylinderGeometry(0.09, 0.08, 0.62, 8);
+    const leftArm = new THREE.Group();
+    leftArm.position.set(-0.46, 1.62, 0);
+    const lArmMesh = new THREE.Mesh(armGeo, skinMat);
+    lArmMesh.position.y = -0.28; lArmMesh.castShadow = true;
+    leftArm.add(lArmMesh);
+
+    const rightArm = new THREE.Group();
+    rightArm.position.set(0.46, 1.62, 0);
+    const rArmMesh = new THREE.Mesh(armGeo, skinMat);
+    rArmMesh.position.y = -0.28; rArmMesh.castShadow = true;
+    rightArm.add(rArmMesh);
+    body.add(leftArm, rightArm);
+    g.userData.leftArm = leftArm;
+    g.userData.rightArm = rightArm;
+
+    // Head
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 14), skinMat);
+    head.position.y = 2.04; head.castShadow = true;
+    body.add(head);
+
+    // Eyes
+    const eyeMat = new THREE.MeshBasicMaterial({ color: '#0f172a' });
+    const lEye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), eyeMat);
+    lEye.position.set(-0.12, 2.08, 0.31);
+    const rEye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), eyeMat);
+    rEye.position.set(0.12, 2.08, 0.31);
+    body.add(lEye, rEye);
+
+    // Hair Styles
+    const hStyle = opts.hairStyle || 'spiky';
+    if (hStyle === 'curly') {
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), hairMat);
+        puff.position.set(Math.cos(a) * 0.22, 2.28 + (i % 2) * 0.06, Math.sin(a) * 0.2);
+        body.add(puff);
+      }
+      const topPuff = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), hairMat);
+      topPuff.position.set(0, 2.38, 0);
+      body.add(topPuff);
+    } else if (hStyle === 'ponytail') {
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
+      cap.position.y = 2.08;
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.52, 8), hairMat);
+      tail.position.set(0, 2.0, -0.4);
+      tail.rotation.x = -0.6;
+      body.add(cap, tail);
+    } else if (hStyle === 'mohawk') {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.56), hairMat);
+      fin.position.set(0, 2.42, -0.02);
+      body.add(fin);
+    } else if (hStyle === 'swept') {
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.37, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), hairMat);
+      cap.position.set(0, 2.09, -0.02);
+      const fringe = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 0.24), hairMat);
+      fringe.position.set(0.04, 2.28, 0.22);
+      fringe.rotation.z = -0.15;
+      body.add(cap, fringe);
+    } else {
+      // Spiky
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), hairMat);
+      cap.position.y = 2.08;
+      body.add(cap);
+      for (let i = -1; i <= 1; i++) {
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 6), hairMat);
+        spike.position.set(i * 0.15, 2.42, 0.04);
+        spike.rotation.z = -i * 0.25;
+        body.add(spike);
+      }
+    }
+
+    // Accessories
+    const acc = opts.accessory || 'none';
+    if (acc === 'headband') {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.05, 8, 20), new THREE.MeshStandardMaterial({ color: '#ef4444' }));
+      band.rotation.x = Math.PI / 2;
+      band.position.y = 2.18;
+      body.add(band);
+    } else if (acc === 'sunglasses') {
+      const shadeMat = new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.6, roughness: 0.2 });
+      const lGlass = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.08), shadeMat);
+      lGlass.position.set(-0.13, 2.08, 0.33);
+      const rGlass = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.08), shadeMat);
+      rGlass.position.set(0.13, 2.08, 0.33);
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.04, 0.08), shadeMat);
+      bridge.position.set(0, 2.09, 0.33);
+      body.add(lGlass, rGlass, bridge);
+    } else if (acc === 'cap') {
+      const capMat = new THREE.MeshStandardMaterial({ color: '#2563eb' });
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.45), capMat);
+      dome.position.y = 2.12;
+      const brim = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.36), capMat);
+      brim.position.set(0, 2.22, 0.32);
+      body.add(dome, brim);
+    } else if (acc === 'crown') {
+      const goldMat = new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 0.7, roughness: 0.2 });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.22, 8), goldMat);
+      base.position.y = 2.52;
+      body.add(base);
+    }
+
+    // Active control ring (visible on controlled player)
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.62, 0.84, 24),
+      new THREE.MeshBasicMaterial({ color: '#fde047', side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.04;
+    ring.visible = false;
+    g.add(ring);
+    g.userData.ring = ring;
+
+    return g;
+  }
+
+  function buildPetMesh(petId) {
+    const info = STORE_ITEMS.petstore.find(p => p.id === petId) || STORE_ITEMS.petstore[0];
+    const g = new THREE.Group();
+    const furMat = new THREE.MeshStandardMaterial({ color: info.color, roughness: 0.8 });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8 });
+    const darkMat = new THREE.MeshBasicMaterial({ color: '#0f172a' });
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 0.82), furMat);
+    body.position.y = 0.42; body.castShadow = true;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 12), petId === 'panda' ? whiteMat : furMat);
+    head.position.set(0, 0.72, 0.44); head.castShadow = true;
+    const lEye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), darkMat);
+    lEye.position.set(-0.1, 0.76, 0.7);
+    const rEye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), darkMat);
+    rEye.position.set(0.1, 0.76, 0.7);
+    g.add(body, head, lEye, rEye);
+
+    // Ears
+    const earGeo = petId === 'bunny' ? new THREE.BoxGeometry(0.1, 0.42, 0.1) : new THREE.ConeGeometry(0.1, 0.22, 6);
+    const lEar = new THREE.Mesh(earGeo, furMat);
+    lEar.position.set(-0.16, petId === 'bunny' ? 1.08 : 0.98, 0.42);
+    const rEar = new THREE.Mesh(earGeo, furMat);
+    rEar.position.set(0.16, petId === 'bunny' ? 1.08 : 0.98, 0.42);
+    g.add(lEar, rEar);
+
+    // Tail
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.32), furMat);
+    tail.position.set(0, 0.54, -0.5);
+    tail.rotation.x = 0.5;
+    g.add(tail);
+    g.userData.tail = tail;
+
+    // 4 cute legs
+    const legGeo = new THREE.BoxGeometry(0.12, 0.28, 0.12);
+    [[-0.18, 0.14, 0.26], [0.18, 0.14, 0.26], [-0.18, 0.14, -0.26], [0.18, 0.14, -0.26]].forEach(p => {
+      const leg = new THREE.Mesh(legGeo, furMat);
+      leg.position.set(p[0], p[1], p[2]);
+      g.add(leg);
+    });
+    return g;
+  }
+
+  // =========================================================================
+  // 5. BUILD BIG 3D STADIUM
+  // =========================================================================
+  const PITCH_W = 38;
+  const PITCH_L = 56;
+  const GOAL_W = 8.4;
+  const GOAL_H = 3.2;
+
+  function buildStadiumWorld() {
+    stadiumGroup.clear();
+    const grassTex = makeGrassTexture();
+    const pitch = new THREE.Mesh(
+      new THREE.PlaneGeometry(PITCH_W + 10, PITCH_L + 12),
+      new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.88 })
+    );
+    pitch.rotation.x = -Math.PI / 2;
+    pitch.receiveShadow = true;
+    stadiumGroup.add(pitch);
+
+    // White pitch markings
+    const lineMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+    function addLine(w, h, x, z) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lineMat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, 0.025, z);
+      stadiumGroup.add(m);
+    }
+    const hw = PITCH_W / 2, hl = PITCH_L / 2;
+    addLine(PITCH_W, 0.28, 0, -hl);
+    addLine(PITCH_W, 0.28, 0, hl);
+    addLine(0.28, PITCH_L, -hw, 0);
+    addLine(0.28, PITCH_L, hw, 0);
+    addLine(PITCH_W, 0.26, 0, 0); // Halfway line
+    // Penalty boxes
+    addLine(16, 0.24, 0, -hl + 8.5);
+    addLine(0.24, 8.5, -8, -hl + 4.25);
+    addLine(0.24, 8.5, 8, -hl + 4.25);
+    addLine(16, 0.24, 0, hl - 8.5);
+    addLine(0.24, 8.5, -8, hl - 4.25);
+    addLine(0.24, 8.5, 8, hl - 4.25);
+
+    const centerCircle = new THREE.Mesh(new THREE.RingGeometry(4.8, 5.08, 36), lineMat);
+    centerCircle.rotation.x = -Math.PI / 2;
+    centerCircle.position.y = 0.026;
+    stadiumGroup.add(centerCircle);
+
+    // Goals (North = Enemy Goal at -hl, South = Home Goal at +hl)
+    function addGoal(zPos, dir) {
+      const g = new THREE.Group();
+      const postMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3, metalness: 0.2 });
+      const lPost = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, GOAL_H, 10), postMat);
+      lPost.position.set(-GOAL_W / 2, GOAL_H / 2, 0);
+      const rPost = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, GOAL_H, 10), postMat);
+      rPost.position.set(GOAL_W / 2, GOAL_H / 2, 0);
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, GOAL_W + 0.24, 10), postMat);
+      bar.rotation.z = Math.PI / 2;
+      bar.position.set(0, GOAL_H, 0);
+      const netMat = new THREE.MeshBasicMaterial({ color: '#e2e8f0', wireframe: true, transparent: true, opacity: 0.55 });
+      const backNet = new THREE.Mesh(new THREE.BoxGeometry(GOAL_W, GOAL_H, 2.4), netMat);
+      backNet.position.set(0, GOAL_H / 2, dir * 1.2);
+      g.add(lPost, rPost, bar, backNet);
+      g.position.set(0, 0, zPos);
+      stadiumGroup.add(g);
+    }
+    addGoal(-hl, -1);
+    addGoal(hl, 1);
+
+    // Big Stadium Stands (4 sides + animated crowd texture)
+    const crowdTex = makeCrowdTexture();
+    const standMat = new THREE.MeshStandardMaterial({ map: crowdTex, roughness: 0.9 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.7 });
+
+    function addStand(w, h, d, x, y, z, rotY) {
+      const s = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), standMat);
+      s.position.set(x, y, z);
+      s.rotation.y = rotY || 0;
+      s.receiveShadow = true;
+      stadiumGroup.add(s);
+    }
+    // Lower & upper tiers
+    addStand(PITCH_L + 16, 7, 8, -hw - 10, 3.5, 0, Math.PI / 2);
+    addStand(PITCH_L + 20, 8, 8, -hw - 16, 10, 0, Math.PI / 2);
+    addStand(PITCH_L + 16, 7, 8, hw + 10, 3.5, 0, -Math.PI / 2);
+    addStand(PITCH_L + 20, 8, 8, hw + 16, 10, 0, -Math.PI / 2);
+    addStand(PITCH_W + 18, 7, 8, 0, 3.5, -hl - 10, 0);
+    addStand(PITCH_W + 22, 8, 8, 0, 10, -hl - 16, 0);
+    addStand(PITCH_W + 18, 5, 6, 0, 2.5, hl + 10, Math.PI);
+
+    // Stadium Scoreboard Jumbotron
+    const jumbo = new THREE.Mesh(new THREE.BoxGeometry(14, 5, 1), wallMat);
+    jumbo.position.set(0, 17, -hl - 16);
+    const jumboFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(13, 4),
+      new THREE.MeshBasicMaterial({ map: makeSignTexture("ARI'S STADIUM", '#0f172a', '#fde047') })
+    );
+    jumboFace.position.set(0, 17, -hl - 15.45);
+    stadiumGroup.add(jumbo, jumboFace);
+
+    // 4 Corner Floodlight Towers
+    const poleMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.5 });
+    const bulbMat = new THREE.MeshBasicMaterial({ color: '#fef9c3' });
+    [[-hw - 9, -hl - 9], [hw + 9, -hl - 9], [-hw - 9, hl + 9], [hw + 9, hl + 9]].forEach(([x, z]) => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 24, 8), poleMat);
+      pole.position.set(x, 12, z);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.2, 1.2), bulbMat);
+      head.position.set(x, 24, z);
+      head.lookAt(0, 0, 0);
+      stadiumGroup.add(pole, head);
+    });
+  }
+
+  // =========================================================================
+  // 6. BUILD 3D ARI'S CITY + ENTERABLE STORES + PLAYER HOUSE
+  // =========================================================================
+  const CITY_DOORS = [];
+  let playerHouseGroup = null;
+
+  function buildCityWorld() {
+    cityGroup.clear();
+    CITY_DOORS.length = 0;
+
+    // Grass base
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(120, 120),
+      new THREE.MeshStandardMaterial({ color: '#4ade80', roughness: 0.92 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    cityGroup.add(ground);
+
+    // Asphalt Roads (crossroad + plaza)
+    const roadMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.85 });
+    const hRoad = new THREE.Mesh(new THREE.PlaneGeometry(96, 11), roadMat);
+    hRoad.rotation.x = -Math.PI / 2; hRoad.position.set(0, 0.02, 0);
+    const vRoad = new THREE.Mesh(new THREE.PlaneGeometry(11, 96), roadMat);
+    vRoad.rotation.x = -Math.PI / 2; vRoad.position.set(0, 0.02, 0);
+    cityGroup.add(hRoad, vRoad);
+
+    // Dashed road stripes
+    const dashMat = new THREE.MeshBasicMaterial({ color: '#facc15' });
+    for (let i = -42; i <= 42; i += 6) {
+      if (Math.abs(i) < 7) continue;
+      const d1 = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.35), dashMat);
+      d1.rotation.x = -Math.PI / 2; d1.position.set(i, 0.03, 0);
+      const d2 = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 3), dashMat);
+      d2.rotation.x = -Math.PI / 2; d2.position.set(0, 0.03, i);
+      cityGroup.add(d1, d2);
+    }
+
+    // Helper to build a vibrant enterable building
+    function addBuilding(cfg) {
+      const b = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(cfg.w, cfg.h, cfg.d),
+        new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.65 })
+      );
+      body.position.y = cfg.h / 2;
+      body.castShadow = true; body.receiveShadow = true;
+      b.add(body);
+
+      // Roof trim
+      const roof = new THREE.Mesh(
+        new THREE.BoxGeometry(cfg.w + 0.6, 0.6, cfg.d + 0.6),
+        new THREE.MeshStandardMaterial({ color: cfg.roofColor || '#1e293b', roughness: 0.6 })
+      );
+      roof.position.y = cfg.h + 0.3;
+      b.add(roof);
+
+      // Signboard
+      const sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(cfg.w * 0.85, 2.2),
+        new THREE.MeshBasicMaterial({ map: makeSignTexture(cfg.label, cfg.signBg, cfg.signFg || '#ffffff') })
+      );
+      sign.position.set(0, cfg.h - 1.5, cfg.d / 2 + 0.06);
+      b.add(sign);
+
+      // Glowing Doorway
+      const door = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 3.3, 0.25),
+        new THREE.MeshStandardMaterial({ color: '#fde047', emissive: '#f59e0b', emissiveIntensity: 0.35 })
+      );
+      door.position.set(0, 1.65, cfg.d / 2 + 0.05);
+      b.add(door);
+
+      // Glowing welcome mat
+      const mat = new THREE.Mesh(
+        new THREE.CircleGeometry(1.8, 20),
+        new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.55 })
+      );
+      mat.rotation.x = -Math.PI / 2;
+      mat.position.set(0, 0.05, cfg.d / 2 + 2.1);
+      b.add(mat);
+
+      b.position.set(cfg.x, 0, cfg.z);
+      b.rotation.y = cfg.rotY || 0;
+      cityGroup.add(b);
+
+      // Compute world door trigger point
+      const localTrig = new THREE.Vector3(0, 0, cfg.d / 2 + 2.1);
+      localTrig.applyAxisAngle(new THREE.Vector3(0, 1, 0), cfg.rotY || 0);
+      CITY_DOORS.push({
+        id: cfg.id,
+        label: cfg.label,
+        x: cfg.x + localTrig.x,
+        z: cfg.z + localTrig.z,
+        radius: 3.2
+      });
+    }
+
+    // 7 Key City Destinations (Stadium + 6 Enterable Stores!)
+    addBuilding({ id: 'stadium', label: "ARI'S STADIUM", x: 0, z: -30, w: 18, h: 10, d: 10, color: '#e2e8f0', roofColor: '#16a34a', signBg: '#16a34a', rotY: 0 });
+    addBuilding({ id: 'customize', label: "STYLE & TEAM SHOP", x: -18, z: -15, w: 11, h: 6.5, d: 8, color: '#eff6ff', roofColor: '#2563eb', signBg: '#2563eb', rotY: 0 });
+    addBuilding({ id: 'walmart', label: "WALMART", x: 18, z: -15, w: 12, h: 6.5, d: 8, color: '#dbeafe', roofColor: '#0071ce', signBg: '#0071ce', signFg: '#ffc220', rotY: 0 });
+    addBuilding({ id: 'target', label: "TARGET", x: -18, z: 15, w: 11, h: 6.5, d: 8, color: '#fee2e2', roofColor: '#cc0000', signBg: '#cc0000', rotY: Math.PI });
+    addBuilding({ id: 'wholefoods', label: "WHOLE FOODS", x: 18, z: 15, w: 11, h: 6.5, d: 8, color: '#dcfce7', roofColor: '#00674b', signBg: '#00674b', rotY: Math.PI });
+    addBuilding({ id: 'petstore', label: "PET STORE", x: -32, z: 0, w: 10, h: 6, d: 8, color: '#fef3c7', roofColor: '#d97706', signBg: '#d97706', rotY: Math.PI / 2 });
+    addBuilding({ id: 'housestore', label: "HOUSE STORE", x: 32, z: 0, w: 10, h: 6, d: 8, color: '#f3e8ff', roofColor: '#7c3aed', signBg: '#7c3aed', rotY: -Math.PI / 2 });
+
+    // Trees around city
+    const trunkMat = new THREE.MeshStandardMaterial({ color: '#78350f' });
+    const leafMat = new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.85 });
+    const treeSpots = [
+      [-10, -24], [10, -24], [-28, -22], [28, -22],
+      [-28, 22], [28, 22], [-10, 26], [10, 26]
+    ];
+    treeSpots.forEach(([tx, tz]) => {
+      const t = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 2.4, 8), trunkMat);
+      trunk.position.y = 1.2; trunk.castShadow = true;
+      const leaves = new THREE.Mesh(new THREE.SphereGeometry(1.8, 10, 10), leafMat);
+      leaves.position.y = 3.4; leaves.castShadow = true;
+      t.add(trunk, leaves);
+      t.position.set(tx, 0, tz);
+      cityGroup.add(t);
+    });
+
+    // Player's Own House Lot (South end of city!)
+    playerHouseGroup = new THREE.Group();
+    playerHouseGroup.position.set(0, 0, 31);
+    cityGroup.add(playerHouseGroup);
+    refreshPlayerHouseInCity();
+  }
+
+  function refreshPlayerHouseInCity() {
+    if (!playerHouseGroup) return;
+    playerHouseGroup.clear();
+    if (!state.ownedHouse) {
+      // "For Sale" plot sign
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.2, 0.2), new THREE.MeshStandardMaterial({ color: '#78350f' }));
+      post.position.y = 1.1;
+      const board = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.5, 1.5),
+        new THREE.MeshBasicMaterial({ map: makeSignTexture('YOUR LOT! BUY A HOUSE', '#7c3aed', '#fff') })
+      );
+      board.position.set(0, 2.2, -0.12);
+      board.rotation.y = Math.PI;
+      playerHouseGroup.add(post, board);
+      return;
+    }
+    const hInfo = STORE_ITEMS.housestore.find(h => h.id === state.ownedHouse) || STORE_ITEMS.housestore[0];
+    const h = 4.2 + hInfo.floors * 2.2;
+    const w = 8 + hInfo.floors * 2.2;
+    const base = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, 8),
+      new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.6 })
+    );
+    base.position.y = h / 2; base.castShadow = true;
+    const roof = new THREE.Mesh(
+      new THREE.ConeGeometry(w * 0.72, 3.2, 4),
+      new THREE.MeshStandardMaterial({ color: hInfo.color, roughness: 0.5 })
+    );
+    roof.rotation.y = Math.PI / 4;
+    roof.position.y = h + 1.6;
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.5, 1.4),
+      new THREE.MeshBasicMaterial({ map: makeSignTexture("ARI'S " + hInfo.name.toUpperCase(), hInfo.color, '#0f172a') })
+    );
+    sign.position.set(0, h - 1.2, -4.08);
+    sign.rotation.y = Math.PI;
+    playerHouseGroup.add(base, roof, sign);
+  }
+
+  // =========================================================================
+  // 7. ENTERABLE 3D STORE INTERIOR BUILDER
+  // =========================================================================
+  let currentStoreId = null;
+
+  function buildStoreInterior(storeId) {
+    interiorGroup.clear();
+    currentStoreId = storeId;
+
+    const themes = {
+      customize: { wall: '#dbeafe', floor1: '#eff6ff', floor2: '#bfdbfe', banner: "STYLE & TEAM SHOP", bg: '#2563eb', shelf: '#3b82f6' },
+      walmart: { wall: '#e0f2fe', floor1: '#f8fafc', floor2: '#cbd5e1', banner: "WALMART SUPERCENTER", bg: '#0071ce', shelf: '#0284c7' },
+      target: { wall: '#fee2e2', floor1: '#ffffff', floor2: '#fecaca', banner: "TARGET STORE", bg: '#cc0000', shelf: '#dc2626' },
+      wholefoods: { wall: '#dcfce7', floor1: '#fefce8', floor2: '#d9f99d', banner: "WHOLE FOODS MARKET", bg: '#00674b', shelf: '#15803d' },
+      petstore: { wall: '#fef3c7', floor1: '#fffbeb', floor2: '#fde68a', banner: "ARI'S PET STORE", bg: '#d97706', shelf: '#f59e0b' },
+      housestore: { wall: '#f3e8ff', floor1: '#faf5ff', floor2: '#e9d5ff', banner: "ARI'S HOUSE REALTY", bg: '#7c3aed', shelf: '#8b5cf6' }
+    };
+    const th = themes[storeId] || themes.customize;
+
+    // Room floor
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 20),
+      new THREE.MeshStandardMaterial({ map: makeTileTexture(th.floor1, th.floor2), roughness: 0.6 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    interiorGroup.add(floor);
+
+    // Walls
+    const wallMat = new THREE.MeshStandardMaterial({ color: th.wall, roughness: 0.75 });
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(24, 8, 0.5), wallMat);
+    backWall.position.set(0, 4, -10);
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 8, 20), wallMat);
+    leftWall.position.set(-12, 4, 0);
+    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 8, 20), wallMat);
+    rightWall.position.set(12, 4, 0);
+    interiorGroup.add(backWall, leftWall, rightWall);
+
+    // Banner on back wall
+    const banner = new THREE.Mesh(
+      new THREE.PlaneGeometry(12, 2.4),
+      new THREE.MeshBasicMaterial({ map: makeSignTexture(th.banner, th.bg, '#ffffff') })
+    );
+    banner.position.set(0, 5.8, -9.65);
+    interiorGroup.add(banner);
+
+    // Checkout Counter & Friendly Shopkeeper NPC
+    const counter = new THREE.Mesh(
+      new THREE.BoxGeometry(6.5, 1.3, 1.6),
+      new THREE.MeshStandardMaterial({ color: th.shelf, roughness: 0.5 })
+    );
+    counter.position.set(0, 0.65, -6.5);
+    counter.castShadow = true;
+    interiorGroup.add(counter);
+
+    const npc = buildCharacterMesh({
+      jerseyColor: th.bg, shortColor: '#1e293b', hairColor: '#451a03',
+      skinColor: '#e0ac69', hairStyle: 'swept', accessory: 'cap'
+    });
+    npc.position.set(0, 0, -8.1);
+    interiorGroup.add(npc);
+
+    // Store Aisles / Displays
+    const shelfMat = new THREE.MeshStandardMaterial({ color: th.shelf, roughness: 0.6 });
+    [-6.5, 6.5].forEach(sx => {
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.4, 7.5), shelfMat);
+      shelf.position.set(sx, 1.2, -1.5);
+      shelf.castShadow = true;
+      interiorGroup.add(shelf);
+    });
+
+    // If Pet Store, display cute 3D pets inside!
+    if (storeId === 'petstore') {
+      STORE_ITEMS.petstore.slice(0, 4).forEach((p, idx) => {
+        const pm = buildPetMesh(p.id);
+        pm.position.set(-4.5 + idx * 3, 0, -4.2);
+        interiorGroup.add(pm);
+      });
+    }
+
+    // Glowing Exit Mat at front (z = +8.2)
+    const exitMat = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.2, 2.2),
+      new THREE.MeshBasicMaterial({ map: makeSignTexture('EXIT TO CITY', '#ef4444', '#fff') })
+    );
+    exitMat.rotation.x = -Math.PI / 2;
+    exitMat.position.set(0, 0.04, 8.2);
+    interiorGroup.add(exitMat);
+  }
+
+  // =========================================================================
+  // 8. SOCCER MATCH ENGINE (4v4, Full Team Control, Angle Kicks, Slide Tackle)
+  // =========================================================================
+  let mode = 'title'; // 'title' | 'match' | 'city' | 'interior'
+  let matchState = null;
+  let ballMesh = null;
+  let aimArrow = null;
+  let matchPlayers = []; // { mesh, team:'home'|'away', role, name, num, speed, vx, vz, slideTimer, slideCd, kickCd, animT }
+  let controlledIdx = 0;
+
+  let kickAngleOffset = 0; // radians (-0.55 to +0.55)
+  let kickLobMode = false;
+  let kickCharging = false;
+  let kickCharge = 0;
+
+  // City player & pet
+  let cityAriMesh = null;
+  let cityPetMesh = null;
+  let cityPos = new THREE.Vector3(0, 0, 12);
+  let cityYaw = Math.PI;
+  let cityCamYaw = 0; // Rotatable city camera angle (Q / E)
+  let camBtnDir = 0;  // -1 left, +1 right from on-screen buttons
+  let petPos = new THREE.Vector3(1.8, 0, 14);
+  let nearDoor = null;
+
+  // =========================================================================
+  // 8B. 3D SHOP PREVIEW VIEWPORT (Live rotating 3D item/character/pet/house preview)
+  // =========================================================================
+  let previewRenderer = null;
+  let previewScene = null;
+  let previewCamera = null;
+  let previewPivot = null;
+  let previewSpin = 0;
+  let previewDrag = { active: false, lastX: 0 };
+  let currentPreviewKey = null;
+
+  function initShopPreview() {
+    if (previewRenderer) return;
+    const pCanvas = document.getElementById('shop-preview-canvas');
+    previewRenderer = new THREE.WebGLRenderer({ canvas: pCanvas, antialias: true, alpha: true });
+    previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    previewScene = new THREE.Scene();
+    previewCamera = new THREE.PerspectiveCamera(40, 2.5, 0.1, 80);
+    previewCamera.position.set(0, 2.2, 5.2);
+    previewCamera.lookAt(0, 1.0, 0);
+
+    previewScene.add(new THREE.HemisphereLight('#ffffff', '#64748b', 1.0));
+    const dl = new THREE.DirectionalLight('#fffbeb', 1.05);
+    dl.position.set(5, 8, 6);
+    previewScene.add(dl);
+
+    // Turntable pedestal
+    const ped = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.6, 1.85, 0.22, 28),
+      new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.4, metalness: 0.3 })
+    );
+    ped.position.y = -0.11;
+    previewScene.add(ped);
+
+    previewPivot = new THREE.Group();
+    previewScene.add(previewPivot);
+
+    const wrap = document.getElementById('shop-preview-wrap');
+    wrap.addEventListener('pointerdown', e => {
+      previewDrag.active = true;
+      previewDrag.lastX = e.clientX;
+      wrap.setPointerCapture(e.pointerId);
+    });
+    wrap.addEventListener('pointermove', e => {
+      if (previewDrag.active) {
+        previewSpin += (e.clientX - previewDrag.lastX) * 0.014;
+        previewDrag.lastX = e.clientX;
+      }
+    });
+    const endDrag = () => { previewDrag.active = false; };
+    wrap.addEventListener('pointerup', endDrag);
+    wrap.addEventListener('pointercancel', endDrag);
+  }
+
+  function resizeShopPreview() {
+    if (!previewRenderer) return;
+    const wrap = document.getElementById('shop-preview-wrap');
+    const w = wrap.clientWidth || 500;
+    const h = wrap.clientHeight || 185;
+    previewRenderer.setSize(w, h, false);
+    previewCamera.aspect = w / Math.max(1, h);
+    previewCamera.updateProjectionMatrix();
+  }
+
+  function buildHousePreviewMesh(houseId) {
+    const hInfo = STORE_ITEMS.housestore.find(h => h.id === houseId) || STORE_ITEMS.housestore[0];
+    const g = new THREE.Group();
+    const h = 1.1 + hInfo.floors * 0.55;
+    const w = 2.0 + hInfo.floors * 0.45;
+    // Turf yard
+    const yard = new THREE.Mesh(
+      new THREE.BoxGeometry(w + 1.0, 0.12, 2.8),
+      new THREE.MeshStandardMaterial({ color: '#4ade80', roughness: 0.85 })
+    );
+    yard.position.y = 0.06;
+    const base = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, 2.0),
+      new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.6 })
+    );
+    base.position.y = h / 2 + 0.1;
+    const roof = new THREE.Mesh(
+      new THREE.ConeGeometry(w * 0.72, 1.0, 4),
+      new THREE.MeshStandardMaterial({ color: hInfo.color, roughness: 0.45 })
+    );
+    roof.rotation.y = Math.PI / 4;
+    roof.position.y = h + 0.6;
+    const door = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 0.75, 0.12),
+      new THREE.MeshStandardMaterial({ color: '#78350f' })
+    );
+    door.position.set(0, 0.48, 1.0);
+    const winMat = new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.25 });
+    [-0.65, 0.65].forEach(wx => {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.36, 0.12), winMat);
+      win.position.set(wx, Math.min(h - 0.25, 1.05), 1.0);
+      g.add(win);
+    });
+    g.add(yard, base, roof, door);
+    return g;
+  }
+
+  function buildStoreItemPreviewMesh(itemId) {
+    const g = new THREE.Group();
+    if (itemId === 'wm_cones') {
+      const orange = new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.5 });
+      const white = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5 });
+      [-0.65, 0, 0.65].forEach(x => {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.85, 12), orange);
+        cone.position.set(x, 0.45, 0);
+        const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.21, 0.18, 12), white);
+        stripe.position.set(x, 0.48, 0);
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 0.68), orange);
+        base.position.set(x, 0.04, 0);
+        g.add(cone, stripe, base);
+      });
+    } else if (itemId === 'wm_ball_gold') {
+      const ball = new THREE.Mesh(
+        new THREE.SphereGeometry(0.85, 22, 20),
+        new THREE.MeshStandardMaterial({ map: makeBallTexture(true), roughness: 0.25, metalness: 0.6 })
+      );
+      ball.position.y = 0.9;
+      g.add(ball);
+    } else if (itemId === 'wm_drink') {
+      const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 1.25, 16), new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.25 }));
+      bottle.position.y = 0.68;
+      const label = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.42, 16), new THREE.MeshStandardMaterial({ color: '#facc15' }));
+      label.position.y = 0.68;
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.22, 12), new THREE.MeshStandardMaterial({ color: '#1e293b' }));
+      cap.position.y = 1.42;
+      g.add(bottle, label, cap);
+    } else if (itemId === 'wm_boombox') {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.9, 0.65), new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.45 }));
+      body.position.y = 0.55;
+      const spkMat = new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 0.4 });
+      [-0.55, 0.55].forEach(x => {
+        const spk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.1, 16), spkMat);
+        spk.rotation.x = Math.PI / 2;
+        spk.position.set(x, 0.55, 0.34);
+        g.add(spk);
+      });
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.06, 8, 16, Math.PI), new THREE.MeshStandardMaterial({ color: '#94a3b8' }));
+      handle.position.set(0, 1.0, 0);
+      g.add(body, handle);
+    } else if (itemId === 'tg_skate') {
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.1, 2.0), new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.4 }));
+      deck.position.y = 0.38;
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.11, 1.4), new THREE.MeshStandardMaterial({ color: '#ffffff' }));
+      stripe.position.y = 0.38;
+      const wMat = new THREE.MeshStandardMaterial({ color: '#facc15' });
+      [[-0.32, 0.16, 0.65], [0.32, 0.16, 0.65], [-0.32, 0.16, -0.65], [0.32, 0.16, -0.65]].forEach(p => {
+        const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 12), wMat);
+        wh.rotation.z = Math.PI / 2; wh.position.set(p[0], p[1], p[2]);
+        g.add(wh);
+      });
+      g.add(deck, stripe);
+    } else if (itemId === 'tg_jersey') {
+      return buildCharacterMesh({
+        jerseyColor: '#cc0000', shortColor: '#ffffff',
+        hairColor: state.ari.hairColor, skinColor: state.ari.skinColor,
+        hairStyle: state.ari.hairStyle, accessory: state.ari.accessory, cleatColor: '#cc0000'
+      });
+    } else if (itemId === 'tg_cleats') {
+      const gold = new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 0.6, roughness: 0.25 });
+      const sole = new THREE.MeshStandardMaterial({ color: '#0f172a' });
+      [-0.42, 0.42].forEach(x => {
+        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.36, 0.95), gold);
+        shoe.position.set(x, 0.28, 0);
+        const bot = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.1, 0.98), sole);
+        bot.position.set(x, 0.06, 0);
+        g.add(shoe, bot);
+      });
+    } else if (itemId === 'tg_trophy') {
+      const gold = new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 0.75, roughness: 0.2 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.32, 0.8), new THREE.MeshStandardMaterial({ color: '#78350f' }));
+      base.position.y = 0.16;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 0.55, 12), gold);
+      stem.position.y = 0.58;
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.28, 0.82, 16), gold);
+      cup.position.y = 1.2;
+      g.add(base, stem, cup);
+    } else if (itemId === 'wf_smoothie') {
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.28, 1.1, 16), new THREE.MeshStandardMaterial({ color: '#a855f7', roughness: 0.35 }));
+      cup.position.y = 0.58;
+      const lid = new THREE.Mesh(new THREE.SphereGeometry(0.38, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#f8fafc', transparent: true, opacity: 0.75 }));
+      lid.position.y = 1.13;
+      const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.65, 8), new THREE.MeshStandardMaterial({ color: '#22c55e' }));
+      straw.position.set(0.1, 1.45, 0); straw.rotation.z = -0.2;
+      g.add(cup, lid, straw);
+    } else if (itemId === 'wf_salad' || itemId === 'wf_acai') {
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.45, 0.55, 18), new THREE.MeshStandardMaterial({ color: itemId === 'wf_acai' ? '#7e22ce' : '#f8fafc' }));
+      bowl.position.y = 0.3;
+      const fill = new THREE.Mesh(new THREE.SphereGeometry(0.66, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), new THREE.MeshStandardMaterial({ color: itemId === 'wf_acai' ? '#9333ea' : '#22c55e' }));
+      fill.position.y = 0.52;
+      g.add(bowl, fill);
+      const topColors = itemId === 'wf_acai' ? ['#facc15', '#ef4444', '#3b82f6'] : ['#ef4444', '#facc15', '#f97316'];
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const t = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), new THREE.MeshStandardMaterial({ color: topColors[i % 3] }));
+        t.position.set(Math.cos(a) * 0.35, 0.85, Math.sin(a) * 0.35);
+        g.add(t);
+      }
+    } else {
+      // Energy bar
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.35, 0.65), new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.5 }));
+      bar.position.y = 0.55; bar.rotation.z = 0.18;
+      const wrap = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.38, 0.68), new THREE.MeshStandardMaterial({ color: '#16a34a' }));
+      wrap.position.y = 0.55; wrap.rotation.z = 0.18;
+      g.add(bar, wrap);
+    }
+    return g;
+  }
+
+  function showShopPreview(kind, id, labelText) {
+    initShopPreview();
+    resizeShopPreview();
+    previewPivot.clear();
+    currentPreviewKey = `${kind}:${id}`;
+    document.getElementById('shop-preview-name').textContent = `👁️ Preview: ${labelText}`;
+
+    let mesh = null;
+    if (kind === 'ari') {
+      const overrides = (typeof id === 'object' && id) ? id : {};
+      mesh = buildCharacterMesh({
+        jerseyColor: overrides.jerseyColor || state.team.primaryColor,
+        shortColor: overrides.shortColor || state.team.secondaryColor,
+        hairColor: overrides.hairColor || state.ari.hairColor,
+        skinColor: overrides.skinColor || state.ari.skinColor,
+        hairStyle: overrides.hairStyle || state.ari.hairStyle,
+        accessory: overrides.accessory !== undefined ? overrides.accessory : state.ari.accessory,
+        cleatColor: state.ownedItems.includes('tg_cleats') ? '#facc15' : '#0f172a'
+      });
+      previewCamera.position.set(0, 2.0, 4.9);
+      previewCamera.lookAt(0, 1.25, 0);
+    } else if (kind === 'star') {
+      const s = FAMOUS_STARS.find(x => x.id === id) || FAMOUS_STARS[0];
+      mesh = buildCharacterMesh({
+        jerseyColor: state.team.primaryColor,
+        shortColor: state.team.secondaryColor,
+        hairColor: s.hairColor,
+        skinColor: s.skin,
+        hairStyle: s.hair,
+        accessory: 'none'
+      });
+      previewCamera.position.set(0, 2.0, 4.9);
+      previewCamera.lookAt(0, 1.25, 0);
+    } else if (kind === 'pet') {
+      mesh = buildPetMesh(id);
+      mesh.scale.set(1.45, 1.45, 1.45);
+      previewCamera.position.set(0, 1.5, 3.6);
+      previewCamera.lookAt(0, 0.75, 0);
+    } else if (kind === 'house') {
+      mesh = buildHousePreviewMesh(id);
+      previewCamera.position.set(0, 2.5, 5.4);
+      previewCamera.lookAt(0, 1.1, 0);
+    } else {
+      mesh = buildStoreItemPreviewMesh(id);
+      const isChar = (id === 'tg_jersey');
+      previewCamera.position.set(0, isChar ? 2.0 : 1.4, isChar ? 4.9 : 3.6);
+      previewCamera.lookAt(0, isChar ? 1.25 : 0.65, 0);
+    }
+
+    if (mesh) previewPivot.add(mesh);
+  }
+
+  function rebuildCityAriAndPet() {
+    if (cityAriMesh) {
+      if (cityAriMesh.parent) cityAriMesh.parent.remove(cityAriMesh);
+    }
+    if (cityPetMesh) {
+      if (cityPetMesh.parent) cityPetMesh.parent.remove(cityPetMesh);
+    }
+    cityAriMesh = buildCharacterMesh({
+      jerseyColor: state.team.primaryColor,
+      shortColor: state.team.secondaryColor,
+      hairColor: state.ari.hairColor,
+      skinColor: state.ari.skinColor,
+      hairStyle: state.ari.hairStyle,
+      accessory: state.ari.accessory,
+      cleatColor: state.ownedItems.includes('tg_cleats') ? '#facc15' : '#0f172a'
+    });
+    scene.add(cityAriMesh);
+
+    if (state.activePet) {
+      cityPetMesh = buildPetMesh(state.activePet);
+      scene.add(cityPetMesh);
+    } else {
+      cityPetMesh = null;
+    }
+    updateWorldVisibility();
+  }
+
+  function updateWorldVisibility() {
+    stadiumGroup.visible = (mode === 'title' || mode === 'match');
+    cityGroup.visible = (mode === 'city');
+    interiorGroup.visible = (mode === 'interior');
+
+    if (cityAriMesh) cityAriMesh.visible = (mode === 'city' || mode === 'interior');
+    if (cityPetMesh) cityPetMesh.visible = (mode === 'city' || mode === 'interior');
+
+    matchPlayers.forEach(p => { if (p.mesh) p.mesh.visible = (mode === 'match'); });
+    if (ballMesh) ballMesh.visible = (mode === 'match' || mode === 'title');
+    if (aimArrow) aimArrow.visible = (mode === 'match');
+
+    // HUD toggles
+    const inMatch = (mode === 'match');
+    const inTown = (mode === 'city' || mode === 'interior');
+    document.getElementById('scoreboard').style.display = inMatch ? 'flex' : 'none';
+    document.getElementById('active-player-badge').style.display = inMatch ? 'block' : 'none';
+    document.getElementById('kick-hud').style.display = inMatch ? 'flex' : 'none';
+    document.getElementById('controls-layer').style.display = (inMatch || inTown) ? 'flex' : 'none';
+    document.getElementById('match-controls-row1').style.display = inMatch ? 'flex' : 'none';
+    document.getElementById('match-controls-row2').style.display = inMatch ? 'flex' : 'none';
+    document.getElementById('city-controls-row').style.display = inTown ? 'flex' : 'none';
+    document.getElementById('btn-city-shop').style.display = (mode === 'interior') ? 'inline-flex' : 'none';
+    document.getElementById('btn-go-stadium').style.display = inTown ? 'inline-flex' : 'none';
+    document.getElementById('btn-go-city').style.display = inMatch ? 'inline-flex' : 'none';
+    document.getElementById('btn-open-customize').style.display = inTown ? 'inline-flex' : 'none';
+    if (!inTown) document.getElementById('interact-prompt').style.display = 'none';
+  }
+
+  function clearMatchEntities() {
+    matchPlayers.forEach(p => { if (p.mesh) scene.remove(p.mesh); });
+    matchPlayers = [];
+    if (ballMesh) { scene.remove(ballMesh); ballMesh = null; }
+    if (aimArrow) { scene.remove(aimArrow); aimArrow = null; }
+  }
+
+  function startMatch() {
+    ensureAudio();
+    closeAllModals();
+    clearMatchEntities();
+    mode = 'match';
+
+    const lg = getLeagueForFame(state.fame);
+    const hasSpeed = state.nextMatchBoosts.speed;
+    const hasPower = state.nextMatchBoosts.power || state.ownedItems.includes('tg_cleats');
+    const hasTackle = state.nextMatchBoosts.tackle;
+
+    matchState = {
+      league: lg,
+      timeLeft: Math.max(30, state.matchDurationSec || 120),
+      homeScore: 0,
+      awayScore: 0,
+      tacklesMade: 0,
+      goalPause: 0,
+      finished: false,
+      speedMult: hasSpeed ? 1.14 : 1.0,
+      powerMult: hasPower ? 1.15 : 1.0,
+      tackleCdMult: hasTackle ? 0.65 : 1.0,
+      ballPos: new THREE.Vector3(0, 0.42, 0),
+      ballVel: new THREE.Vector3(0, 0, 0),
+      lastTouchTeam: 'home',
+      lastTouchName: 'Ari'
+    };
+
+    // Ball
+    const isGoldBall = state.ownedItems.includes('wm_ball_gold');
+    ballMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.42, 18, 16),
+      new THREE.MeshStandardMaterial({ map: makeBallTexture(isGoldBall), roughness: 0.35, metalness: isGoldBall ? 0.5 : 0.05 })
+    );
+    ballMesh.castShadow = true;
+    ballMesh.position.copy(matchState.ballPos);
+    scene.add(ballMesh);
+
+    // 3D Aim Arrow (shows kick angle clearly on grass!)
+    const arrowGrp = new THREE.Group();
+    const shaft = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 0.06, 2.2),
+      new THREE.MeshBasicMaterial({ color: '#fde047' })
+    );
+    shaft.position.set(0, 0.08, 1.3);
+    const tip = new THREE.Mesh(
+      new THREE.ConeGeometry(0.34, 0.75, 6),
+      new THREE.MeshBasicMaterial({ color: '#f59e0b' })
+    );
+    tip.rotation.x = Math.PI / 2;
+    tip.position.set(0, 0.08, 2.65);
+    arrowGrp.add(shaft, tip);
+    aimArrow = arrowGrp;
+    scene.add(aimArrow);
+
+    // Build Home Team (4 players: Ari + up to 2 famous stars + GK — ALL controllable!)
+    const activeStars = state.team.activeStars
+      .map(id => FAMOUS_STARS.find(s => s.id === id))
+      .filter(Boolean);
+
+    const homeSpecs = [
+      {
+        name: 'Ari', num: state.ari.number || 10, role: 'ST',
+        x: 0, z: 6, speed: 11.4,
+        hairStyle: state.ari.hairStyle, hairColor: state.ari.hairColor,
+        skinColor: state.ari.skinColor, accessory: state.ari.accessory
+      },
+      activeStars[0] ? {
+        name: activeStars[0].name, num: activeStars[0].num, role: 'LW',
+        x: -9, z: 12, speed: activeStars[0].speed,
+        hairStyle: activeStars[0].hair, hairColor: activeStars[0].hairColor,
+        skinColor: activeStars[0].skin, accessory: 'none'
+      } : {
+        name: 'Sam', num: 8, role: 'LW',
+        x: -9, z: 12, speed: 10.2,
+        hairStyle: 'curly', hairColor: '#78350f', skinColor: '#e0ac69', accessory: 'none'
+      },
+      activeStars[1] ? {
+        name: activeStars[1].name, num: activeStars[1].num, role: 'RW',
+        x: 9, z: 12, speed: activeStars[1].speed,
+        hairStyle: activeStars[1].hair, hairColor: activeStars[1].hairColor,
+        skinColor: activeStars[1].skin, accessory: 'none'
+      } : {
+        name: 'Leo', num: 11, role: 'RW',
+        x: 9, z: 12, speed: 10.2,
+        hairStyle: 'swept', hairColor: '#292524', skinColor: '#fbd3b6', accessory: 'none'
+      },
+      {
+        name: 'Keeper Max', num: 1, role: 'GK',
+        x: 0, z: PITCH_L / 2 - 2.6, speed: 9.6,
+        hairStyle: 'spiky', hairColor: '#eab308', skinColor: '#f1c27d', accessory: 'none',
+        isGK: true
+      }
+    ];
+
+    homeSpecs.forEach(sp => {
+      const m = buildCharacterMesh({
+        jerseyColor: sp.isGK ? '#22c55e' : state.team.primaryColor,
+        shortColor: state.team.secondaryColor,
+        hairColor: sp.hairColor,
+        skinColor: sp.skinColor,
+        hairStyle: sp.hairStyle,
+        accessory: sp.accessory,
+        cleatColor: state.ownedItems.includes('tg_cleats') ? '#facc15' : '#0f172a'
+      });
+      m.position.set(sp.x, 0, sp.z);
+      m.rotation.y = Math.PI; // face north (-z)
+      scene.add(m);
+      matchPlayers.push({
+        mesh: m, team: 'home', role: sp.role, name: sp.name, num: sp.num,
+        homeX: sp.x, homeZ: sp.z, speed: sp.speed * matchState.speedMult,
+        vx: 0, vz: 0, yaw: Math.PI, slideTimer: 0, slideCd: 0, kickCd: 0, animT: 0
+      });
+    });
+
+    // Build Enemy AI Team (4 players — NEVER controllable by user)
+    const awaySpecs = [
+      { name: 'Rival Striker', num: 9, role: 'ST', x: 0, z: -7 },
+      { name: 'Rival Wing', num: 7, role: 'LW', x: -9, z: -13 },
+      { name: 'Rival Mid', num: 8, role: 'RW', x: 9, z: -13 },
+      { name: 'Rival GK', num: 1, role: 'GK', x: 0, z: -PITCH_L / 2 + 2.6, isGK: true }
+    ];
+    awaySpecs.forEach(sp => {
+      const m = buildCharacterMesh({
+        jerseyColor: sp.isGK ? '#facc15' : lg.aiColor,
+        shortColor: '#0f172a',
+        hairColor: '#1c1917',
+        skinColor: '#e0ac69',
+        hairStyle: 'spiky',
+        accessory: 'none'
+      });
+      m.position.set(sp.x, 0, sp.z);
+      m.rotation.y = 0; // face south (+z)
+      scene.add(m);
+      matchPlayers.push({
+        mesh: m, team: 'away', role: sp.role, name: sp.name, num: sp.num,
+        homeX: sp.x, homeZ: sp.z, speed: lg.aiSpeed * (sp.isGK ? 0.92 : 1.0),
+        vx: 0, vz: 0, yaw: 0, slideTimer: 0, slideCd: 0, kickCd: 0, animT: 0
+      });
+    });
+
+    controlledIdx = 0; // Start controlling Ari
+    kickAngleOffset = 0;
+    kickLobMode = false;
+    kickCharging = false;
+    kickCharge = 0;
+
+    // Update scoreboard UI
+    document.getElementById('sb-home-name').textContent = state.team.name;
+    document.getElementById('sb-home-dot').style.background = state.team.primaryColor;
+    document.getElementById('sb-away-name').textContent = lg.aiName;
+    document.getElementById('sb-away-dot').style.background = lg.aiColor;
+    document.getElementById('hud-mode-pill').textContent = `🏟️ Lv.${lg.level} ${lg.name}`;
+    updateScoreboardUI();
+    updateKickHUD();
+    updateWorldVisibility();
+    sfxWhistle();
+
+    if (!state.tutorialDone) {
+      openTutorial();
+    } else {
+      showBanner('KICK OFF!', `Lv.${lg.level} ${lg.name} — Score on the top goal!`);
+    }
+  }
+
+  function resetPositionsAfterGoal() {
+    matchState.ballPos.set(0, 0.42, 0);
+    matchState.ballVel.set(0, 0, 0);
+    matchPlayers.forEach(p => {
+      p.mesh.position.set(p.homeX, 0, p.homeZ);
+      p.vx = 0; p.vz = 0; p.slideTimer = 0;
+    });
+    controlledIdx = 0;
+  }
+
+  function switchControlledPlayer(specificIdx) {
+    const homeIndices = matchPlayers
+      .map((p, idx) => (p.team === 'home' ? idx : -1))
+      .filter(idx => idx !== -1);
+    if (specificIdx !== undefined && matchPlayers[specificIdx] && matchPlayers[specificIdx].team === 'home') {
+      controlledIdx = specificIdx;
+    } else {
+      const curPos = homeIndices.indexOf(controlledIdx);
+      controlledIdx = homeIndices[(curPos + 1) % homeIndices.length];
+    }
+    updateScoreboardUI();
+  }
+
+  function performPass() {
+    if (mode !== 'match' || !matchState || matchState.goalPause > 0) return;
+    const p = matchPlayers[controlledIdx];
+    if (!p || p.team !== 'home') return;
+    const dist = p.mesh.position.distanceTo(matchState.ballPos);
+    if (dist > 2.6) {
+      // If far from ball, switch to teammate closest to ball!
+      let best = controlledIdx, bestD = 999;
+      matchPlayers.forEach((tp, idx) => {
+        if (tp.team === 'home') {
+          const d = tp.mesh.position.distanceTo(matchState.ballPos);
+          if (d < bestD) { bestD = d; best = idx; }
+        }
+      });
+      switchControlledPlayer(best);
+      return;
+    }
+    // Find best teammate in front or nearest
+    let targetIdx = -1, bestScore = -999;
+    const fwd = new THREE.Vector3(Math.sin(p.yaw + kickAngleOffset), 0, Math.cos(p.yaw + kickAngleOffset));
+    matchPlayers.forEach((tp, idx) => {
+      if (tp.team === 'home' && idx !== controlledIdx) {
+        const toT = new THREE.Vector3().subVectors(tp.mesh.position, p.mesh.position);
+        const d = toT.length();
+        toT.normalize();
+        const align = fwd.dot(toT);
+        const sc = align * 20 - d * 0.3;
+        if (sc > bestScore) { bestScore = sc; targetIdx = idx; }
+      }
+    });
+    if (targetIdx !== -1) {
+      const tp = matchPlayers[targetIdx];
+      const dir = new THREE.Vector3().subVectors(tp.mesh.position, matchState.ballPos);
+      dir.y = 0; dir.normalize();
+      matchState.ballVel.set(dir.x * 18, 1.8, dir.z * 18);
+      matchState.lastTouchTeam = 'home';
+      matchState.lastTouchName = p.name;
+      p.kickCd = 0.35;
+      sfxPass();
+      switchControlledPlayer(targetIdx);
+    }
+  }
+
+  function releaseKick() {
+    if (mode !== 'match' || !matchState || matchState.goalPause > 0) return;
+    const p = matchPlayers[controlledIdx];
+    if (!p || p.team !== 'home') return;
+    const power = Math.max(0.35, Math.min(1.0, kickCharge));
+    kickCharging = false;
+    kickCharge = 0;
+    document.getElementById('kick-power-fill').style.width = '0%';
+
+    const dist = p.mesh.position.distanceTo(matchState.ballPos);
+    if (dist <= 2.75) {
+      const angle = p.yaw + kickAngleOffset;
+      const spd = (15 + power * 15) * matchState.powerMult;
+      const lift = kickLobMode ? (8.5 + power * 4.5) : (2.2 + power * 2.8);
+      matchState.ballVel.set(Math.sin(angle) * spd, lift, Math.cos(angle) * spd);
+      matchState.lastTouchTeam = 'home';
+      matchState.lastTouchName = p.name;
+      p.kickCd = 0.32;
+      sfxKick(power);
+    }
+  }
+
+  function performSlideTackle() {
+    if (mode !== 'match' || !matchState || matchState.goalPause > 0) return;
+    const p = matchPlayers[controlledIdx];
+    if (!p || p.team !== 'home' || p.slideCd > 0 || p.slideTimer > 0) return;
+    p.slideTimer = 0.42;
+    p.slideCd = 1.6 * matchState.tackleCdMult;
+    sfxSlide();
+  }
+
+  function updateKickHUD() {
+    const deg = Math.round((kickAngleOffset * 180) / Math.PI);
+    const dirTxt = deg === 0 ? 'Straight (0°)' : (deg > 0 ? `Left +${deg}°` : `Right ${deg}°`);
+    const loftTxt = kickLobMode ? 'High Lob' : 'Low Shot';
+    document.getElementById('kick-angle-readout').textContent = `Angle: ${dirTxt} • ${loftTxt}`;
+    document.getElementById('btn-lob-toggle').innerHTML = `${kickLobMode ? '🌈 High' : '⬆️ Low'}<span class="keyhint">B</span>`;
+  }
+
+  function finishMatch() {
+    if (!matchState || matchState.finished) return;
+    matchState.finished = true;
+    sfxWhistle();
+
+    // Consume one-match boosts
+    state.nextMatchBoosts = { speed: false, power: false, tackle: false };
+
+    const lg = matchState.league;
+    const h = matchState.homeScore;
+    const a = matchState.awayScore;
+    const won = h > a;
+    const draw = h === a;
+
+    // Money calculation
+    let moneyEarned = Math.round(lg.rewardBase * (won ? 1.0 : (draw ? 0.6 : 0.35))) + h * 35 + matchState.tacklesMade * 10;
+    if (state.ownedItems.includes('wm_boombox')) moneyEarned += 30;
+
+    // Fame gained OR lost based on performance
+    let fameDelta = 0;
+    if (won) {
+      fameDelta = 38 + (h - a) * 10 + matchState.tacklesMade * 3;
+    } else if (draw) {
+      fameDelta = 12 + h * 4;
+    } else {
+      fameDelta = -Math.min(30, 12 + (a - h) * 6);
+    }
+    if (fameDelta > 0) {
+      let mult = 1.0;
+      if (state.ownedItems.includes('wm_cones')) mult += 0.15;
+      if (state.ownedItems.includes('tg_trophy')) mult += 0.10;
+      fameDelta = Math.round(fameDelta * mult);
+    }
+
+    const oldTier = getLeagueForFame(state.fame).level;
+    state.money += moneyEarned;
+    state.fame = Math.max(0, state.fame + fameDelta);
+    state.matchesPlayed += 1;
+    if (won) state.wins += 1;
+    state.goalsTotal += h;
+    saveState();
+
+    const newLeague = getLeagueForFame(state.fame);
+    updateTopHUD();
+
+    document.getElementById('sum-headline').textContent = won ? '🏆 Victory!' : (draw ? '🤝 Draw Match!' : '💪 Tough Match!');
+    document.getElementById('sum-sub').textContent = `${state.team.name} vs ${lg.aiName} (${lg.name})`;
+    document.getElementById('sum-score').textContent = `${h} - ${a}`;
+    document.getElementById('sum-money').textContent = `+$${moneyEarned}`;
+    const fameEl = document.getElementById('sum-fame');
+    fameEl.textContent = `${fameDelta >= 0 ? '+' : ''}${fameDelta} Fame`;
+    fameEl.style.color = fameDelta >= 0 ? '#d97706' : '#dc2626';
+    document.getElementById('sum-tier').textContent = `Lv.${newLeague.level} ${newLeague.name}`;
+
+    let note = `You made ${matchState.tacklesMade} slide tackles and scored ${h} goals.`;
+    if (newLeague.level > oldTier) {
+      note = `🎉 LEVEL UP! You unlocked Level ${newLeague.level}: ${newLeague.name}! Harder AI & bigger rewards await!`;
+      sfxGoal();
+    } else if (fameDelta < 0) {
+      note = `You lost some Fame from this loss — visit Whole Foods or Walmart in the city for boosts, or recruit a Star teammate!`;
+    }
+    document.getElementById('sum-bonus-note').textContent = note;
+    document.getElementById('modal-summary').classList.add('open');
+  }
+
+  // =========================================================================
+  // 9. CITY & ENTERABLE STORES NAVIGATION
+  // =========================================================================
+  function enterCity(spawnX, spawnZ) {
+    closeAllModals();
+    clearMatchEntities();
+    mode = 'city';
+    cityPos.set(spawnX !== undefined ? spawnX : 0, 0, spawnZ !== undefined ? spawnZ : 10);
+    petPos.set(cityPos.x + 1.8, 0, cityPos.z + 1.8);
+    cityYaw = Math.PI;
+    rebuildCityAriAndPet();
+    refreshPlayerHouseInCity();
+    document.getElementById('hud-mode-pill').textContent = "🏙️ Ari's City";
+    updateWorldVisibility();
+    showToast("Use Q & E to rotate camera! Walk to a store door & press F to enter.");
+  }
+
+  function enterStore(storeId) {
+    if (storeId === 'stadium') {
+      startMatch();
+      return;
+    }
+    buildStoreInterior(storeId);
+    mode = 'interior';
+    cityPos.set(0, 0, 5.5);
+    petPos.set(1.6, 0, 6.2);
+    cityYaw = Math.PI;
+    document.getElementById('hud-mode-pill').textContent = `🛍️ Inside ${storeId.toUpperCase()}`;
+    updateWorldVisibility();
+    sfxCoin();
+    openStoreModal(storeId);
+  }
+
+  function exitStore() {
+    const door = CITY_DOORS.find(d => d.id === currentStoreId);
+    if (door) {
+      // Spawn slightly in front of that store's door
+      enterCity(door.x, door.z + (door.z < 0 ? 3.5 : (door.z > 0 ? -3.5 : 0)));
+    } else {
+      enterCity(0, 6);
+    }
+  }
+
+  // =========================================================================
+  // 10. SHOP & CUSTOMIZATION MODAL UI
+  // =========================================================================
+  let activeShopTab = 'hair';
+
+  function openStoreModal(storeId) {
+    currentStoreId = storeId;
+    document.getElementById('shop-money').textContent = state.money;
+    const titleEl = document.getElementById('shop-title');
+    const subEl = document.getElementById('shop-sub');
+    const tabsEl = document.getElementById('shop-tabs');
+
+    if (storeId === 'customize') {
+      titleEl.textContent = "👕 Ari's Style & Team Shop";
+      subEl.textContent = "Customize Ari, your Soccer Team, and recruit Famous Stars!";
+      const tabs = [
+        { id: 'hair', label: '💇 Hair' },
+        { id: 'acc', label: '🕶️ Accessories' },
+        { id: 'team', label: '👕 Team & Jersey' },
+        { id: 'stars', label: '⭐ Famous Stars' }
+      ];
+      if (!tabs.some(t => t.id === activeShopTab)) activeShopTab = 'hair';
+      tabsEl.innerHTML = tabs.map(t =>
+        `<button class="tab-btn ${activeShopTab === t.id ? 'active' : ''}" data-tab="${t.id}">${t.label}</button>`
+      ).join('');
+      tabsEl.querySelectorAll('.tab-btn').forEach(b => {
+        b.addEventListener('click', () => { activeShopTab = b.dataset.tab; renderShopBody(storeId); openStoreModal('customize'); });
+      });
+    } else {
+      const names = {
+        walmart: ['🛒 Walmart Supercenter', 'Training gear, golden soccer ball & match bonuses!'],
+        target: ['🎯 Target Store', 'City skateboard, turbo cleats & pro gear!'],
+        wholefoods: ['🥗 Whole Foods Market', 'Healthy smoothies & snacks for next-match boosts!'],
+        petstore: ['🐾 Ari\'s Pet Store', 'Adopt a cute 3D pet to follow you around the city!'],
+        housestore: ['🏡 Ari\'s House Store', 'Buy your dream house in Ari\'s City neighborhood!']
+      };
+      titleEl.textContent = names[storeId][0];
+      subEl.textContent = names[storeId][1];
+      tabsEl.innerHTML = '';
+    }
+
+    renderShopBody(storeId);
+    document.getElementById('modal-shop').classList.add('open');
+  }
+
+  function renderShopBody(storeId) {
+    const body = document.getElementById('shop-content');
+    document.getElementById('shop-money').textContent = state.money;
+
+    if (storeId === 'customize') {
+      if (activeShopTab === 'hair') {
+        showShopPreview('ari', null, 'Ari (Current Hair)');
+        body.innerHTML = `
+          <div style="font-weight:800; font-size:13px; margin-bottom:4px;">Hair Color</div>
+          <div class="swatch-row" id="hair-swatches">
+            ${HAIR_COLORS.map(c => `<div class="swatch ${state.ari.hairColor === c ? 'active' : ''}" data-c="${c}" style="background:${c};"></div>`).join('')}
+          </div>
+          <div style="font-weight:800; font-size:13px; margin:10px 0 4px;">Skin Tone</div>
+          <div class="swatch-row" id="skin-swatches">
+            ${SKIN_TONES.map(c => `<div class="swatch ${state.ari.skinColor === c ? 'active' : ''}" data-c="${c}" style="background:${c};"></div>`).join('')}
+          </div>
+          <div style="font-weight:800; font-size:13px; margin:10px 0 6px;">Hair Styles</div>
+          <div class="shop-grid">
+            ${HAIR_STYLES.map(h => {
+              const owned = state.ownedHair.includes(h.id);
+              const eq = state.ari.hairStyle === h.id;
+              return `<div class="shop-item ${eq ? 'equipped' : (owned ? 'owned' : '')}" data-prev-hair="${h.id}">
+                <div class="item-icon">${h.icon}</div>
+                <div class="item-name">${h.name}</div>
+                <div class="item-actions">
+                  <button class="item-btn preview-btn" data-p-hair="${h.id}" title="Preview 3D">👁️</button>
+                  <button class="item-btn ${eq ? 'equipped-btn' : (owned ? '' : 'buy')}" data-hair="${h.id}" style="flex:1;">
+                    ${eq ? '✓ Equipped' : (owned ? 'Equip' : 'Buy $' + h.price)}
+                  </button>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        `;
+        body.querySelectorAll('#hair-swatches .swatch').forEach(el => {
+          el.addEventListener('mouseenter', () => showShopPreview('ari', { hairColor: el.dataset.c }, 'Hair Color Preview'));
+          el.addEventListener('click', () => { state.ari.hairColor = el.dataset.c; saveState(); rebuildCityAriAndPet(); renderShopBody('customize'); });
+        });
+        body.querySelectorAll('#skin-swatches .swatch').forEach(el => {
+          el.addEventListener('mouseenter', () => showShopPreview('ari', { skinColor: el.dataset.c }, 'Skin Tone Preview'));
+          el.addEventListener('click', () => { state.ari.skinColor = el.dataset.c; saveState(); rebuildCityAriAndPet(); renderShopBody('customize'); });
+        });
+        body.querySelectorAll('[data-prev-hair]').forEach(card => {
+          const h = HAIR_STYLES.find(x => x.id === card.dataset.prevHair);
+          card.addEventListener('mouseenter', () => showShopPreview('ari', { hairStyle: h.id }, h.name));
+        });
+        body.querySelectorAll('[data-p-hair]').forEach(btn => {
+          const h = HAIR_STYLES.find(x => x.id === btn.dataset.pHair);
+          btn.addEventListener('click', () => showShopPreview('ari', { hairStyle: h.id }, h.name));
+        });
+        body.querySelectorAll('[data-hair]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const h = HAIR_STYLES.find(x => x.id === btn.dataset.hair);
+            if (!state.ownedHair.includes(h.id)) {
+              if (state.money < h.price) { showToast('Need more money! Play a match!'); return; }
+              state.money -= h.price; state.ownedHair.push(h.id); sfxCoin();
+            }
+            state.ari.hairStyle = h.id;
+            saveState(); updateTopHUD(); rebuildCityAriAndPet(); renderShopBody('customize');
+          });
+        });
+      } else if (activeShopTab === 'acc') {
+        showShopPreview('ari', null, 'Ari (Current Accessory)');
+        body.innerHTML = `<div class="shop-grid">
+          ${ACCESSORIES.map(a => {
+            const owned = state.ownedAcc.includes(a.id);
+            const eq = state.ari.accessory === a.id;
+            return `<div class="shop-item ${eq ? 'equipped' : (owned ? 'owned' : '')}" data-prev-acc="${a.id}">
+              <div class="item-icon">${a.icon}</div>
+              <div class="item-name">${a.name}</div>
+              <div class="item-desc">${a.desc}</div>
+              <div class="item-actions">
+                <button class="item-btn preview-btn" data-p-acc="${a.id}" title="Preview 3D">👁️</button>
+                <button class="item-btn ${eq ? 'equipped-btn' : (owned ? '' : 'buy')}" data-acc="${a.id}" style="flex:1;">
+                  ${eq ? '✓ Wearing' : (owned ? 'Wear' : 'Buy $' + a.price)}
+                </button>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>`;
+        body.querySelectorAll('[data-prev-acc]').forEach(card => {
+          const a = ACCESSORIES.find(x => x.id === card.dataset.prevAcc);
+          card.addEventListener('mouseenter', () => showShopPreview('ari', { accessory: a.id }, a.name));
+        });
+        body.querySelectorAll('[data-p-acc]').forEach(btn => {
+          const a = ACCESSORIES.find(x => x.id === btn.dataset.pAcc);
+          btn.addEventListener('click', () => showShopPreview('ari', { accessory: a.id }, a.name));
+        });
+        body.querySelectorAll('[data-acc]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const a = ACCESSORIES.find(x => x.id === btn.dataset.acc);
+            if (!state.ownedAcc.includes(a.id)) {
+              if (state.money < a.price) { showToast('Not enough money yet!'); return; }
+              state.money -= a.price; state.ownedAcc.push(a.id); sfxCoin();
+            }
+            state.ari.accessory = a.id;
+            saveState(); updateTopHUD(); rebuildCityAriAndPet(); renderShopBody('customize');
+          });
+        });
+      } else if (activeShopTab === 'team') {
+        showShopPreview('ari', null, state.team.name + ' Kit');
+        body.innerHTML = `
+          <div class="setup-box" style="margin-top:0;">
+            <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;">
+              <div>
+                <label style="font-weight:800; font-size:13px; display:block; margin-bottom:4px;">Soccer Team Name</label>
+                <input type="text" id="input-team-name" value="${state.team.name.replace(/"/g, '&quot;')}" maxlength="18" />
+              </div>
+              <div>
+                <label style="font-weight:800; font-size:13px; display:block; margin-bottom:4px;">Ari's Jersey #</label>
+                <input type="number" id="input-ari-num" value="${state.ari.number}" min="1" max="99" style="width:74px;" />
+              </div>
+              <div>
+                <label style="font-weight:800; font-size:13px; display:block; margin-bottom:4px;">Match Length (min)</label>
+                <input type="number" id="input-shop-mins" value="${Math.max(1, Math.round(state.matchDurationSec / 60))}" min="1" max="15" style="width:74px;" />
+              </div>
+            </div>
+            <div style="font-weight:800; font-size:13px; margin:12px 0 4px;">Team Jersey Color</div>
+            <div class="swatch-row" id="jersey-swatches">
+              ${JERSEY_COLORS.map(c => `<div class="swatch ${state.team.primaryColor === c ? 'active' : ''}" data-c="${c}" style="background:${c};"></div>`).join('')}
+            </div>
+            <div style="font-weight:800; font-size:13px; margin:10px 0 4px;">Team Shorts Color</div>
+            <div class="swatch-row" id="short-swatches">
+              ${['#ffffff', '#0f172a', '#fde047', '#2563eb', '#dc2626'].map(c => `<div class="swatch ${state.team.secondaryColor === c ? 'active' : ''}" data-c="${c}" style="background:${c};"></div>`).join('')}
+            </div>
+          </div>
+        `;
+        document.getElementById('input-team-name').addEventListener('input', e => {
+          state.team.name = e.target.value.trim() || 'Ari United'; saveState();
+        });
+        document.getElementById('input-ari-num').addEventListener('change', e => {
+          state.ari.number = Math.max(1, Math.min(99, parseInt(e.target.value, 10) || 10)); saveState();
+        });
+        document.getElementById('input-shop-mins').addEventListener('change', e => {
+          const m = Math.max(1, Math.min(15, parseInt(e.target.value, 10) || 2));
+          state.matchDurationSec = m * 60; saveState();
+        });
+        body.querySelectorAll('#jersey-swatches .swatch').forEach(el => {
+          el.addEventListener('mouseenter', () => showShopPreview('ari', { jerseyColor: el.dataset.c }, 'Jersey Color Preview'));
+          el.addEventListener('click', () => { state.team.primaryColor = el.dataset.c; saveState(); rebuildCityAriAndPet(); renderShopBody('customize'); });
+        });
+        body.querySelectorAll('#short-swatches .swatch').forEach(el => {
+          el.addEventListener('mouseenter', () => showShopPreview('ari', { shortColor: el.dataset.c }, 'Shorts Color Preview'));
+          el.addEventListener('click', () => { state.team.secondaryColor = el.dataset.c; saveState(); rebuildCityAriAndPet(); renderShopBody('customize'); });
+        });
+      } else if (activeShopTab === 'stars') {
+        const firstStar = FAMOUS_STARS[0];
+        showShopPreview('star', firstStar.id, `${firstStar.name} #${firstStar.num}`);
+        body.innerHTML = `
+          <div style="font-size:13px; font-weight:700; color:#475569; margin-bottom:10px;">
+            Active Star Teammates (${state.team.activeStars.length}/2): Pick up to 2 famous stars to play alongside Ari!
+          </div>
+          <div class="shop-grid">
+            ${FAMOUS_STARS.map(s => {
+              const owned = state.team.starsOwned.includes(s.id);
+              const active = state.team.activeStars.includes(s.id);
+              return `<div class="shop-item ${active ? 'equipped' : (owned ? 'owned' : '')}" data-prev-star="${s.id}">
+                <div class="item-icon">${s.icon}</div>
+                <div class="item-name">${s.name} #${s.num}</div>
+                <div class="item-desc">${s.desc}</div>
+                <div class="item-actions">
+                  <button class="item-btn preview-btn" data-p-star="${s.id}" title="Preview 3D">👁️</button>
+                  <button class="item-btn ${active ? 'equipped-btn' : (owned ? '' : 'buy')}" data-star="${s.id}" style="flex:1;">
+                    ${active ? '★ On Team' : (owned ? 'Add' : 'Sign $' + s.price)}
+                  </button>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        `;
+        body.querySelectorAll('[data-prev-star]').forEach(card => {
+          const s = FAMOUS_STARS.find(x => x.id === card.dataset.prevStar);
+          card.addEventListener('mouseenter', () => showShopPreview('star', s.id, `${s.name} #${s.num}`));
+        });
+        body.querySelectorAll('[data-p-star]').forEach(btn => {
+          const s = FAMOUS_STARS.find(x => x.id === btn.dataset.pStar);
+          btn.addEventListener('click', () => showShopPreview('star', s.id, `${s.name} #${s.num}`));
+        });
+        body.querySelectorAll('[data-star]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const s = FAMOUS_STARS.find(x => x.id === btn.dataset.star);
+            if (!state.team.starsOwned.includes(s.id)) {
+              if (state.money < s.price) { showToast('Earn more money in matches to sign ' + s.name + '!'); return; }
+              state.money -= s.price;
+              state.team.starsOwned.push(s.id);
+              sfxCoin();
+              showToast(`⭐ Signed ${s.name} to ${state.team.name}!`);
+            }
+            if (state.team.activeStars.includes(s.id)) {
+              state.team.activeStars = state.team.activeStars.filter(id => id !== s.id);
+            } else {
+              if (state.team.activeStars.length >= 2) state.team.activeStars.shift();
+              state.team.activeStars.push(s.id);
+            }
+            saveState(); updateTopHUD(); renderShopBody('customize');
+          });
+        });
+      }
+      return;
+    }
+
+    // Pet Store
+    if (storeId === 'petstore') {
+      const defPet = STORE_ITEMS.petstore.find(p => p.id === state.activePet) || STORE_ITEMS.petstore[0];
+      showShopPreview('pet', defPet.id, defPet.name);
+      body.innerHTML = `<div class="shop-grid">
+        ${STORE_ITEMS.petstore.map(p => {
+          const owned = state.ownedPets.includes(p.id);
+          const active = state.activePet === p.id;
+          return `<div class="shop-item ${active ? 'equipped' : (owned ? 'owned' : '')}" data-prev-pet="${p.id}">
+            <div class="item-icon">${p.icon}</div>
+            <div class="item-name">${p.name}</div>
+            <div class="item-desc">${p.desc}</div>
+            <div class="item-actions">
+              <button class="item-btn preview-btn" data-p-pet="${p.id}" title="Preview 3D">👁️</button>
+              <button class="item-btn ${active ? 'equipped-btn' : (owned ? '' : 'buy')}" data-pet="${p.id}" style="flex:1;">
+                ${active ? '🐾 Following' : (owned ? 'Bring' : 'Adopt $' + p.price)}
+              </button>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`;
+      body.querySelectorAll('[data-prev-pet]').forEach(card => {
+        const p = STORE_ITEMS.petstore.find(x => x.id === card.dataset.prevPet);
+        card.addEventListener('mouseenter', () => showShopPreview('pet', p.id, p.name));
+      });
+      body.querySelectorAll('[data-p-pet]').forEach(btn => {
+        const p = STORE_ITEMS.petstore.find(x => x.id === btn.dataset.pPet);
+        btn.addEventListener('click', () => showShopPreview('pet', p.id, p.name));
+      });
+      body.querySelectorAll('[data-pet]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = STORE_ITEMS.petstore.find(x => x.id === btn.dataset.pet);
+          if (!state.ownedPets.includes(p.id)) {
+            if (state.money < p.price) { showToast('Play a match to earn more money!'); return; }
+            state.money -= p.price; state.ownedPets.push(p.id); sfxPet();
+            showToast(`🐾 Adopted ${p.name}! They follow you in the city!`);
+          }
+          state.activePet = p.id;
+          saveState(); updateTopHUD(); rebuildCityAriAndPet(); renderShopBody('petstore');
+        });
+      });
+      return;
+    }
+
+    // House Store
+    if (storeId === 'housestore') {
+      const defH = STORE_ITEMS.housestore.find(h => h.id === state.ownedHouse) || STORE_ITEMS.housestore[0];
+      showShopPreview('house', defH.id, defH.name);
+      body.innerHTML = `<div class="shop-grid">
+        ${STORE_ITEMS.housestore.map(h => {
+          const owned = state.ownedHouse === h.id;
+          return `<div class="shop-item ${owned ? 'equipped' : ''}" data-prev-house="${h.id}">
+            <div class="item-icon">${h.icon}</div>
+            <div class="item-name">${h.name}</div>
+            <div class="item-desc">${h.desc}</div>
+            <div class="item-actions">
+              <button class="item-btn preview-btn" data-p-house="${h.id}" title="Preview 3D">👁️</button>
+              <button class="item-btn ${owned ? 'equipped-btn' : 'buy'}" data-house="${h.id}" style="flex:1;">
+                ${owned ? '✓ Owned' : 'Buy $' + h.price}
+              </button>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`;
+      body.querySelectorAll('[data-prev-house]').forEach(card => {
+        const h = STORE_ITEMS.housestore.find(x => x.id === card.dataset.prevHouse);
+        card.addEventListener('mouseenter', () => showShopPreview('house', h.id, h.name));
+      });
+      body.querySelectorAll('[data-p-house]').forEach(btn => {
+        const h = STORE_ITEMS.housestore.find(x => x.id === btn.dataset.pHouse);
+        btn.addEventListener('click', () => showShopPreview('house', h.id, h.name));
+      });
+      body.querySelectorAll('[data-house]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const h = STORE_ITEMS.housestore.find(x => x.id === btn.dataset.house);
+          if (state.ownedHouse === h.id) return;
+          if (state.money < h.price) { showToast('Need $' + h.price + ' to buy ' + h.name + '!'); return; }
+          state.money -= h.price;
+          state.ownedHouse = h.id;
+          sfxGoal();
+          saveState(); updateTopHUD(); refreshPlayerHouseInCity(); renderShopBody('housestore');
+          showToast(`🏡 Congrats! Your ${h.name} is built at the south end of Ari's City!`);
+        });
+      });
+      return;
+    }
+
+    // Walmart, Target, Whole Foods
+    const items = STORE_ITEMS[storeId] || [];
+    if (items[0]) showShopPreview('item', items[0].id, items[0].name);
+    body.innerHTML = `<div class="shop-grid">
+      ${items.map(it => {
+        const owned = it.type === 'perm' && state.ownedItems.includes(it.id);
+        return `<div class="shop-item ${owned ? 'owned' : ''}" data-prev-item="${it.id}">
+          <div class="item-icon">${it.icon}</div>
+          <div class="item-name">${it.name}</div>
+          <div class="item-desc">${it.desc}</div>
+          <div class="item-actions">
+            <button class="item-btn preview-btn" data-p-item="${it.id}" title="Preview 3D">👁️</button>
+            <button class="item-btn ${owned ? 'equipped-btn' : 'buy'}" data-item="${it.id}" style="flex:1;" ${owned ? 'disabled' : ''}>
+              ${owned ? '✓ Owned' : 'Buy $' + it.price}
+            </button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+    body.querySelectorAll('[data-prev-item]').forEach(card => {
+      const it = items.find(x => x.id === card.dataset.prevItem);
+      card.addEventListener('mouseenter', () => showShopPreview('item', it.id, it.name));
+    });
+    body.querySelectorAll('[data-p-item]').forEach(btn => {
+      const it = items.find(x => x.id === btn.dataset.pItem);
+      btn.addEventListener('click', () => showShopPreview('item', it.id, it.name));
+    });
+    body.querySelectorAll('[data-item]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const it = items.find(x => x.id === btn.dataset.item);
+        if (!it) return;
+        if (state.money < it.price) { showToast('Not enough money! Play a match to earn more!'); return; }
+        state.money -= it.price;
+        sfxCoin();
+        if (it.type === 'perm') {
+          if (!state.ownedItems.includes(it.id)) state.ownedItems.push(it.id);
+          showToast(`🛍️ Bought ${it.name}!`);
+        } else if (it.type === 'boost') {
+          if (it.stat === 'all') {
+            state.nextMatchBoosts.speed = true;
+            state.nextMatchBoosts.power = true;
+            state.nextMatchBoosts.tackle = true;
+          } else {
+            state.nextMatchBoosts[it.stat] = true;
+          }
+          showToast(`⚡ ${it.name} active for your next match!`);
+        }
+        saveState(); updateTopHUD(); renderShopBody(storeId);
+      });
+    });
+  }
+
+  // =========================================================================
+  // 11. TUTORIAL FLOW
+  // =========================================================================
+  const TUT_STEPS = [
+    {
+      title: '⚽ Move & Control Your Whole Team',
+      body: 'Use <b>WASD / Arrow Keys</b> (or the on-screen joystick) to run with the ball. Press <b>Q</b> (or tap <b>Switch</b>) anytime to control ANY player on your team — including Messi, Ronaldo, or your Keeper! (You never control the enemy team.)'
+    },
+    {
+      title: '🎯 Kick at Different Angles & Pass',
+      body: 'Watch the <b>yellow aim arrow</b> on the grass! Press <b>Z / V</b> (or Left/Right buttons) to bend your kick angle, press <b>B</b> to toggle <b>Low Shot vs. High Lob</b>, hold <b>Space</b> to charge kick power, and press <b>X</b> to pass to a teammate!'
+    },
+    {
+      title: '💨 Slide Tackle & Fame Progression',
+      body: 'Press <b>Shift</b> (or tap <b>Slide</b>) to slide tackle and steal the ball! Scoring goals and winning fills your <b>⭐ Fame XP Bar</b>, unlocking tougher stadium leagues and bigger cash rewards. Losing drops Fame!'
+    },
+    {
+      title: '🏙️ Explore Ari\'s City Between Matches',
+      body: 'After matches, walk around <b>Ari\'s City</b>! Hold <b>Q &amp; E</b> to rotate the 3D camera, and press <b>F</b> (or tap Enter) at any glowing door to visit <b>Walmart, Target, Whole Foods, the Pet Store, House Store</b>, and <b>Style &amp; Team Shop</b> — with a live 3D preview window!'
+    }
+  ];
+  let tutIdx = 0;
+
+  function openTutorial() {
+    tutIdx = 0;
+    renderTutorialStep();
+    document.getElementById('modal-tutorial').classList.add('open');
+  }
+  function renderTutorialStep() {
+    const s = TUT_STEPS[tutIdx];
+    document.getElementById('tut-title').textContent = s.title;
+    document.getElementById('tut-step-label').textContent = `Step ${tutIdx + 1} of ${TUT_STEPS.length}`;
+    document.getElementById('tut-body').innerHTML = s.body;
+    document.getElementById('btn-tut-prev').style.visibility = tutIdx === 0 ? 'hidden' : 'visible';
+    document.getElementById('btn-tut-next').textContent = tutIdx === TUT_STEPS.length - 1 ? "Let's Play! ⚽" : 'Next →';
+  }
+  function finishTutorial() {
+    state.tutorialDone = true;
+    saveState();
+    document.getElementById('modal-tutorial').classList.remove('open');
+    if (mode === 'match') showBanner('KICK OFF!', 'Score on the top goal!');
+  }
+
+  // =========================================================================
+  // 12. INPUT HANDLING (Keyboard + Virtual Joystick + Buttons)
+  // =========================================================================
+  const keys = {};
+  const joy = { active: false, dx: 0, dy: 0, id: null };
+
+  window.addEventListener('keydown', e => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    const k = e.key.toLowerCase();
+    keys[k] = true;
+    if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
+
+    if (mode === 'match' && !isAnyModalOpen()) {
+      if (k === ' ' && !kickCharging) { kickCharging = true; kickCharge = 0.25; }
+      if (k === 'x' || k === 'k') performPass();
+      if (k === 'q' || k === 'tab') { e.preventDefault(); switchControlledPlayer(); }
+      if (k === 'shift' || k === 'c' || k === 'f') performSlideTackle();
+      if (k === 'z') { kickAngleOffset = Math.min(0.55, kickAngleOffset + 0.14); updateKickHUD(); }
+      if (k === 'v') { kickAngleOffset = Math.max(-0.55, kickAngleOffset - 0.14); updateKickHUD(); }
+      if (k === 'b') { kickLobMode = !kickLobMode; updateKickHUD(); }
+    } else if ((mode === 'city' || mode === 'interior') && !isAnyModalOpen()) {
+      if (k === 'f' || k === 'enter') handleCityInteract();
+      if (k === ' ' && mode === 'interior') openStoreModal(currentStoreId);
+    }
+  });
+
+  window.addEventListener('keyup', e => {
+    const k = e.key.toLowerCase();
+    keys[k] = false;
+    if (k === ' ' && kickCharging) releaseKick();
+  });
+
+  // Virtual Joystick
+  const joyZone = document.getElementById('joystick-zone');
+  const joyKnob = document.getElementById('joystick-knob');
+  function updateJoy(clientX, clientY) {
+    const rect = joyZone.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = clientX - cx, dy = clientY - cy;
+    const maxR = rect.width * 0.36;
+    const len = Math.hypot(dx, dy);
+    if (len > maxR) { dx = (dx / len) * maxR; dy = (dy / len) * maxR; }
+    joy.dx = dx / maxR;
+    joy.dy = dy / maxR;
+    joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  }
+  joyZone.addEventListener('pointerdown', e => {
+    ensureAudio();
+    joy.active = true; joy.id = e.pointerId;
+    joyZone.setPointerCapture(e.pointerId);
+    updateJoy(e.clientX, e.clientY);
+  });
+  joyZone.addEventListener('pointermove', e => {
+    if (joy.active && e.pointerId === joy.id) updateJoy(e.clientX, e.clientY);
+  });
+  function endJoy(e) {
+    if (joy.active && e.pointerId === joy.id) {
+      joy.active = false; joy.dx = 0; joy.dy = 0;
+      joyKnob.style.transform = 'translate(-50%, -50%)';
+    }
+  }
+  joyZone.addEventListener('pointerup', endJoy);
+  joyZone.addEventListener('pointercancel', endJoy);
+
+  function getMoveInput() {
+    let x = 0, z = 0;
+    if (keys['a'] || keys['arrowleft']) x -= 1;
+    if (keys['d'] || keys['arrowright']) x += 1;
+    if (keys['w'] || keys['arrowup']) z -= 1;
+    if (keys['s'] || keys['arrowdown']) z += 1;
+    if (joy.active) { x += joy.dx; z += joy.dy; }
+    const len = Math.hypot(x, z);
+    if (len > 1) { x /= len; z /= len; }
+    return { x, z };
+  }
+
+  function handleCityInteract() {
+    if (mode === 'city' && nearDoor) {
+      enterStore(nearDoor.id);
+    } else if (mode === 'interior') {
+      if (cityPos.z > 5.5) exitStore();
+      else openStoreModal(currentStoreId);
+    }
+  }
+
+  // =========================================================================
+  // 13. MAIN SIMULATION & RENDER LOOP
+  // =========================================================================
+  let lastTime = performance.now();
+  let bannerTimer = 0;
+  let toastTimer = 0;
+
+  function showBanner(main, sub) {
+    const el = document.getElementById('big-banner');
+    el.innerHTML = `${main}<small>${sub || ''}</small>`;
+    el.classList.add('show');
+    bannerTimer = 2.0;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    toastTimer = 3.2;
+  }
+
+  function closeAllModals() {
+    document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
+  }
+  function isAnyModalOpen() {
+    return !!document.querySelector('.modal-backdrop.open');
+  }
+
+  function updateTopHUD() {
+    const lg = getLeagueForFame(state.fame);
+    const nextLg = getNextLeague(state.fame);
+    document.getElementById('hud-level').textContent = lg.level;
+    document.getElementById('hud-money').textContent = state.money;
+    if (nextLg) {
+      const span = nextLg.minFame - lg.minFame;
+      const pct = Math.max(0, Math.min(100, ((state.fame - lg.minFame) / span) * 100));
+      document.getElementById('hud-fame-bar').style.width = pct + '%';
+      document.getElementById('hud-fame-txt').textContent = `${state.fame}/${nextLg.minFame}`;
+    } else {
+      document.getElementById('hud-fame-bar').style.width = '100%';
+      document.getElementById('hud-fame-txt').textContent = `${state.fame} MAX`;
+    }
+    document.getElementById('title-league-info').textContent = `Level ${lg.level}: ${lg.name} (vs ${lg.aiName})`;
+    document.getElementById('title-save-status').textContent = state.matchesPlayed > 0
+      ? `Career: ${state.wins}W / ${state.matchesPlayed}M • $${state.money}`
+      : 'New Career Ready!';
+  }
+
+  function updateScoreboardUI() {
+    if (!matchState) return;
+    document.getElementById('sb-home-score').textContent = matchState.homeScore;
+    document.getElementById('sb-away-score').textContent = matchState.awayScore;
+    const secs = Math.max(0, Math.ceil(matchState.timeLeft));
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    document.getElementById('sb-clock').textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+    const cp = matchPlayers[controlledIdx];
+    if (cp) {
+      document.getElementById('active-player-badge').textContent =
+        `Controlling: ${cp.name} #${cp.num} (${cp.role}) • Lv.${matchState.league.level}`;
+    }
+  }
+
+  function animateCharacterLimbs(p, speedRatio, dt) {
+    const body = p.mesh.userData.body;
+    if (p.slideTimer && p.slideTimer > 0) {
+      body.rotation.x = -1.05;
+      body.position.y = -0.35;
+      return;
+    }
+    body.rotation.x = 0;
+    body.position.y = 0;
+    if (speedRatio > 0.08) {
+      p.animT = (p.animT || 0) + dt * (8 + speedRatio * 7);
+      const sw = Math.sin(p.animT) * 0.65 * Math.min(1, speedRatio);
+      p.mesh.userData.leftLeg.rotation.x = sw;
+      p.mesh.userData.rightLeg.rotation.x = -sw;
+      p.mesh.userData.leftArm.rotation.x = -sw * 0.7;
+      p.mesh.userData.rightArm.rotation.x = sw * 0.7;
+    } else {
+      p.mesh.userData.leftLeg.rotation.x *= 0.8;
+      p.mesh.userData.rightLeg.rotation.x *= 0.8;
+      p.mesh.userData.leftArm.rotation.x *= 0.8;
+      p.mesh.userData.rightArm.rotation.x *= 0.8;
+    }
+  }
+
+  function stepMatch(dt) {
+    if (!matchState || matchState.finished) return;
+    if (isAnyModalOpen()) return;
+
+    // Match clock
+    if (matchState.goalPause > 0) {
+      matchState.goalPause -= dt;
+      if (matchState.goalPause <= 0) resetPositionsAfterGoal();
+    } else {
+      matchState.timeLeft -= dt;
+      if (matchState.timeLeft <= 0) {
+        matchState.timeLeft = 0;
+        updateScoreboardUI();
+        finishMatch();
+        return;
+      }
+    }
+    updateScoreboardUI();
+
+    // Kick charge
+    if (kickCharging) {
+      kickCharge = Math.min(1.0, kickCharge + dt * 1.15);
+      document.getElementById('kick-power-fill').style.width = Math.round(kickCharge * 100) + '%';
+    }
+
+    const inp = getMoveInput();
+    const bp = matchState.ballPos;
+    const bv = matchState.ballVel;
+
+    // Update players
+    matchPlayers.forEach((p, idx) => {
+      if (p.slideCd > 0) p.slideCd -= dt;
+      if (p.kickCd > 0) p.kickCd -= dt;
+      const isCtrl = (idx === controlledIdx && p.team === 'home');
+      p.mesh.userData.ring.visible = isCtrl;
+
+      let mx = 0, mz = 0;
+      if (p.slideTimer > 0) {
+        p.slideTimer -= dt;
+        mx = Math.sin(p.yaw) * 1.45;
+        mz = Math.cos(p.yaw) * 1.45;
+      } else if (isCtrl) {
+        mx = inp.x; mz = inp.z;
+      } else if (p.team === 'home') {
+        // Smart Home Teammate AI
+        if (p.role === 'GK') {
+          const tx = Math.max(-GOAL_W * 0.42, Math.min(GOAL_W * 0.42, bp.x));
+          const tz = PITCH_L / 2 - 2.4;
+          const dx = tx - p.mesh.position.x, dz = tz - p.mesh.position.z;
+          const d = Math.hypot(dx, dz);
+          if (d > 0.3) { mx = (dx / d) * 0.85; mz = (dz / d) * 0.85; }
+        } else {
+          // Support positioning around ball
+          const targetX = p.homeX * 0.75 + bp.x * 0.35;
+          const targetZ = Math.max(-PITCH_L / 2 + 6, Math.min(PITCH_L / 2 - 6, bp.z + (p.role === 'ST' ? -6 : 2)));
+          const dx = targetX - p.mesh.position.x, dz = targetZ - p.mesh.position.z;
+          const d = Math.hypot(dx, dz);
+          if (d > 1.8) { mx = (dx / d) * 0.78; mz = (dz / d) * 0.78; }
+        }
+      } else {
+        // Enemy AI (scales with Fame League!)
+        const smart = matchState.league.aiSmart;
+        if (p.role === 'GK') {
+          const tx = Math.max(-GOAL_W * 0.44, Math.min(GOAL_W * 0.44, bp.x));
+          const tz = -PITCH_L / 2 + 2.4;
+          const dx = tx - p.mesh.position.x, dz = tz - p.mesh.position.z;
+          const d = Math.hypot(dx, dz);
+          if (d > 0.3) { mx = (dx / d) * (0.7 + smart * 0.3); mz = (dz / d) * (0.7 + smart * 0.3); }
+        } else {
+          // Closest enemy outfielder chases ball; others hold formation
+          let closestEnemy = -1, minD = 999;
+          matchPlayers.forEach((ep, eidx) => {
+            if (ep.team === 'away' && ep.role !== 'GK') {
+              const ed = ep.mesh.position.distanceTo(bp);
+              if (ed < minD) { minD = ed; closestEnemy = eidx; }
+            }
+          });
+          if (idx === closestEnemy) {
+            const dx = bp.x - p.mesh.position.x, dz = bp.z - p.mesh.position.z;
+            const d = Math.hypot(dx, dz);
+            if (d > 0.3) { mx = dx / d; mz = dz / d; }
+          } else {
+            const tx = p.homeX * 0.7 + bp.x * 0.3;
+            const tz = Math.max(-PITCH_L / 2 + 6, Math.min(PITCH_L / 2 - 6, bp.z - 5));
+            const dx = tx - p.mesh.position.x, dz = tz - p.mesh.position.z;
+            const d = Math.hypot(dx, dz);
+            if (d > 1.5) { mx = (dx / d) * 0.7; mz = (dz / d) * 0.7; }
+          }
+        }
+      }
+
+      const spd = p.speed;
+      p.mesh.position.x += mx * spd * dt;
+      p.mesh.position.z += mz * spd * dt;
+      p.mesh.position.x = Math.max(-PITCH_W / 2 + 0.6, Math.min(PITCH_W / 2 - 0.6, p.mesh.position.x));
+      p.mesh.position.z = Math.max(-PITCH_L / 2 + 0.6, Math.min(PITCH_L / 2 - 0.6, p.mesh.position.z));
+
+      if (Math.hypot(mx, mz) > 0.1 && p.slideTimer <= 0) {
+        p.yaw = Math.atan2(mx, mz);
+        p.mesh.rotation.y = p.yaw;
+      }
+      animateCharacterLimbs(p, Math.hypot(mx, mz), dt);
+
+      // Ball interaction (dribble, AI kick, slide tackle steal)
+      if (matchState.goalPause <= 0 && p.kickCd <= 0) {
+        const dist = Math.hypot(p.mesh.position.x - bp.x, p.mesh.position.z - bp.z);
+        if (dist < (p.slideTimer > 0 ? 1.75 : 1.15) && bp.y < 1.8) {
+          if (p.slideTimer > 0 && p.team === 'home') {
+            // Slide tackle knocks ball forward!
+            bv.set(Math.sin(p.yaw) * 16, 2.2, Math.cos(p.yaw) * 16);
+            p.kickCd = 0.4;
+            if (matchState.lastTouchTeam === 'away') {
+              matchState.tacklesMade += 1;
+              showToast('💨 Nice Slide Tackle! (+$10)');
+            }
+            matchState.lastTouchTeam = 'home';
+            matchState.lastTouchName = p.name;
+            sfxKick(0.5);
+          } else if (p.team === 'away') {
+            // Enemy AI shoots toward South goal (+PITCH_L/2)
+            const goalDirX = (Math.random() - 0.5) * (GOAL_W * 0.65) - bp.x;
+            const goalDirZ = (PITCH_L / 2) - bp.z;
+            const dGoal = Math.hypot(goalDirX, goalDirZ);
+            const smart = matchState.league.aiSmart;
+            if (dGoal < 19 || p.role === 'GK') {
+              const kickSpd = 14 + smart * 9;
+              bv.set((goalDirX / dGoal) * kickSpd, 2.6 + Math.random() * 2, (goalDirZ / dGoal) * kickSpd);
+              p.kickCd = 0.65;
+              sfxKick(0.6);
+            } else {
+              // Dribble toward south goal
+              bv.x = (goalDirX / dGoal) * (spd * 1.18);
+              bv.z = (goalDirZ / dGoal) * (spd * 1.18);
+              p.kickCd = 0.16;
+            }
+            matchState.lastTouchTeam = 'away';
+            matchState.lastTouchName = p.name;
+          } else {
+            // Home player gentle dribble push
+            const push = isCtrl ? spd * 1.08 : spd * 0.95;
+            bv.x = Math.sin(p.yaw) * push;
+            bv.z = Math.cos(p.yaw) * push;
+            p.kickCd = 0.14;
+            matchState.lastTouchTeam = 'home';
+            matchState.lastTouchName = p.name;
+          }
+        }
+      }
+    });
+
+    // Ball physics
+    bv.y -= 24 * dt; // Gravity
+    bp.addScaledVector(bv, dt);
+    if (bp.y < 0.42) {
+      bp.y = 0.42;
+      if (bv.y < -1.5) bv.y = -bv.y * 0.52;
+      else bv.y = 0;
+      bv.x *= Math.pow(0.28, dt);
+      bv.z *= Math.pow(0.28, dt);
+    } else {
+      bv.x *= Math.pow(0.75, dt);
+      bv.z *= Math.pow(0.75, dt);
+    }
+
+    // Check Goals & Sidelines
+    const hw = PITCH_W / 2, hl = PITCH_L / 2;
+    if (bp.x < -hw) { bp.x = -hw; bv.x = Math.abs(bv.x) * 0.7; }
+    if (bp.x > hw) { bp.x = hw; bv.x = -Math.abs(bv.x) * 0.7; }
+
+    if (matchState.goalPause <= 0) {
+      if (bp.z < -hl && Math.abs(bp.x) < GOAL_W / 2 && bp.y < GOAL_H) {
+        // HOME GOAL!
+        matchState.homeScore += 1;
+        matchState.goalPause = 2.1;
+        sfxGoal();
+        showBanner('GOAL!! ⚽🔥', `${matchState.lastTouchName} scores for ${state.team.name}!`);
+      } else if (bp.z > hl && Math.abs(bp.x) < GOAL_W / 2 && bp.y < GOAL_H) {
+        // AWAY GOAL!
+        matchState.awayScore += 1;
+        matchState.goalPause = 2.1;
+        sfxWhistle();
+        showBanner('OPPONENT GOAL!', `${matchState.league.aiName} scored!`);
+      } else {
+        if (bp.z < -hl) { bp.z = -hl; bv.z = Math.abs(bv.z) * 0.7; }
+        if (bp.z > hl) { bp.z = hl; bv.z = -Math.abs(bv.z) * 0.7; }
+      }
+    }
+
+    ballMesh.position.copy(bp);
+    ballMesh.rotation.x += bv.z * dt * 1.4;
+    ballMesh.rotation.z -= bv.x * dt * 1.4;
+
+    // Position 3D aim arrow at controlled player
+    const cp = matchPlayers[controlledIdx];
+    if (cp && aimArrow) {
+      aimArrow.position.set(cp.mesh.position.x, 0.04, cp.mesh.position.z);
+      aimArrow.rotation.y = cp.yaw + kickAngleOffset;
+    }
+
+    // Smooth Broadcast Stadium Camera following ball & player
+    const focusX = bp.x * 0.65 + (cp ? cp.mesh.position.x * 0.35 : 0);
+    const focusZ = bp.z * 0.65 + (cp ? cp.mesh.position.z * 0.35 : 0);
+    camera.position.lerp(new THREE.Vector3(focusX * 0.75, 19.5, focusZ + 21), Math.min(1, dt * 5));
+    camera.lookAt(focusX, 0.5, focusZ - 2);
+  }
+
+  function stepCityOrInterior(dt) {
+    if (isAnyModalOpen()) return;
+    // Rotate camera with Q (left) and E (right) or on-screen buttons
+    const rotSpeed = 2.0;
+    if (keys['q'] || camBtnDir < 0) cityCamYaw -= rotSpeed * dt;
+    if (keys['e'] || camBtnDir > 0) cityCamYaw += rotSpeed * dt;
+
+    const inp = getMoveInput();
+    const hasSkate = state.ownedItems.includes('tg_skate') && mode === 'city';
+    const spd = hasSkate ? 14.2 : 9.8;
+
+    // Move relative to current camera rotation angle
+    const cosA = Math.cos(cityCamYaw);
+    const sinA = Math.sin(cityCamYaw);
+    const worldX = inp.x * cosA + inp.z * sinA;
+    const worldZ = -inp.x * sinA + inp.z * cosA;
+
+    cityPos.x += worldX * spd * dt;
+    cityPos.z += worldZ * spd * dt;
+
+    if (mode === 'city') {
+      cityPos.x = Math.max(-44, Math.min(44, cityPos.x));
+      cityPos.z = Math.max(-24, Math.min(36, cityPos.z));
+    } else {
+      cityPos.x = Math.max(-10.5, Math.min(10.5, cityPos.x));
+      cityPos.z = Math.max(-5.2, Math.min(8.8, cityPos.z));
+    }
+
+    if (Math.hypot(worldX, worldZ) > 0.08) {
+      cityYaw = Math.atan2(worldX, worldZ);
+    }
+
+    if (cityAriMesh) {
+      cityAriMesh.position.copy(cityPos);
+      cityAriMesh.rotation.y = cityYaw;
+      animateCharacterLimbs({ mesh: cityAriMesh, animT: cityAriMesh.userData.animT || 0 }, Math.hypot(inp.x, inp.z), dt);
+      cityAriMesh.userData.animT = (cityAriMesh.userData.animT || 0) + dt * (Math.hypot(inp.x, inp.z) > 0.08 ? 11 : 0);
+    }
+
+    // Pet follows Ari smoothly!
+    if (cityPetMesh) {
+      const target = new THREE.Vector3(
+        cityPos.x - Math.sin(cityYaw) * 2.1,
+        0,
+        cityPos.z - Math.cos(cityYaw) * 2.1
+      );
+      const dist = petPos.distanceTo(target);
+      if (dist > 0.35) {
+        const dir = new THREE.Vector3().subVectors(target, petPos).normalize();
+        petPos.addScaledVector(dir, Math.min(dist, spd * 0.92 * dt));
+        cityPetMesh.rotation.y = Math.atan2(dir.x, dir.z);
+        cityPetMesh.position.y = Math.abs(Math.sin(performance.now() * 0.012)) * 0.25;
+      } else {
+        cityPetMesh.position.y = Math.abs(Math.sin(performance.now() * 0.005)) * 0.08;
+      }
+      cityPetMesh.position.x = petPos.x;
+      cityPetMesh.position.z = petPos.z;
+      if (cityPetMesh.userData.tail) {
+        cityPetMesh.userData.tail.rotation.y = Math.sin(performance.now() * 0.014) * 0.5;
+      }
+    }
+
+    // Check proximity to doors
+    const promptBtn = document.getElementById('interact-prompt');
+    if (mode === 'city') {
+      nearDoor = null;
+      for (const d of CITY_DOORS) {
+        if (Math.hypot(cityPos.x - d.x, cityPos.z - d.z) < d.radius) {
+          nearDoor = d; break;
+        }
+      }
+      if (nearDoor) {
+        promptBtn.textContent = nearDoor.id === 'stadium'
+          ? '🏟️ Enter Ari\'s Stadium & Play Match (F)'
+          : `🚪 Enter ${nearDoor.label} (F)`;
+        promptBtn.style.display = 'block';
+      } else {
+        promptBtn.style.display = 'none';
+      }
+    } else {
+      if (cityPos.z > 5.5) {
+        promptBtn.textContent = '🚪 Exit Back to Ari\'s City (F)';
+        promptBtn.style.display = 'block';
+      } else {
+        promptBtn.textContent = '🛒 Browse Store Items (F / Space)';
+        promptBtn.style.display = 'block';
+      }
+    }
+
+    // Orbitable Third-person City/Interior Camera (controlled by Q / E)
+    const camDist = mode === 'city' ? 14.8 : 11.0;
+    const camHeight = mode === 'city' ? 11.2 : 8.5;
+    const targetCamPos = new THREE.Vector3(
+      cityPos.x + Math.sin(cityCamYaw) * camDist,
+      camHeight,
+      cityPos.z + Math.cos(cityCamYaw) * camDist
+    );
+    camera.position.lerp(targetCamPos, Math.min(1, dt * 8));
+    camera.lookAt(cityPos.x, 1.5, cityPos.z);
+  }
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (bannerTimer > 0) {
+      bannerTimer -= dt;
+      if (bannerTimer <= 0) document.getElementById('big-banner').classList.remove('show');
+    }
+    if (toastTimer > 0) {
+      toastTimer -= dt;
+      if (toastTimer <= 0) document.getElementById('toast').classList.remove('show');
+    }
+
+    if (mode === 'title') {
+      // Orbiting 3D Stadium Preview behind Title Screen!
+      const t = now * 0.00028;
+      camera.position.set(Math.sin(t) * 34, 21, Math.cos(t) * 38);
+      camera.lookAt(0, 2, 0);
+    } else if (mode === 'match') {
+      stepMatch(dt);
+    } else if (mode === 'city' || mode === 'interior') {
+      stepCityOrInterior(dt);
+    }
+
+    renderer.render(scene, camera);
+
+    if (previewRenderer && previewPivot && document.getElementById('modal-shop').classList.contains('open')) {
+      if (!previewDrag.active) previewSpin += dt * 0.9;
+      previewPivot.rotation.y = previewSpin;
+      previewRenderer.render(previewScene, previewCamera);
+    }
+  }
+
+  // =========================================================================
+  // 14. WIRE UP ALL UI CONTROLS
+  // =========================================================================
+  function wireUI() {
+    // Match time presets on Title Screen
+    document.querySelectorAll('#title-time-presets .preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#title-time-presets .preset-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const sec = parseInt(btn.dataset.sec, 10);
+        state.matchDurationSec = sec;
+        document.getElementById('input-match-mins').value = Math.round(sec / 60);
+        saveState();
+      });
+    });
+    document.getElementById('input-match-mins').addEventListener('change', e => {
+      const m = Math.max(1, Math.min(15, parseInt(e.target.value, 10) || 2));
+      e.target.value = m;
+      state.matchDurationSec = m * 60;
+      document.querySelectorAll('#title-time-presets .preset-btn').forEach(b => {
+        b.classList.toggle('active', parseInt(b.dataset.sec, 10) === state.matchDurationSec);
+      });
+      saveState();
+    });
+
+    document.getElementById('btn-start-match').addEventListener('click', () => startMatch());
+    document.getElementById('btn-start-city').addEventListener('click', () => enterCity(0, 10));
+    document.getElementById('btn-reset-save').addEventListener('click', () => {
+      state = defaultState();
+      saveState();
+      updateTopHUD();
+      refreshPlayerHouseInCity();
+      showToast('Save reset! Fresh soccer career started.');
+    });
+
+    // Top HUD buttons
+    document.getElementById('btn-go-stadium').addEventListener('click', () => startMatch());
+    document.getElementById('btn-go-city').addEventListener('click', () => enterCity(0, 10));
+    document.getElementById('btn-open-customize').addEventListener('click', () => openStoreModal('customize'));
+    document.getElementById('btn-tutorial').addEventListener('click', () => openTutorial());
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      soundMuted = !soundMuted;
+      document.getElementById('btn-mute').textContent = soundMuted ? '🔇' : '🔊';
+    });
+
+    // Tutorial buttons
+    document.getElementById('btn-tut-skip').addEventListener('click', finishTutorial);
+    document.getElementById('btn-tut-prev').addEventListener('click', () => {
+      if (tutIdx > 0) { tutIdx--; renderTutorialStep(); }
+    });
+    document.getElementById('btn-tut-next').addEventListener('click', () => {
+      if (tutIdx < TUT_STEPS.length - 1) { tutIdx++; renderTutorialStep(); }
+      else finishTutorial();
+    });
+
+    // Summary buttons
+    document.getElementById('btn-sum-city').addEventListener('click', () => enterCity(0, 10));
+    document.getElementById('btn-sum-rematch').addEventListener('click', () => startMatch());
+
+    // Shop close
+    document.getElementById('btn-shop-close').addEventListener('click', () => {
+      document.getElementById('modal-shop').classList.remove('open');
+    });
+
+    // Interact prompt & on-screen buttons
+    document.getElementById('interact-prompt').addEventListener('click', handleCityInteract);
+    document.getElementById('btn-city-interact').addEventListener('click', handleCityInteract);
+    document.getElementById('btn-city-shop').addEventListener('click', () => openStoreModal(currentStoreId));
+
+    // On-screen Q / E camera rotate buttons
+    const camL = document.getElementById('btn-cam-left');
+    const camR = document.getElementById('btn-cam-right');
+    const stopCamBtn = () => { camBtnDir = 0; };
+    camL.addEventListener('pointerdown', e => { e.preventDefault(); camBtnDir = -1; });
+    camL.addEventListener('pointerup', stopCamBtn);
+    camL.addEventListener('pointerleave', stopCamBtn);
+    camL.addEventListener('pointercancel', stopCamBtn);
+    camR.addEventListener('pointerdown', e => { e.preventDefault(); camBtnDir = 1; });
+    camR.addEventListener('pointerup', stopCamBtn);
+    camR.addEventListener('pointerleave', stopCamBtn);
+    camR.addEventListener('pointercancel', stopCamBtn);
+
+    // Match on-screen controls
+    const kickBtn = document.getElementById('btn-kick');
+    kickBtn.addEventListener('pointerdown', e => { e.preventDefault(); ensureAudio(); kickCharging = true; kickCharge = 0.25; });
+    kickBtn.addEventListener('pointerup', e => { e.preventDefault(); if (kickCharging) releaseKick(); });
+    kickBtn.addEventListener('pointercancel', () => { if (kickCharging) releaseKick(); });
+
+    document.getElementById('btn-pass').addEventListener('click', performPass);
+    document.getElementById('btn-slide').addEventListener('click', performSlideTackle);
+    document.getElementById('btn-switch').addEventListener('click', () => switchControlledPlayer());
+    document.getElementById('btn-angle-left').addEventListener('click', () => {
+      kickAngleOffset = Math.min(0.55, kickAngleOffset + 0.14); updateKickHUD();
+    });
+    document.getElementById('btn-angle-right').addEventListener('click', () => {
+      kickAngleOffset = Math.max(-0.55, kickAngleOffset - 0.14); updateKickHUD();
+    });
+    document.getElementById('btn-lob-toggle').addEventListener('click', () => {
+      kickLobMode = !kickLobMode; updateKickHUD();
+    });
+  }
+
+  // =========================================================================
+  // 15. INITIALIZE ON WINDOW LOAD
+  // =========================================================================
+  window.onload = function() {
+    resizeRenderer();
+    buildStadiumWorld();
+    buildCityWorld();
+    rebuildCityAriAndPet();
+    wireUI();
+    updateTopHUD();
+    updateWorldVisibility();
+    // Sync title input with saved match time
+    document.getElementById('input-match-mins').value = Math.max(1, Math.round((state.matchDurationSec || 120) / 60));
+    lastTime = performance.now();
+    requestAnimationFrame(animate);
+  };
+})();
+</script>
+</body>
+</html>

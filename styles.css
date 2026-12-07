@@ -256,7 +256,8 @@ body.is-leaving-for-game:after{content:"";position:fixed;z-index:10000;inset:0;b
 .game-thumb .recent-update-badge{height:22px;font-size:clamp(5px, .72vw, 8px);letter-spacing:.45px}
 .new-art .recent-update-badge{height:25px;font-size:8px;letter-spacing:.9px}
 .just-dropped-tag{background:#fff;color:#4b254b;border:1px solid #f6d3ff}
-.game-thumb .just-dropped-tag{left:auto;right:8px}
+.game-thumb .just-dropped-tag{top:auto;bottom:8px;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap}
+.game-byline{min-height:13px}
 
 /* Keep the catalog's hover lift inside the horizontal scroll viewport. */
 .games-grid-wrap{padding-top:8px;margin-top:-8px}

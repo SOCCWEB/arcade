@@ -1,0 +1,2900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Shopping Spree!</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Comic Sans MS', 'Chalkboard SE', 'Fredoka', 'Nunito', system-ui, -apple-system, sans-serif;
+      background: #87ceeb;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top HUD */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      gap: 8px;
+      pointer-events: none;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: #fffdf5;
+      border: 3px solid #2b2d42;
+      border-radius: 999px;
+      padding: 6px 14px;
+      box-shadow: 0 4px 0 #2b2d42;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      color: #2b2d42;
+      font-size: 16px;
+      font-family: inherit;
+    }
+
+    .title-pill {
+      background: linear-gradient(135deg, #ffde59, #ff914d);
+      font-size: 18px;
+      letter-spacing: 0.3px;
+    }
+
+    .money-pill {
+      background: #d8f8e1;
+      color: #146c2e;
+      font-size: 18px;
+      transition: transform 0.15s ease;
+    }
+    .money-pill.pop {
+      transform: scale(1.16);
+    }
+
+    .btn-pill {
+      cursor: pointer;
+      background: #ffffff;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s;
+    }
+    .btn-pill:hover {
+      background: #fff3b0;
+    }
+    .btn-pill:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #2b2d42;
+    }
+
+    .bag-pill {
+      background: #ffd6e8;
+      color: #8b1e4b;
+    }
+
+    .water-pill {
+      background: #90e0ef;
+      color: #023e8a;
+    }
+
+    .back-pill {
+      background: #ffcad4;
+      color: #6a040f;
+      display: none;
+    }
+    .back-pill.visible {
+      display: flex;
+    }
+
+    .catalog-pill {
+      background: #ffde59;
+      color: #2b2d42;
+      display: none;
+    }
+    .catalog-pill.visible {
+      display: flex;
+    }
+
+    .badge {
+      background: #ff4d6d;
+      color: #fff;
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 13px;
+      border: 2px solid #2b2d42;
+    }
+
+    /* Canvas */
+    #town-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    /* Bottom Hint / Controls Bar */
+    #bottom-bar {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      pointer-events: none;
+      gap: 10px;
+    }
+
+    #hint-banner {
+      background: rgba(255, 253, 245, 0.94);
+      border: 3px solid #2b2d42;
+      border-radius: 18px;
+      padding: 8px 14px;
+      box-shadow: 0 4px 0 #2b2d42;
+      font-size: 14px;
+      font-weight: 700;
+      color: #2b2d42;
+      pointer-events: auto;
+      max-width: 460px;
+    }
+
+    /* On-screen D-pad */
+    #dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(2, 44px);
+      gap: 5px;
+      pointer-events: auto;
+    }
+    .dpad-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 3px solid #2b2d42;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 3px 0 #2b2d42;
+      font-size: 18px;
+      font-weight: 900;
+      color: #2b2d42;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dpad-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #2b2d42;
+      background: #ffde59;
+    }
+    .dpad-empty {
+      visibility: hidden;
+    }
+
+    /* Toast */
+    #toast {
+      position: absolute;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: #2b2d42;
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 15px;
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      border: 3px solid #ffde59;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Quick Item Inspect Card (when tapping an item shelf inside a store) */
+    #quick-buy-card {
+      position: absolute;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      background: #fffdf7;
+      border: 4px solid #2b2d42;
+      border-radius: 22px;
+      box-shadow: 0 8px 0 #2b2d42;
+      padding: 12px 16px;
+      display: none;
+      align-items: center;
+      gap: 14px;
+      max-width: 92vw;
+      width: 400px;
+      animation: popIn 0.16s ease-out;
+    }
+    #quick-buy-card.open {
+      display: flex;
+    }
+    .qb-emoji {
+      font-size: 46px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .qb-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .qb-title {
+      font-weight: 900;
+      font-size: 17px;
+      color: #2b2d42;
+    }
+    .qb-desc {
+      font-size: 12px;
+      font-weight: 700;
+      color: #555b6e;
+      margin: 2px 0 6px;
+    }
+    .qb-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .qb-close {
+      background: #e5e7eb;
+      border: 2px solid #2b2d42;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-weight: 900;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(25, 30, 50, 0.62);
+      z-index: 25;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #fffdf7;
+      border: 4px solid #2b2d42;
+      border-radius: 26px;
+      box-shadow: 0 10px 0 #2b2d42;
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: popIn 0.2s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 4px solid #2b2d42;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .store-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .store-icon-big {
+      font-size: 34px;
+      line-height: 1;
+    }
+    .store-name {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 900;
+    }
+    .store-tagline {
+      margin: 2px 0 0;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0.9;
+    }
+
+    .close-btn {
+      background: #ff4d6d;
+      color: #fff;
+      border: 3px solid #2b2d42;
+      border-radius: 14px;
+      padding: 6px 14px;
+      font-weight: 900;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #2b2d42;
+      font-family: inherit;
+    }
+    .close-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #2b2d42;
+    }
+
+    .shopkeeper-bar {
+      background: #fff7d6;
+      border-bottom: 3px dashed #2b2d42;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-weight: 700;
+      color: #2b2d42;
+      font-size: 14px;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .items-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 14px;
+    }
+
+    .item-card {
+      background: #ffffff;
+      border: 3px solid #2b2d42;
+      border-radius: 20px;
+      padding: 12px;
+      box-shadow: 0 4px 0 #2b2d42;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      transition: transform 0.12s ease;
+    }
+    .item-card:hover {
+      transform: translateY(-2px);
+    }
+    .item-emoji {
+      font-size: 44px;
+      line-height: 1.1;
+      transition: transform 0.15s ease;
+    }
+    .item-card.squish:active .item-emoji {
+      transform: scale(1.3, 0.7);
+    }
+    .item-name {
+      font-weight: 800;
+      font-size: 15px;
+      color: #2b2d42;
+    }
+    .item-desc {
+      font-size: 12px;
+      color: #555b6e;
+      font-weight: 600;
+      min-height: 28px;
+    }
+    .item-price {
+      font-weight: 900;
+      font-size: 17px;
+      color: #146c2e;
+      background: #d8f8e1;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 2px solid #2b2d42;
+    }
+    .buy-btn {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 14px;
+      border: 3px solid #2b2d42;
+      background: #ffde59;
+      color: #2b2d42;
+      font-weight: 900;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #2b2d42;
+      font-family: inherit;
+    }
+    .buy-btn:hover:not(:disabled) {
+      background: #ffd000;
+    }
+    .buy-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #2b2d42;
+    }
+    .buy-btn:disabled {
+      background: #e5e7eb;
+      color: #7c8291;
+      cursor: not-allowed;
+      box-shadow: 0 2px 0 #8d93a1;
+    }
+
+    .owned-tag {
+      font-size: 12px;
+      font-weight: 800;
+      color: #7b2cbf;
+      background: #f3e8ff;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 2px solid #2b2d42;
+    }
+
+    .bag-empty {
+      text-align: center;
+      padding: 36px 16px;
+      color: #555b6e;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .bag-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #eef6ff;
+      border: 3px solid #2b2d42;
+      border-radius: 16px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-weight: 800;
+      color: #2b2d42;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .pill {
+        padding: 5px 10px;
+        font-size: 13px;
+      }
+      .title-pill {
+        font-size: 14px;
+      }
+      .money-pill {
+        font-size: 14px;
+      }
+      #hint-banner {
+        font-size: 12px;
+        padding: 6px 10px;
+      }
+      .items-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+      .store-name {
+        font-size: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- Top HUD -->
+    <div id="hud">
+      <div class="hud-group">
+        <div id="scene-title-pill" class="pill title-pill">🛍️ Shopping Spree</div>
+        <div id="money-pill" class="pill money-pill">💵 $<span id="money-amount">100</span></div>
+        <button id="back-town-btn" class="pill btn-pill back-pill" type="button">⬅️ Back to Town</button>
+        <button id="open-catalog-btn" class="pill btn-pill catalog-pill" type="button">🛒 Shop Catalog</button>
+      </div>
+      <div class="hud-group">
+        <button id="water-btn" class="pill btn-pill water-pill" type="button">🌊 Water Country</button>
+        <button id="bag-btn" class="pill btn-pill bag-pill" type="button">
+          👜 My Bag <span id="bag-count" class="badge">0</span>
+        </button>
+        <button id="mute-btn" class="pill btn-pill" type="button" title="Toggle Sound">🔊 Sound</button>
+      </div>
+    </div>
+
+    <!-- Main Cartoon Canvas (Town, Store Interiors, & Water Country) -->
+    <canvas id="town-canvas"></canvas>
+
+    <!-- Toast Notification -->
+    <div id="toast"></div>
+
+    <!-- Quick Inspect / Buy Card for Store Shelves -->
+    <div id="quick-buy-card">
+      <div id="qb-emoji" class="qb-emoji">🧸</div>
+      <div class="qb-info">
+        <div id="qb-title" class="qb-title">Giant Teddy Bear</div>
+        <div id="qb-desc" class="qb-desc">Super fluffy huggable buddy.</div>
+        <div class="qb-actions">
+          <button id="qb-buy-btn" class="buy-btn" type="button" style="width:auto; padding:6px 14px;">Buy $80</button>
+          <button id="qb-close-btn" class="qb-close" type="button">✖</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div id="bottom-bar">
+      <div id="hint-banner">
+        💡 Walk or tap the <b>$100 bills</b> on the road to get money, then tap any store or <b>Water Country</b> to go inside!
+      </div>
+      <div id="dpad" aria-label="Move controls">
+        <div class="dpad-empty"></div>
+        <button class="dpad-btn" data-dir="up" type="button" aria-label="Move Up">⬆️</button>
+        <div class="dpad-empty"></div>
+        <button class="dpad-btn" data-dir="left" type="button" aria-label="Move Left">⬅️</button>
+        <button class="dpad-btn" data-dir="down" type="button" aria-label="Move Down">⬇️</button>
+        <button class="dpad-btn" data-dir="right" type="button" aria-label="Move Right">➡️</button>
+      </div>
+    </div>
+
+    <!-- Store Catalog Modal (opened from Shopkeeper or Catalog button) -->
+    <div id="store-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div id="store-header" class="modal-header">
+          <div class="store-title-wrap">
+            <div id="store-icon" class="store-icon-big">🎯</div>
+            <div>
+              <h2 id="store-title" class="store-name">Target</h2>
+              <p id="store-tagline" class="store-tagline">Toys, cozy clothes &amp; fun stuff!</p>
+            </div>
+          </div>
+          <button id="close-store-btn" class="close-btn" type="button">✖ Exit Store</button>
+        </div>
+        <div class="shopkeeper-bar">
+          <span id="shopkeeper-msg">👋 Welcome! Pick anything you want to buy!</span>
+          <span>Your Money: <b style="color:#146c2e;">$<span id="store-money">0</span></b></span>
+        </div>
+        <div class="modal-body">
+          <div id="store-items" class="items-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shopping Bag Modal -->
+    <div id="bag-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header" style="background:#ffd6e8; color:#2b2d42;">
+          <div class="store-title-wrap">
+            <div class="store-icon-big">👜</div>
+            <div>
+              <h2 class="store-name">My Shopping Bag</h2>
+              <p class="store-tagline">Tap any item you bought to play with it!</p>
+            </div>
+          </div>
+          <button id="close-bag-btn" class="close-btn" type="button">✖ Back to Town</button>
+        </div>
+        <div class="modal-body" id="bag-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. AUDIO (Web Audio API cartoon sound effects, no files)
+    // =========================================================
+    const SoundFX = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function ensureCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function playTone(freq, duration, type = 'sine', gainVal = 0.15, delay = 0) {
+        if (muted) return;
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      return {
+        unlock: () => ensureCtx(),
+        toggleMute: () => {
+          muted = !muted;
+          return muted;
+        },
+        isMuted: () => muted,
+        money: () => {
+          playTone(587.33, 0.1, 'triangle', 0.18, 0);
+          playTone(880, 0.18, 'triangle', 0.2, 0.07);
+        },
+        buy: () => {
+          playTone(523.25, 0.08, 'square', 0.1, 0);
+          playTone(659.25, 0.08, 'square', 0.1, 0.07);
+          playTone(783.99, 0.1, 'square', 0.1, 0.14);
+          playTone(1046.5, 0.25, 'triangle', 0.18, 0.21);
+        },
+        door: () => {
+          playTone(440, 0.1, 'sine', 0.14, 0);
+          playTone(554.37, 0.16, 'sine', 0.14, 0.09);
+        },
+        nope: () => {
+          playTone(220, 0.12, 'sawtooth', 0.1, 0);
+          playTone(170, 0.16, 'sawtooth', 0.1, 0.1);
+        },
+        squish: () => {
+          if (muted) return;
+          const c = ensureCtx();
+          if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.12);
+          osc.frequency.exponentialRampToValueAtTime(300, now + 0.22);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        },
+        splash: () => {
+          if (muted) return;
+          const c = ensureCtx();
+          if (!c) return;
+          // Cheerful bubbly splash sweep + noise burst
+          const now = c.currentTime;
+          const bufferSize = c.sampleRate * 0.35;
+          const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.12));
+          }
+          const noise = c.createBufferSource();
+          noise.buffer = buffer;
+          const filter = c.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(900, now);
+          filter.frequency.exponentialRampToValueAtTime(320, now + 0.32);
+          const gain = c.createGain();
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.34);
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(c.destination);
+          noise.start(now);
+          playTone(420, 0.1, 'sine', 0.12, 0);
+          playTone(640, 0.14, 'sine', 0.12, 0.08);
+        },
+        whee: () => {
+          if (muted) return;
+          const c = ensureCtx();
+          if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(380, now);
+          osc.frequency.exponentialRampToValueAtTime(860, now + 0.25);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.5);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.53);
+        },
+        pop: () => {
+          playTone(540, 0.08, 'sine', 0.18, 0);
+          playTone(760, 0.09, 'sine', 0.14, 0.04);
+        }
+      };
+    })();
+
+    // =========================================================
+    // 2. GAME DATA (Stores + Water Country)
+    // =========================================================
+    const STORES = {
+      target: {
+        id: 'target',
+        name: 'Target',
+        icon: '🎯',
+        tagline: 'Toys, games, art supplies & cozy gear!',
+        headerBg: '#e63946',
+        headerText: '#ffffff',
+        shopkeeper: '🐶 Bullseye says: "Welcome to Target! Everything is super fun!"',
+        items: [
+          { id: 't_scooter', name: 'Sparkle Scooter', emoji: '🛴', price: 120, desc: 'Zoom down the sidewalk in style!', reaction: 'Wheee! Zoom zoom!' },
+          { id: 't_art', name: 'Mega Art Kit', emoji: '🎨', price: 60, desc: '100 markers, crayons & glitter pens.', reaction: 'Time to draw a masterpiece!' },
+          { id: 't_bear', name: 'Giant Teddy Bear', emoji: '🧸', price: 80, desc: 'Super fluffy huggable buddy.', reaction: 'Big cozy bear hug!' },
+          { id: 't_bricks', name: 'Castle Brick Set', emoji: '🧱', price: 150, desc: 'Build your own cartoon kingdom.', reaction: 'Click-clack! Castle built!' },
+          { id: 't_hoodie', name: 'Rainbow Hoodie', emoji: '🧥', price: 50, desc: 'Comfy & bright for town strolls.', reaction: 'Looking super cool!' },
+          { id: 't_game', name: 'Board Game Box', emoji: '🎲', price: 40, desc: 'Fun for the whole family.', reaction: 'Roll the dice—you rolled a 6!' }
+        ]
+      },
+      dominos: {
+        id: 'dominos',
+        name: "Domino's",
+        icon: '🍕',
+        tagline: 'Hot cheesy pizza & sweet treats!',
+        headerBg: '#006491',
+        headerText: '#ffffff',
+        shopkeeper: '👨‍🍳 Chef Pip says: "Fresh out of the oven! What looks yummy?"',
+        items: [
+          { id: 'd_pep', name: 'Pepperoni Pizza', emoji: '🍕', price: 25, desc: 'Extra cheesy classic slice box.', reaction: 'Nom nom! So cheesy!' },
+          { id: 'd_bread', name: 'Garlic Breadsticks', emoji: '🥖', price: 15, desc: 'Warm, buttery, and dippable.', reaction: 'Crunch! Delicious!' },
+          { id: 'd_lava', name: 'Choco Lava Cake', emoji: '🍫', price: 20, desc: 'Warm chocolate cake with gooey center.', reaction: 'Mmmm, chocolatey goodness!' },
+          { id: 'd_party', name: 'Mega Party Pizza', emoji: '🧀', price: 45, desc: 'Giant pizza box for all your friends!', reaction: 'Pizza party time!' },
+          { id: 'd_soda', name: 'Fizz Pop Pack', emoji: '🥤', price: 10, desc: 'Bubbly fruit sodas.', reaction: 'Fizzzz! Refreshing!' }
+        ]
+      },
+      sephora: {
+        id: 'sephora',
+        name: 'Sephora',
+        icon: '✨',
+        tagline: 'Sparkles, bath bombs & fun colors!',
+        headerBg: '#1b1b22',
+        headerText: '#ffffff',
+        shopkeeper: '💅 Sparkle Stylist says: "Ready to shine? Try some glitter!"',
+        items: [
+          { id: 's_gloss', name: 'Berry Lip Gloss', emoji: '💄', price: 25, desc: 'Shimmery strawberry shine!', reaction: 'So sparkly!' },
+          { id: 's_bath', name: 'Rainbow Bath Bomb', emoji: '🫧', price: 15, desc: 'Fizzes into colorful bubbles!', reaction: 'Fizz pop! Bubble rainbow!' },
+          { id: 's_nails', name: 'Starlight Nail Set', emoji: '💅', price: 30, desc: 'Peel-off kid-safe glitter polish.', reaction: 'Shiny star nails!' },
+          { id: 's_perfume', name: 'Cotton Candy Mist', emoji: '🌸', price: 55, desc: 'Smells like sweet summer clouds.', reaction: 'Spritz spritz! Smells amazing!' },
+          { id: 's_bag', name: 'Glam Star Bag', emoji: '👛', price: 35, desc: 'A cute pouch for your treasures.', reaction: 'Zipped up and stylish!' }
+        ]
+      },
+      squishy: {
+        id: 'squishy',
+        name: 'Squishy Shop',
+        icon: '🍡',
+        tagline: 'Slow-rising cute squishies & plushies!',
+        headerBg: '#ff8fab',
+        headerText: '#2b2d42',
+        shopkeeper: '🐱 Mochi the Cat says: "Give everything a big gentle squish!"',
+        items: [
+          { id: 'q_cat', name: 'Galaxy Cat Squishy', emoji: '🐱', price: 20, desc: 'Super soft & smells like peaches.', reaction: 'Squishhh~ Meow!' },
+          { id: 'q_boba', name: 'Boba Tea Squishy', emoji: '🧋', price: 35, desc: 'Jumbo squishy with smiling pearls.', reaction: 'Boing! Boba squish!' },
+          { id: 'q_uni', name: 'Unicorn Squishy', emoji: '🦄', price: 30, desc: 'Pastel rainbow mane & glittery horn.', reaction: 'Magical squish!' },
+          { id: 'q_toast', name: 'Butter Toast Squishy', emoji: '🍞', price: 15, desc: 'Fluffy smiling slice of toast.', reaction: 'So soft and toasty!' },
+          { id: 'q_blind', name: 'Mystery Blind Bag', emoji: '🎁', price: 25, desc: 'Surprise rare mini squishy inside!', reaction: 'Yay! A shiny surprise!' },
+          { id: 'q_dino', name: 'Jumbo Dino Plush', emoji: '🦖', price: 50, desc: 'Giant pastel squishy dinosaur!', reaction: 'Rawr! Big squishy hug!' }
+        ]
+      },
+      watercountry: {
+        id: 'watercountry',
+        name: 'Water Country',
+        icon: '🌊',
+        tagline: 'Slides, splash gear & yummy park treats!',
+        headerBg: '#0096c7',
+        headerText: '#ffffff',
+        shopkeeper: '🛟 Lifeguard Sunny says: "Grab a floatie or ride the slides!"',
+        items: [
+          { id: 'w_flamingo', name: 'Flamingo Floatie', emoji: '🦩', price: 40, desc: 'Giant pink pool float for the lazy river!', reaction: 'Floaty time! Splash!' },
+          { id: 'w_blaster', name: 'Super Water Blaster', emoji: '💦', price: 30, desc: 'Soak your friends from across the pool!', reaction: 'Squirt squirt! Splash!' },
+          { id: 'w_goggles', name: 'Rainbow Goggles', emoji: '🥽', price: 20, desc: 'See underwater like a dolphin!', reaction: 'Crystal clear pool vision!' },
+          { id: 'w_snowcone', name: 'Rainbow Snow Cone', emoji: '🍧', price: 10, desc: 'Icy sweet treat for sunny days!', reaction: 'Brrr! Sweet & icy!' }
+        ]
+      }
+    };
+
+    // =========================================================
+    // 3. INTERIOR LAYOUTS (Shelves + Interactive Props)
+    // =========================================================
+    function getInteriorHotspots(sceneId) {
+      if (sceneId === 'target') {
+        return {
+          shopkeeper: { x: 0.5, y: 0.26, label: '🐶 Bullseye', storeId: 'target' },
+          items: [
+            { itemId: 't_scooter', x: 0.16, y: 0.42 },
+            { itemId: 't_art',     x: 0.34, y: 0.42 },
+            { itemId: 't_bear',    x: 0.66, y: 0.42 },
+            { itemId: 't_bricks',  x: 0.84, y: 0.42 },
+            { itemId: 't_hoodie',  x: 0.18, y: 0.66 },
+            { itemId: 't_game',    x: 0.82, y: 0.66 }
+          ],
+          props: [
+            { id: 'cart', x: 0.34, y: 0.68, emoji: '🛒', label: 'Push Cart', action: 'cart' },
+            { id: 'ball', x: 0.66, y: 0.68, emoji: '⚽', label: 'Bounce Ball', action: 'ball' }
+          ]
+        };
+      }
+      if (sceneId === 'dominos') {
+        return {
+          shopkeeper: { x: 0.5, y: 0.27, label: '👨‍🍳 Chef Pip', storeId: 'dominos' },
+          items: [
+            { itemId: 'd_pep',   x: 0.18, y: 0.44 },
+            { itemId: 'd_bread', x: 0.34, y: 0.44 },
+            { itemId: 'd_lava',  x: 0.66, y: 0.44 },
+            { itemId: 'd_party', x: 0.82, y: 0.44 },
+            { itemId: 'd_soda',  x: 0.82, y: 0.67 }
+          ],
+          props: [
+            { id: 'oven',  x: 0.18, y: 0.67, emoji: '🔥', label: 'Pizza Oven', action: 'oven' },
+            { id: 'dough', x: 0.35, y: 0.67, emoji: '🫓', label: 'Toss Dough', action: 'dough' },
+            { id: 'booth', x: 0.65, y: 0.67, emoji: '🍽️', label: 'Taste Slice', action: 'taste' }
+          ]
+        };
+      }
+      if (sceneId === 'sephora') {
+        return {
+          shopkeeper: { x: 0.5, y: 0.27, label: '💅 Sparkle Stylist', storeId: 'sephora' },
+          items: [
+            { itemId: 's_gloss',   x: 0.18, y: 0.44 },
+            { itemId: 's_bath',    x: 0.34, y: 0.44 },
+            { itemId: 's_nails',   x: 0.66, y: 0.44 },
+            { itemId: 's_perfume', x: 0.82, y: 0.44 },
+            { itemId: 's_bag',     x: 0.82, y: 0.67 }
+          ],
+          props: [
+            { id: 'mirror',  x: 0.18, y: 0.67, emoji: '🪞', label: 'Sparkle Mirror', action: 'mirror' },
+            { id: 'bubbles', x: 0.36, y: 0.67, emoji: '🫧', label: 'Fizz Station', action: 'bubbles' }
+          ]
+        };
+      }
+      if (sceneId === 'squishy') {
+        return {
+          shopkeeper: { x: 0.5, y: 0.27, label: '🐱 Mochi', storeId: 'squishy' },
+          items: [
+            { itemId: 'q_cat',   x: 0.16, y: 0.43 },
+            { itemId: 'q_boba',  x: 0.33, y: 0.43 },
+            { itemId: 'q_uni',   x: 0.67, y: 0.43 },
+            { itemId: 'q_toast', x: 0.84, y: 0.43 },
+            { itemId: 'q_blind', x: 0.18, y: 0.67 },
+            { itemId: 'q_dino',  x: 0.82, y: 0.67 }
+          ],
+          props: [
+            { id: 'pile', x: 0.36, y: 0.67, emoji: '🍡', label: 'Squish Pile!', action: 'squishpile' },
+            { id: 'claw', x: 0.64, y: 0.67, emoji: '🕹️', label: 'Claw Machine', action: 'claw' }
+          ]
+        };
+      }
+      return { shopkeeper: null, items: [], props: [] };
+    }
+
+    // =========================================================
+    // 4. GAME STATE
+    // =========================================================
+    const state = {
+      scene: 'town', // 'town' | 'target' | 'dominos' | 'sephora' | 'squishy' | 'watercountry'
+      money: 100,
+      totalSpent: 0,
+      bag: {},
+      bills: [],
+      particles: [],
+      bubbles: [], // for water splashes / bath bombs / sparkles
+      clouds: [
+        { x: 0.15, y: 0.11, s: 1.0, speed: 0.008 },
+        { x: 0.55, y: 0.08, s: 0.8, speed: 0.006 },
+        { x: 0.84, y: 0.13, s: 1.1, speed: 0.009 }
+      ],
+      player: {
+        x: 0.5,
+        y: 0.78,
+        targetX: null,
+        targetY: null,
+        walkPhase: 0,
+        facing: 1,
+        sparkleTimer: 0,
+        // Ride animation state inside Water Country
+        ride: null // { type: 'twister'|'rainbow'|'river', progress: 0 }
+      },
+      waterPark: {
+        bucketFill: 0.35, // 0..1, dumps at 1 or when tapped!
+        bucketTipping: 0,
+        cannonSplash: 0,
+        beachBall: { x: 0.62, y: 0.72, vx: 0, vy: 0 }
+      },
+      propBounce: {}, // id -> bounce timer
+      keys: {},
+      activeStoreId: null, // modal catalog id if open
+      quickItem: null,     // { storeId, itemId }
+      bagOpen: false,
+      nextBillId: 1
+    };
+
+    // =========================================================
+    // 5. DOM REFERENCES & CANVAS SETUP
+    // =========================================================
+    const canvas = document.getElementById('town-canvas');
+    const ctx = canvas.getContext('2d');
+    const moneyEl = document.getElementById('money-amount');
+    const moneyPill = document.getElementById('money-pill');
+    const bagCountEl = document.getElementById('bag-count');
+    const storeModal = document.getElementById('store-modal');
+    const bagModal = document.getElementById('bag-modal');
+    const toastEl = document.getElementById('toast');
+    const backTownBtn = document.getElementById('back-town-btn');
+    const openCatalogBtn = document.getElementById('open-catalog-btn');
+    const waterBtn = document.getElementById('water-btn');
+    const sceneTitlePill = document.getElementById('scene-title-pill');
+    const hintBanner = document.getElementById('hint-banner');
+    const quickBuyCard = document.getElementById('quick-buy-card');
+
+    let viewW = 800;
+    let viewH = 600;
+    let dpr = 1;
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      viewW = Math.max(320, rect.width);
+      viewH = Math.max(320, rect.height);
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // =========================================================
+    // 6. TOWN STREET GEOMETRY
+    // =========================================================
+    function getLayout() {
+      const horizonY = viewH * 0.36;
+      const roadTopW = Math.max(90, viewW * 0.18);
+      const roadBotW = Math.max(200, viewW * 0.44);
+      const cx = viewW * 0.5;
+
+      const dominosW = Math.max(120, roadTopW * 1.15);
+      const dominosH = Math.max(85, viewH * 0.17);
+      const dominos = {
+        id: 'dominos',
+        x: cx - dominosW / 2,
+        y: horizonY - dominosH + 10,
+        w: dominosW,
+        h: dominosH
+      };
+
+      const target = {
+        id: 'target',
+        x0: viewW * 0.02,
+        x1: cx - roadTopW * 0.62,
+        yTopLeft: viewH * 0.25,
+        yBotLeft: viewH * 0.86,
+        yTopRight: horizonY - dominosH * 0.55,
+        yBotRight: horizonY + 12
+      };
+
+      // Water Country Park Gate on the right horizon above Squishy Shop!
+      const wpW = Math.max(145, viewW * 0.21);
+      const wpH = Math.max(72, viewH * 0.13);
+      const waterpark = {
+        id: 'watercountry',
+        x: Math.min(viewW - wpW - 14, cx + roadTopW * 0.65 + Math.max(95, viewW * 0.16) + 14),
+        y: horizonY - wpH + 4,
+        w: wpW,
+        h: wpH
+      };
+
+      const sephoraW = Math.max(95, viewW * 0.16);
+      const sephoraH = Math.max(80, viewH * 0.16);
+      const sephora = {
+        id: 'sephora',
+        x: cx + roadTopW * 0.65,
+        y: horizonY - sephoraH * 0.78,
+        w: sephoraW,
+        h: sephoraH
+      };
+
+      const squishyW = Math.max(125, viewW * 0.22);
+      const squishyH = Math.max(105, viewH * 0.22);
+      const squishy = {
+        id: 'squishy',
+        x: viewW * 0.73,
+        y: viewH * 0.48,
+        w: squishyW,
+        h: squishyH
+      };
+
+      return { horizonY, roadTopW, roadBotW, cx, dominos, target, waterpark, sephora, squishy };
+    }
+
+    function roadHalfWidthAtY(ny, layout) {
+      const y = ny * viewH;
+      const t = Math.max(0, Math.min(1, (y - layout.horizonY) / (viewH - layout.horizonY)));
+      return (layout.roadTopW + (layout.roadBotW - layout.roadTopW) * t) / 2;
+    }
+
+    // =========================================================
+    // 7. SCENE SWITCHING & MONEY / PARTICLES
+    // =========================================================
+    function enterScene(sceneId) {
+      state.scene = sceneId;
+      state.player.targetX = null;
+      state.player.targetY = null;
+      state.player.ride = null;
+      closeQuickBuy();
+      closeStore();
+      SoundFX.door();
+
+      if (sceneId === 'town') {
+        state.player.x = 0.5;
+        state.player.y = 0.76;
+        sceneTitlePill.textContent = '🛍️ Shopping Spree';
+        backTownBtn.classList.remove('visible');
+        openCatalogBtn.classList.remove('visible');
+        waterBtn.style.display = 'flex';
+        hintBanner.innerHTML = '💡 Collect <b>$100 bills</b> on the road, then tap any store or <b>Water Country</b> to go inside!';
+      } else if (sceneId === 'watercountry') {
+        state.player.x = 0.5;
+        state.player.y = 0.84;
+        sceneTitlePill.textContent = '🌊 Water Country';
+        backTownBtn.classList.add('visible');
+        openCatalogBtn.classList.add('visible');
+        openCatalogBtn.textContent = '🛟 Splash Shop';
+        waterBtn.style.display = 'none';
+        hintBanner.innerHTML = '🌊 Tap any <b>Water Slide</b> or the <b>Lazy River</b> to ride, tip the <b>Splash Bucket</b>, or blast the <b>Water Cannon</b>!';
+      } else {
+        const store = STORES[sceneId];
+        state.player.x = 0.5;
+        state.player.y = 0.82;
+        sceneTitlePill.textContent = `${store.icon} ${store.name}`;
+        backTownBtn.classList.add('visible');
+        openCatalogBtn.classList.add('visible');
+        openCatalogBtn.textContent = '🛒 Shop Catalog';
+        waterBtn.style.display = 'flex';
+        hintBanner.innerHTML = `🏪 Walk around <b>${store.name}</b>! Tap shelves to buy items, play with store props, or walk to <b>Exit</b>.`;
+        showToast(`${store.icon} Welcome to ${store.name}!`);
+      }
+    }
+
+    function spawnBill() {
+      if (state.bills.length >= 7) return;
+      const layout = getLayout();
+      const ny = 0.42 + Math.random() * 0.48;
+      const halfW = (roadHalfWidthAtY(ny, layout) / viewW) * 0.85;
+      const nx = 0.5 + (Math.random() * 2 - 1) * halfW;
+      const amounts = [100, 100, 100, 50, 20];
+      const amount = amounts[Math.floor(Math.random() * amounts.length)];
+      state.bills.push({
+        id: state.nextBillId++,
+        x: nx,
+        y: ny,
+        amount,
+        bobOffset: Math.random() * Math.PI * 2
+      });
+    }
+
+    function addParticles(px, py, text, color) {
+      state.particles.push({
+        x: px,
+        y: py,
+        vx: (Math.random() - 0.5) * 30,
+        vy: -55 - Math.random() * 25,
+        text,
+        color,
+        life: 0,
+        maxLife: 0.95
+      });
+    }
+
+    function addWaterSplash(px, py, count = 16, color = '#90e0ef') {
+      for (let i = 0; i < count; i++) {
+        const angle = -Math.PI * Math.random();
+        const spd = 60 + Math.random() * 140;
+        state.bubbles.push({
+          x: px,
+          y: py,
+          vx: Math.cos(angle) * spd,
+          vy: Math.sin(angle) * spd - 30,
+          r: 4 + Math.random() * 6,
+          color,
+          life: 0,
+          maxLife: 0.55 + Math.random() * 0.3
+        });
+      }
+    }
+
+    function collectBill(idx) {
+      const b = state.bills[idx];
+      if (!b) return;
+      state.money += b.amount;
+      SoundFX.money();
+      addParticles(b.x * viewW, b.y * viewH - 12, `+$${b.amount}!`, '#16a34a');
+      state.bills.splice(idx, 1);
+      updateHUD(true);
+    }
+
+    // =========================================================
+    // 8. HUD, TOAST, QUICK-BUY & MODALS
+    // =========================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    function updateHUD(popMoney = false) {
+      moneyEl.textContent = state.money;
+      const storeMoneyEl = document.getElementById('store-money');
+      if (storeMoneyEl) storeMoneyEl.textContent = state.money;
+
+      let totalItems = 0;
+      for (const k in state.bag) {
+        totalItems += state.bag[k].count;
+      }
+      bagCountEl.textContent = totalItems;
+
+      if (popMoney) {
+        moneyPill.classList.remove('pop');
+        void moneyPill.offsetWidth;
+        moneyPill.classList.add('pop');
+        setTimeout(() => moneyPill.classList.remove('pop'), 180);
+      }
+
+      if (state.activeStoreId) {
+        renderStoreItems(state.activeStoreId);
+      }
+      if (state.quickItem) {
+        refreshQuickBuy();
+      }
+    }
+
+    function openQuickBuy(storeId, itemId) {
+      const store = STORES[storeId];
+      if (!store) return;
+      const item = store.items.find((i) => i.id === itemId);
+      if (!item) return;
+      state.quickItem = { storeId, itemId };
+      refreshQuickBuy();
+      quickBuyCard.classList.add('open');
+    }
+
+    function refreshQuickBuy() {
+      if (!state.quickItem) return;
+      const store = STORES[state.quickItem.storeId];
+      const item = store.items.find((i) => i.id === state.quickItem.itemId);
+      if (!item) return;
+      const owned = state.bag[item.id] ? state.bag[item.id].count : 0;
+      document.getElementById('qb-emoji').textContent = item.emoji;
+      document.getElementById('qb-title').textContent = `${item.name}${owned > 0 ? ` (Owned: ${owned})` : ''}`;
+      document.getElementById('qb-desc').textContent = item.desc;
+      const btn = document.getElementById('qb-buy-btn');
+      const canAfford = state.money >= item.price;
+      btn.disabled = !canAfford;
+      btn.textContent = canAfford ? `Buy for $${item.price}` : `Need $${item.price - state.money} more`;
+    }
+
+    function closeQuickBuy() {
+      state.quickItem = null;
+      quickBuyCard.classList.remove('open');
+    }
+
+    function openStore(storeId) {
+      const store = STORES[storeId];
+      if (!store) return;
+      state.activeStoreId = storeId;
+      SoundFX.door();
+
+      const header = document.getElementById('store-header');
+      header.style.background = store.headerBg;
+      header.style.color = store.headerText;
+      document.getElementById('store-icon').textContent = store.icon;
+      document.getElementById('store-title').textContent = store.name;
+      document.getElementById('store-tagline').textContent = store.tagline;
+      document.getElementById('shopkeeper-msg').textContent = store.shopkeeper;
+      document.getElementById('store-money').textContent = state.money;
+
+      renderStoreItems(storeId);
+      storeModal.classList.add('open');
+    }
+
+    function closeStore() {
+      state.activeStoreId = null;
+      storeModal.classList.remove('open');
+    }
+
+    function renderStoreItems(storeId) {
+      const store = STORES[storeId];
+      const container = document.getElementById('store-items');
+      container.innerHTML = '';
+
+      store.items.forEach((item) => {
+        const owned = state.bag[item.id] ? state.bag[item.id].count : 0;
+        const canAfford = state.money >= item.price;
+
+        const card = document.createElement('div');
+        card.className = 'item-card';
+        card.innerHTML = `
+          <div class="item-emoji">${item.emoji}</div>
+          <div class="item-name">${item.name}</div>
+          <div class="item-desc">${item.desc}</div>
+          <div class="item-price">$${item.price}</div>
+          ${owned > 0 ? `<div class="owned-tag">In Bag: ${owned}</div>` : ''}
+          <button class="buy-btn" type="button" ${canAfford ? '' : 'disabled'}>
+            ${canAfford ? `Buy for $${item.price}` : `Need $${item.price - state.money} more`}
+          </button>
+        `;
+
+        const btn = card.querySelector('.buy-btn');
+        btn.addEventListener('click', () => buyItem(store, item));
+        container.appendChild(card);
+      });
+    }
+
+    function buyItem(store, item) {
+      if (state.money < item.price) {
+        SoundFX.nope();
+        showToast(`Need $${item.price - state.money} more! Grab bills on Town Street!`);
+        return;
+      }
+      state.money -= item.price;
+      state.totalSpent += item.price;
+      if (!state.bag[item.id]) {
+        state.bag[item.id] = { ...item, storeName: store.name, count: 0 };
+      }
+      state.bag[item.id].count += 1;
+
+      SoundFX.buy();
+      showToast(`Bought ${item.emoji} ${item.name}!`);
+      addParticles(state.player.x * viewW, state.player.y * viewH - 25, `${item.emoji} +1!`, '#ff4d6d');
+      document.getElementById('shopkeeper-msg').textContent = `🎉 Thank you! Enjoy your ${item.name}!`;
+      updateHUD(true);
+    }
+
+    function openBag() {
+      state.bagOpen = true;
+      renderBag();
+      bagModal.classList.add('open');
+    }
+
+    function closeBag() {
+      state.bagOpen = false;
+      bagModal.classList.remove('open');
+    }
+
+    function renderBag() {
+      const body = document.getElementById('bag-body');
+      const entries = Object.values(state.bag);
+      if (entries.length === 0) {
+        body.innerHTML = `
+          <div class="bag-empty">
+            <div style="font-size:52px; margin-bottom:10px;">🛍️</div>
+            Your shopping bag is empty!<br/>
+            Collect <b>$100 bills</b> on the road and visit any store or <b>Water Country</b> to go on a Shopping Spree!
+          </div>
+        `;
+        return;
+      }
+
+      const totalCount = entries.reduce((sum, e) => sum + e.count, 0);
+      body.innerHTML = `
+        <div class="bag-summary">
+          <span>🎁 Total Items: <b>${totalCount}</b></span>
+          <span>💸 Total Spent: <b>$${state.totalSpent}</b></span>
+        </div>
+        <div class="items-grid" id="bag-grid"></div>
+      `;
+
+      const grid = document.getElementById('bag-grid');
+      entries.forEach((entry) => {
+        const card = document.createElement('div');
+        card.className = 'item-card squish';
+        card.style.cursor = 'pointer';
+        card.innerHTML = `
+          <div class="item-emoji">${entry.emoji}</div>
+          <div class="item-name">${entry.name}</div>
+          <div class="owned-tag">${entry.storeName} &times; ${entry.count}</div>
+          <div class="item-desc" style="color:#7b2cbf;">Tap to play!</div>
+        `;
+        card.addEventListener('click', () => {
+          SoundFX.squish();
+          showToast(`${entry.emoji} ${entry.reaction}`);
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    // =========================================================
+    // 9. CARTOON DRAWING HELPERS
+    // =========================================================
+    function drawCloud(x, y, s) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(s, s);
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 22, Math.PI * 0.5, Math.PI * 1.5);
+      ctx.arc(22, -12, 24, Math.PI * 1.0, Math.PI * 1.9);
+      ctx.arc(48, -4, 20, Math.PI * 1.3, Math.PI * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawSun(x, y, t) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.strokeStyle = '#ffb703';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4 + t * 0.4;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 34, Math.sin(a) * 34);
+        ctx.lineTo(Math.cos(a) * 44, Math.sin(a) * 44);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#ffde59';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 27, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#2b2d42';
+      ctx.beginPath();
+      ctx.arc(-8, -4, 3, 0, Math.PI * 2);
+      ctx.arc(8, -4, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, 2, 8, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawWindow(x, y, w, h, tint = '#bde0fe') {
+      ctx.fillStyle = tint;
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + w / 2, y);
+      ctx.lineTo(x + w / 2, y + h);
+      ctx.moveTo(x, y + h / 2);
+      ctx.lineTo(x + w, y + h / 2);
+      ctx.stroke();
+    }
+
+    function drawStoreSignBadge(cx, cy, label, bgColor, textColor = '#ffffff') {
+      ctx.save();
+      ctx.font = '900 13px "Comic Sans MS", "Fredoka", sans-serif';
+      const tw = ctx.measureText(label).width;
+      const pw = tw + 18;
+      const ph = 24;
+      ctx.fillStyle = bgColor;
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(cx - pw / 2, cy - ph / 2, pw, ph, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, cx, cy + 1);
+      ctx.restore();
+    }
+
+    function drawPalmTree(x, y, scale = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      // Trunk
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3;
+      ctx.fillStyle = '#bc6c25';
+      ctx.beginPath();
+      ctx.moveTo(-6, 0);
+      ctx.quadraticCurveTo(-2, -32, 4, -58);
+      ctx.lineTo(12, -58);
+      ctx.quadraticCurveTo(6, -32, 6, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Fronds
+      ctx.fillStyle = '#52b788';
+      const angles = [-2.5, -1.8, -0.7, 0.2, 0.9];
+      angles.forEach((a) => {
+        ctx.save();
+        ctx.translate(8, -58);
+        ctx.rotate(a);
+        ctx.beginPath();
+        ctx.ellipse(20, 0, 22, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+
+    function drawPlayer(px, py, pScale, inTube = false) {
+      const bounce = inTube ? 0 : Math.abs(Math.sin(state.player.walkPhase)) * 5;
+      ctx.save();
+      ctx.translate(px, py - bounce);
+      ctx.scale(pScale * state.player.facing, pScale);
+
+      if (inTube) {
+        // Inner tube!
+        ctx.fillStyle = '#ff4d6d';
+        ctx.strokeStyle = '#2b2d42';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, 12, 26, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffde59';
+        ctx.beginPath();
+        ctx.ellipse(-10, 10, 5, 3, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath();
+        ctx.ellipse(0, 26 + bounce, 18, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Legs
+        ctx.strokeStyle = '#2b2d42';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        const legSwing = Math.sin(state.player.walkPhase) * 7;
+        ctx.beginPath();
+        ctx.moveTo(-6, 10);
+        ctx.lineTo(-6 - legSwing, 24);
+        ctx.moveTo(6, 10);
+        ctx.lineTo(6 + legSwing, 24);
+        ctx.stroke();
+      }
+
+      // Shirt / Body
+      ctx.fillStyle = '#ff595e';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-13, -10, 26, 22, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Shopping bag in hand (except in tube)
+      if (!inTube) {
+        ctx.fillStyle = '#ffca3a';
+        ctx.beginPath();
+        ctx.roundRect(10, -2, 14, 15, 3);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Head
+      ctx.fillStyle = '#ffd6a5';
+      ctx.beginPath();
+      ctx.arc(0, -24, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cute cap
+      ctx.fillStyle = '#1982c4';
+      ctx.beginPath();
+      ctx.arc(0, -28, 15, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Eyes & Smile
+      ctx.fillStyle = '#2b2d42';
+      ctx.beginPath();
+      ctx.arc(-5, -24, 2.2, 0, Math.PI * 2);
+      ctx.arc(5, -24, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, -20, 5, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+
+      // Sparkle aura if player used Sephora mirror
+      if (state.player.sparkleTimer > 0) {
+        ctx.save();
+        ctx.font = '18px sans-serif';
+        ctx.fillText('✨', px - 28, py - 34);
+        ctx.fillText('✨', px + 16, py - 24);
+        ctx.restore();
+      }
+    }
+
+    // =========================================================
+    // 10. DRAW TOWN STREET SCENE
+    // =========================================================
+    function drawTownScene(t) {
+      const L = getLayout();
+      const { horizonY, roadTopW, roadBotW, cx, dominos, target, waterpark, sephora, squishy } = L;
+
+      // Sky
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+      skyGrad.addColorStop(0, '#5ec8ff');
+      skyGrad.addColorStop(1, '#bce7ff');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, viewW, horizonY);
+
+      drawSun(viewW * 0.11, viewH * 0.14, t);
+      state.clouds.forEach((c) => drawCloud(c.x * viewW, c.y * viewH, c.s));
+
+      // Grass
+      ctx.fillStyle = '#7ae582';
+      ctx.fillRect(0, horizonY, viewW, viewH - horizonY);
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY);
+      ctx.lineTo(viewW, horizonY);
+      ctx.stroke();
+
+      // Sidewalks & Road
+      const swTop = roadTopW * 1.38;
+      const swBot = roadBotW * 1.32;
+      ctx.fillStyle = '#ede0d4';
+      ctx.beginPath();
+      ctx.moveTo(cx - swTop / 2, horizonY);
+      ctx.lineTo(cx + swTop / 2, horizonY);
+      ctx.lineTo(cx + swBot / 2, viewH);
+      ctx.lineTo(cx - swBot / 2, viewH);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#5c677d';
+      ctx.beginPath();
+      ctx.moveTo(cx - roadTopW / 2, horizonY);
+      ctx.lineTo(cx + roadTopW / 2, horizonY);
+      ctx.lineTo(cx + roadBotW / 2, viewH);
+      ctx.lineTo(cx - roadBotW / 2, viewH);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.save();
+      ctx.strokeStyle = '#ffde59';
+      ctx.lineWidth = 5;
+      ctx.setLineDash([18, 16]);
+      ctx.beginPath();
+      ctx.moveTo(cx, horizonY + 12);
+      ctx.lineTo(cx, viewH);
+      ctx.stroke();
+      ctx.restore();
+
+      // WATER COUNTRY PARK ENTRANCE (Top-left behind Target!)
+      ctx.save();
+      // Winding cartoon slide peeking up
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(waterpark.x + waterpark.w * 0.2, waterpark.y - 18);
+      ctx.bezierCurveTo(waterpark.x + waterpark.w * 0.55, waterpark.y - 42, waterpark.x + waterpark.w * 0.1, waterpark.y + 10, waterpark.x + waterpark.w * 0.45, waterpark.y + 22);
+      ctx.stroke();
+      ctx.strokeStyle = '#00b4d8';
+      ctx.lineWidth = 8;
+      ctx.stroke();
+
+      drawPalmTree(waterpark.x + waterpark.w * 0.85, waterpark.y + waterpark.h * 0.65, 0.75);
+
+      // Archway sign
+      ctx.fillStyle = '#0096c7';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.roundRect(waterpark.x, waterpark.y + 10, waterpark.w, waterpark.h - 10, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffde59';
+      ctx.font = `900 ${Math.max(11, Math.round(waterpark.w * 0.095))}px "Comic Sans MS", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🌊 Water Country', waterpark.x + waterpark.w / 2, waterpark.y + 10 + (waterpark.h - 10) * 0.45);
+      ctx.restore();
+
+      // DOMINO'S (Center-back)
+      ctx.save();
+      ctx.fillStyle = '#f8f9fa';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.roundRect(dominos.x, dominos.y, dominos.w, dominos.h, [8, 8, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#006491';
+      ctx.fillRect(dominos.x + 2, dominos.y + 2, dominos.w - 4, dominos.h * 0.28);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.max(14, Math.round(dominos.w * 0.14))}px "Comic Sans MS", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText("Dominos", dominos.x + dominos.w / 2, dominos.y + dominos.h * 0.16);
+
+      ctx.save();
+      ctx.translate(dominos.x + dominos.w / 2, dominos.y + dominos.h * 0.45);
+      ctx.rotate(-0.25);
+      const dw = dominos.w * 0.24;
+      const dh = dw * 0.55;
+      ctx.fillStyle = '#e63946';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(-dw / 2, -dh / 2, dw / 2, dh);
+      ctx.strokeRect(-dw / 2, -dh / 2, dw / 2, dh);
+      ctx.fillStyle = '#006491';
+      ctx.fillRect(0, -dh / 2, dw / 2, dh);
+      ctx.strokeRect(0, -dh / 2, dw / 2, dh);
+      ctx.fillStyle = '#ffffff';
+      [
+        [-dw * 0.25, 0, 2.8],
+        [dw * 0.17, -dh * 0.18, 2.5],
+        [dw * 0.33, dh * 0.18, 2.5]
+      ].forEach(([dx, dy, r]) => {
+        ctx.beginPath();
+        ctx.arc(dx, dy, r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+
+      const ddW = dominos.w * 0.28;
+      const ddH = dominos.h * 0.34;
+      ctx.fillStyle = '#90e0ef';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(dominos.x + dominos.w / 2 - ddW / 2, dominos.y + dominos.h - ddH, ddW, ddH);
+      ctx.strokeRect(dominos.x + dominos.w / 2 - ddW / 2, dominos.y + dominos.h - ddH, ddW, ddH);
+      ctx.beginPath();
+      ctx.moveTo(dominos.x + dominos.w / 2, dominos.y + dominos.h - ddH);
+      ctx.lineTo(dominos.x + dominos.w / 2, dominos.y + dominos.h);
+      ctx.stroke();
+      ctx.restore();
+
+      // TARGET (Left perspective building)
+      ctx.save();
+      ctx.fillStyle = '#fff1f2';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(target.x0, target.yTopLeft);
+      ctx.lineTo(target.x1, target.yTopRight);
+      ctx.lineTo(target.x1, target.yBotRight);
+      ctx.lineTo(target.x0, target.yBotLeft);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#e63946';
+      ctx.beginPath();
+      ctx.moveTo(target.x0, target.yTopLeft);
+      ctx.lineTo(target.x1, target.yTopRight);
+      ctx.lineTo(target.x1, target.yTopRight + 22);
+      ctx.lineTo(target.x0, target.yTopLeft + 34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      const bx = target.x0 + (target.x1 - target.x0) * 0.78;
+      const by = target.yTopRight + 52;
+      const br = Math.max(16, Math.min(28, viewW * 0.032));
+      ctx.fillStyle = '#e63946';
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(bx, by, br * 0.62, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e63946';
+      ctx.beginPath();
+      ctx.arc(bx, by, br * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      const tx = (target.x0 + target.x1) * 0.46;
+      const ty = (target.yTopLeft + target.yBotRight) * 0.56;
+      const angle = Math.atan2(target.yBotRight - target.yBotLeft, target.x1 - target.x0);
+      ctx.translate(tx, ty);
+      ctx.rotate(angle * 0.75);
+      ctx.fillStyle = '#e63946';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 4;
+      ctx.font = `900 ${Math.max(22, Math.round(viewW * 0.04))}px "Comic Sans MS", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.strokeText('Target', 0, 0);
+      ctx.fillText('Target', 0, 0);
+      ctx.restore();
+
+      const tDoorX = target.x0 + (target.x1 - target.x0) * 0.62;
+      const tDoorY = target.yBotRight + (target.yBotLeft - target.yBotRight) * 0.32;
+      drawWindow(target.x0 + (target.x1 - target.x0) * 0.34, tDoorY - 20, 38, 32, '#bde0fe');
+      ctx.fillStyle = '#bde0fe';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3;
+      ctx.fillRect(tDoorX - 18, tDoorY - 48, 36, 48);
+      ctx.strokeRect(tDoorX - 18, tDoorY - 48, 36, 48);
+      ctx.restore();
+
+      // SEPHORA (Right mid-back)
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.roundRect(sephora.x, sephora.y, sephora.w, sephora.h, [6, 6, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#1b1b22';
+      ctx.fillRect(sephora.x + 2, sephora.y + 2, sephora.w - 4, sephora.h * 0.28);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.max(12, Math.round(sephora.w * 0.15))}px "Comic Sans MS", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Sephora', sephora.x + sephora.w / 2, sephora.y + sephora.h * 0.15);
+
+      drawWindow(sephora.x + sephora.w * 0.12, sephora.y + sephora.h * 0.36, sephora.w * 0.3, sephora.h * 0.25, '#ffd6e8');
+      drawWindow(sephora.x + sephora.w * 0.58, sephora.y + sephora.h * 0.36, sephora.w * 0.3, sephora.h * 0.25, '#ffd6e8');
+      ctx.fillStyle = '#2b2d42';
+      ctx.fillRect(sephora.x + sephora.w * 0.36, sephora.y + sephora.h * 0.68, sephora.w * 0.28, sephora.h * 0.32);
+      ctx.restore();
+
+      // SQUISHY SHOP (Right foreground cottage)
+      ctx.save();
+      ctx.fillStyle = '#ffe5ec';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3.5;
+      ctx.fillRect(squishy.x, squishy.y, squishy.w, squishy.h);
+      ctx.strokeRect(squishy.x, squishy.y, squishy.w, squishy.h);
+
+      const roofPeakX = squishy.x + squishy.w / 2;
+      const roofPeakY = squishy.y - squishy.h * 0.52;
+      ctx.fillStyle = '#ff8fab';
+      ctx.beginPath();
+      ctx.moveTo(squishy.x - 10, squishy.y);
+      ctx.lineTo(roofPeakX, roofPeakY);
+      ctx.lineTo(squishy.x + squishy.w + 10, squishy.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = '#c9184a';
+      ctx.lineWidth = 2;
+      for (let row = 1; row <= 3; row++) {
+        const frac = row / 4;
+        const ry = roofPeakY + (squishy.y - roofPeakY) * frac;
+        const halfSpan = (squishy.w / 2 + 10) * frac;
+        ctx.beginPath();
+        ctx.moveTo(roofPeakX - halfSpan + 4, ry);
+        ctx.lineTo(roofPeakX + halfSpan - 4, ry);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#8b1e4b';
+      ctx.font = `900 ${Math.max(13, Math.round(squishy.w * 0.13))}px "Comic Sans MS", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('Squishy', squishy.x + squishy.w * 0.44, squishy.y + squishy.h * 0.22);
+      ctx.fillText('Shop', squishy.x + squishy.w * 0.44, squishy.y + squishy.h * 0.38);
+
+      const sqR = Math.max(10, squishy.w * 0.1);
+      ctx.fillStyle = '#b8f2e6';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(squishy.x + squishy.w * 0.82, squishy.y + squishy.h * 0.28, sqR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      drawWindow(squishy.x + squishy.w * 0.08, squishy.y + squishy.h * 0.5, squishy.w * 0.24, squishy.h * 0.24, '#caffbf');
+      drawWindow(squishy.x + squishy.w * 0.68, squishy.y + squishy.h * 0.5, squishy.w * 0.24, squishy.h * 0.24, '#caffbf');
+      ctx.fillStyle = '#a2d2ff';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(squishy.x + squishy.w * 0.39, squishy.y + squishy.h * 0.55, squishy.w * 0.22, squishy.h * 0.45, [10, 10, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Enter badges
+      drawStoreSignBadge(waterpark.x + waterpark.w / 2, waterpark.y + waterpark.h + 8, '🌊 Splash Park!', '#0096c7');
+      drawStoreSignBadge(dominos.x + dominos.w / 2, dominos.y + dominos.h + 14, '🍕 Enter', '#006491');
+      drawStoreSignBadge(tDoorX, tDoorY + 14, '🎯 Enter', '#e63946');
+      drawStoreSignBadge(sephora.x + sephora.w / 2, sephora.y + sephora.h + 14, '✨ Enter', '#1b1b22');
+      drawStoreSignBadge(squishy.x + squishy.w / 2, squishy.y + squishy.h + 14, '🍡 Enter', '#ff4d6d');
+
+      // $100 BILLS ON THE ROAD
+      state.bills.forEach((b) => {
+        const bxPos = b.x * viewW;
+        const byPos = b.y * viewH + Math.sin(t * 4 + b.bobOffset) * 4;
+        const scale = 0.72 + (b.y - 0.36) * 0.65;
+        ctx.save();
+        ctx.translate(bxPos, byPos);
+        ctx.scale(scale, scale);
+        ctx.rotate(Math.sin(t * 2.5 + b.bobOffset) * 0.12);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.18)';
+        ctx.beginPath();
+        ctx.ellipse(0, 18, 22, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#80ed99';
+        ctx.strokeStyle = '#146c2e';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(-24, -13, 48, 26, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#146c2e';
+        ctx.font = '900 13px "Comic Sans MS", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`$${b.amount}`, 0, 1);
+        ctx.restore();
+      });
+
+      const pScale = 0.75 + (state.player.y - 0.36) * 0.65;
+      drawPlayer(state.player.x * viewW, state.player.y * viewH, pScale, false);
+    }
+
+    // =========================================================
+    // 11. DRAW DETAILED STORE INTERIORS
+    // =========================================================
+    function drawStoreInterior(sceneId, t) {
+      const store = STORES[sceneId];
+      const wallH = viewH * 0.32;
+      const hotspots = getInteriorHotspots(sceneId);
+
+      // 1. Store-themed Wall & Floor
+      const themes = {
+        target: { wall: '#ffe5e9', trim: '#e63946', floorA: '#fffdf9', floorB: '#f8edeb', banner: '🎯 TARGET SUPERSTORE' },
+        dominos: { wall: '#e0f2fe', trim: '#006491', floorA: '#ffffff', floorB: '#e63946', banner: "🍕 DOMINO'S PIZZERIA" },
+        sephora: { wall: '#f8f9fa', trim: '#1b1b22', floorA: '#ffffff', floorB: '#2b2d42', banner: '✨ SEPHORA GLAM STUDIO' },
+        squishy: { wall: '#fff0f6', trim: '#ff8fab', floorA: '#fff8fa', floorB: '#e2ece9', banner: '🍡 SQUISHY WONDERLAND' }
+      };
+      const th = themes[sceneId];
+
+      // Wall
+      ctx.fillStyle = th.wall;
+      ctx.fillRect(0, 0, viewW, wallH);
+
+      // Sephora signature vertical stripes on wall
+      if (sceneId === 'sephora') {
+        ctx.fillStyle = 'rgba(27,27,34,0.08)';
+        for (let sx = 0; sx < viewW; sx += 48) {
+          ctx.fillRect(sx, 0, 24, wallH);
+        }
+      }
+
+      // Checkered or tiled floor
+      const tile = 44;
+      for (let fy = wallH; fy < viewH; fy += tile) {
+        for (let fx = 0; fx < viewW; fx += tile) {
+          const even = (Math.floor(fx / tile) + Math.floor((fy - wallH) / tile)) % 2 === 0;
+          if (sceneId === 'dominos' || sceneId === 'sephora') {
+            ctx.fillStyle = even ? th.floorA : (sceneId === 'dominos' ? '#fde2e4' : '#e5e5ea');
+          } else {
+            ctx.fillStyle = even ? th.floorA : th.floorB;
+          }
+          ctx.fillRect(fx, fy, tile, tile);
+        }
+      }
+
+      // Baseboard trim
+      ctx.fillStyle = th.trim;
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3.5;
+      ctx.fillRect(0, wallH - 12, viewW, 14);
+      ctx.strokeRect(0, wallH - 12, viewW, 14);
+
+      // Wall Banner Sign
+      const bw = Math.min(340, viewW * 0.65);
+      ctx.fillStyle = th.trim;
+      ctx.beginPath();
+      ctx.roundRect(viewW / 2 - bw / 2, viewH * 0.11, bw, 36, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = sceneId === 'squishy' ? '#2b2d42' : '#ffffff';
+      ctx.font = `900 ${Math.max(14, Math.round(bw * 0.055))}px "Comic Sans MS", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(th.banner, viewW / 2, viewH * 0.11 + 19);
+
+      // Checkout Counter & Shopkeeper
+      if (hotspots.shopkeeper) {
+        const sk = hotspots.shopkeeper;
+        const sx = sk.x * viewW;
+        const sy = sk.y * viewH;
+        // Shopkeeper emoji
+        ctx.font = '38px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(sk.label.split(' ')[0], sx, sy - 14);
+        // Counter desk
+        ctx.fillStyle = '#ffde59';
+        ctx.strokeStyle = '#2b2d42';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.roundRect(sx - 75, sy + 2, 150, 34, 10);
+        ctx.fill();
+        ctx.stroke();
+        drawStoreSignBadge(sx, sy + 20, `${sk.label} (Catalog)`, th.trim, sceneId === 'squishy' ? '#2b2d42' : '#fff');
+      }
+
+      // Exit Door Mat at bottom center
+      const exitX = viewW * 0.5;
+      const exitY = viewH * 0.91;
+      ctx.fillStyle = '#ff4d6d';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(exitX - 64, exitY - 18, 128, 36, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 14px "Comic Sans MS", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🚪 EXIT TO TOWN', exitX, exitY + 1);
+
+      // Draw Store Item Shelves / Displays
+      hotspots.items.forEach((slot) => {
+        const item = store.items.find((i) => i.id === slot.itemId);
+        if (!item) return;
+        const ix = slot.x * viewW;
+        const iy = slot.y * viewH;
+        const owned = state.bag[item.id] ? state.bag[item.id].count : 0;
+        const bounce = state.propBounce[item.id] ? Math.sin(state.propBounce[item.id] * 18) * 6 : 0;
+
+        // Shelf / Pedestal
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#2b2d42';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(ix - 42, iy - 34, 84, 72, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        // Emoji product
+        ctx.font = '34px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(item.emoji, ix, iy - 8 + bounce);
+
+        // Price tag
+        ctx.fillStyle = state.money >= item.price ? '#d8f8e1' : '#f3f4f6';
+        ctx.beginPath();
+        ctx.roundRect(ix - 26, iy + 18, 52, 20, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = state.money >= item.price ? '#146c2e' : '#6b7280';
+        ctx.font = '900 12px "Comic Sans MS", sans-serif';
+        ctx.fillText(`$${item.price}`, ix, iy + 29);
+
+        if (owned > 0) {
+          ctx.fillStyle = '#7b2cbf';
+          ctx.beginPath();
+          ctx.arc(ix + 34, iy - 28, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fff';
+          ctx.font = '900 11px sans-serif';
+          ctx.fillText(`${owned}`, ix + 34, iy - 27);
+        }
+      });
+
+      // Draw Interactive Store Props
+      hotspots.props.forEach((prop) => {
+        const px = prop.x * viewW;
+        const py = prop.y * viewH;
+        const bounce = state.propBounce[prop.id] ? Math.sin(state.propBounce[prop.id] * 20) * 8 : 0;
+
+        ctx.fillStyle = '#fff3b0';
+        ctx.strokeStyle = '#2b2d42';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(px - 44, py - 30, 88, 64, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '32px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(prop.emoji, px, py - 6 + bounce);
+
+        ctx.fillStyle = '#2b2d42';
+        ctx.font = '900 11px "Comic Sans MS", sans-serif';
+        ctx.fillText(prop.label, px, py + 22);
+      });
+
+      // Player
+      drawPlayer(state.player.x * viewW, state.player.y * viewH, 1.05, false);
+    }
+
+    // =========================================================
+    // 12. DRAW WATER COUNTRY (Ridable Rides & Interactables!)
+    // =========================================================
+    function getWaterCountryHotspots() {
+      return {
+        twisterSlide: { x: 0.20, y: 0.34, w: 0.22, h: 0.30 },
+        rainbowSlide: { x: 0.50, y: 0.28, w: 0.22, h: 0.26 },
+        lazyRiver:    { x: 0.48, y: 0.69, rx: 0.24, ry: 0.14 },
+        splashBucket: { x: 0.80, y: 0.32 },
+        waterCannon:  { x: 0.18, y: 0.72 },
+        cabanaShop:   { x: 0.82, y: 0.68 }
+      };
+    }
+
+    function drawWaterCountry(t) {
+      const H = getWaterCountryHotspots();
+      const skyH = viewH * 0.26;
+
+      // Sunny Sky
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, skyH);
+      skyGrad.addColorStop(0, '#38bdf8');
+      skyGrad.addColorStop(1, '#bae6fd');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, viewW, skyH);
+      drawSun(viewW * 0.88, viewH * 0.13, t);
+      state.clouds.forEach((c) => drawCloud(c.x * viewW, c.y * viewH, c.s * 0.85));
+
+      // Sunny Pool Deck
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(0, skyH, viewW, viewH - skyH);
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, skyH);
+      ctx.lineTo(viewW, skyH);
+      ctx.stroke();
+
+      // Park Banner
+      drawStoreSignBadge(viewW * 0.5, viewH * 0.12, '🌊 WELCOME TO WATER COUNTRY! 🌊', '#0077b6', '#ffde59');
+
+      // Palm trees
+      drawPalmTree(viewW * 0.06, viewH * 0.34, 0.9);
+      drawPalmTree(viewW * 0.94, viewH * 0.36, 0.9);
+
+      // 1. LAZY RIVER / WAVE POOL (Center-bottom)
+      const lr = H.lazyRiver;
+      const lrX = lr.x * viewW;
+      const lrY = lr.y * viewH;
+      const lrRx = lr.rx * viewW;
+      const lrRy = lr.ry * viewH;
+
+      ctx.save();
+      // Outer pool rim
+      ctx.fillStyle = '#00b4d8';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(lrX, lrY, lrRx, lrRy, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Animated wave rings
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 3;
+      const wavePulse = (Math.sin(t * 3) + 1) * 0.5;
+      ctx.beginPath();
+      ctx.ellipse(lrX, lrY, lrRx * (0.72 + wavePulse * 0.1), lrRy * (0.72 + wavePulse * 0.1), 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Center island in lazy river
+      ctx.fillStyle = '#fde68a';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(lrX, lrY, lrRx * 0.36, lrRy * 0.36, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#023e8a';
+      ctx.font = '900 12px "Comic Sans MS", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🛟 Lazy River', lrX, lrY + 4);
+      ctx.restore();
+
+      // 2. MEGA TWISTER WATER SLIDE (Left)
+      const tw = H.twisterSlide;
+      const twX = tw.x * viewW;
+      const twY = tw.y * viewH;
+      ctx.save();
+      // Splash pool at bottom of twister
+      ctx.fillStyle = '#48cae4';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(twX + 18, twY + 95, 58, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Winding chute
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 28;
+      ctx.beginPath();
+      ctx.moveTo(twX - 30, twY - 45);
+      ctx.bezierCurveTo(twX + 55, twY - 25, twX - 65, twY + 35, twX + 20, twY + 85);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffbe0b';
+      ctx.lineWidth = 20;
+      ctx.stroke();
+      ctx.strokeStyle = '#00b4d8';
+      ctx.lineWidth = 10;
+      ctx.stroke();
+
+      drawStoreSignBadge(twX, twY + 122, '🌀 Twister Slide (Ride!)', '#fb5607');
+      ctx.restore();
+
+      // 3. RAINBOW RACING SLIDES (Center-top)
+      const rb = H.rainbowSlide;
+      const rbX = rb.x * viewW;
+      const rbY = rb.y * viewH;
+      ctx.save();
+      // Splash pool
+      ctx.fillStyle = '#48cae4';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(rbX, rbY + 84, 72, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 3 colorful lanes
+      const lanes = [
+        { dx: -26, color: '#ff4d6d' },
+        { dx: 0,   color: '#ffbe0b' },
+        { dx: 26,  color: '#3a86ff' }
+      ];
+      lanes.forEach((l) => {
+        ctx.strokeStyle = '#2b2d42';
+        ctx.lineWidth = 20;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(rbX + l.dx * 0.65, rbY - 42);
+        ctx.lineTo(rbX + l.dx, rbY + 75);
+        ctx.stroke();
+        ctx.strokeStyle = l.color;
+        ctx.lineWidth = 14;
+        ctx.stroke();
+      });
+
+      drawStoreSignBadge(rbX, rbY + 112, '🌈 Rainbow Slides (Ride!)', '#8338ec');
+      ctx.restore();
+
+      // 4. GIANT TIPPING SPLASH BUCKET (Upper right)
+      const sb = H.splashBucket;
+      const sbX = sb.x * viewW;
+      const sbY = sb.y * viewH;
+      ctx.save();
+      // Frame poles
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(sbX - 28, sbY + 65);
+      ctx.lineTo(sbX - 28, sbY - 26);
+      ctx.lineTo(sbX + 28, sbY - 26);
+      ctx.lineTo(sbX + 28, sbY + 65);
+      ctx.stroke();
+
+      // Bucket tilting!
+      ctx.save();
+      ctx.translate(sbX, sbY - 24);
+      const tilt = state.waterPark.bucketTipping > 0 ? Math.sin(state.waterPark.bucketTipping * Math.PI) * 1.4 : (state.waterPark.bucketFill * 0.18);
+      ctx.rotate(tilt);
+      ctx.fillStyle = '#e63946';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-22, -18);
+      ctx.lineTo(22, -18);
+      ctx.lineTo(16, 16);
+      ctx.lineTo(-16, 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Fill level bar
+      ctx.fillStyle = '#90e0ef';
+      ctx.fillRect(-14, 14 - state.waterPark.bucketFill * 24, 28, state.waterPark.bucketFill * 24);
+      ctx.restore();
+
+      drawStoreSignBadge(sbX, sbY + 82, '🪣 Splash Bucket (Tap!)', '#e63946');
+      ctx.restore();
+
+      // 5. WATER CANNON (Bottom-left)
+      const wc = H.waterCannon;
+      const wcX = wc.x * viewW;
+      const wcY = wc.y * viewH;
+      ctx.save();
+      ctx.fillStyle = '#ffbe0b';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(wcX - 30, wcY - 22, 60, 44, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = '28px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('💦', wcX, wcY - 2);
+      drawStoreSignBadge(wcX, wcY + 36, '💦 Water Cannon', '#0077b6');
+      ctx.restore();
+
+      // 6. CABANA SPLASH SHOP (Bottom-right)
+      const cs = H.cabanaShop;
+      const csX = cs.x * viewW;
+      const csY = cs.y * viewH;
+      ctx.save();
+      ctx.fillStyle = '#fff1f2';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(csX - 42, csY - 26, 84, 54, 10);
+      ctx.fill();
+      ctx.stroke();
+      // Striped awning
+      ctx.fillStyle = '#ff4d6d';
+      ctx.beginPath();
+      ctx.moveTo(csX - 48, csY - 20);
+      ctx.lineTo(csX, csY - 46);
+      ctx.lineTo(csX + 48, csY - 20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = '26px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🦩', csX, csY + 12);
+      drawStoreSignBadge(csX, csY + 40, '🍧 Splash Shop', '#ff4d6d');
+      ctx.restore();
+
+      // 7. BOUNCY BEACH BALL
+      const ball = state.waterPark.beachBall;
+      const ballX = ball.x * viewW;
+      const ballY = ball.y * viewH;
+      ctx.save();
+      ctx.translate(ballX, ballY);
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ff4d6d';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, 15, 0, Math.PI * 0.66);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ffbe0b';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, 15, Math.PI * 0.66, Math.PI * 1.33);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Exit mat at bottom center
+      const exitX = viewW * 0.5;
+      const exitY = viewH * 0.92;
+      ctx.fillStyle = '#ff4d6d';
+      ctx.strokeStyle = '#2b2d42';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(exitX - 64, exitY - 16, 128, 32, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 13px "Comic Sans MS", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🚪 EXIT TO TOWN', exitX, exitY + 1);
+
+      // Player (either riding or walking)
+      const inTube = Boolean(state.player.ride);
+      drawPlayer(state.player.x * viewW, state.player.y * viewH, 0.95, inTube);
+    }
+
+    // =========================================================
+    // 13. MAIN DRAW DISPATCHER
+    // =========================================================
+    function drawScene(t) {
+      if (state.scene === 'town') {
+        drawTownScene(t);
+      } else if (state.scene === 'watercountry') {
+        drawWaterCountry(t);
+      } else {
+        drawStoreInterior(state.scene, t);
+      }
+
+      // Water droplets / sparkles
+      state.bubbles.forEach((b) => {
+        const alpha = 1 - b.life / b.maxLife;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, alpha);
+        ctx.fillStyle = b.color;
+        ctx.strokeStyle = '#2b2d42';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Floating text particles
+      state.particles.forEach((p) => {
+        const alpha = 1 - p.life / p.maxLife;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, alpha);
+        ctx.font = '900 20px "Comic Sans MS", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.strokeText(p.text, p.x, p.y);
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, p.x, p.y);
+        ctx.restore();
+      });
+    }
+
+    // =========================================================
+    // 14. INTERACTION & INPUT HANDLING
+    // =========================================================
+    function hitTestTown(cx, cy) {
+      const L = getLayout();
+      const { dominos, target, waterpark, sephora, squishy } = L;
+
+      if (cx >= waterpark.x && cx <= waterpark.x + waterpark.w && cy >= waterpark.y - 25 && cy <= waterpark.y + waterpark.h + 24) {
+        return 'watercountry';
+      }
+      if (cx >= dominos.x && cx <= dominos.x + dominos.w && cy >= dominos.y && cy <= dominos.y + dominos.h + 24) {
+        return 'dominos';
+      }
+      if (cx >= target.x0 && cx <= target.x1 && cy >= target.yTopLeft && cy <= target.yBotLeft) {
+        return 'target';
+      }
+      if (cx >= sephora.x && cx <= sephora.x + sephora.w && cy >= sephora.y && cy <= sephora.y + sephora.h + 24) {
+        return 'sephora';
+      }
+      if (cx >= squishy.x - 10 && cx <= squishy.x + squishy.w + 10 && cy >= squishy.y - squishy.h * 0.5 && cy <= squishy.y + squishy.h + 24) {
+        return 'squishy';
+      }
+      return null;
+    }
+
+    function triggerPropAction(prop) {
+      state.propBounce[prop.id] = 0.6;
+      const px = prop.x * viewW;
+      const py = prop.y * viewH;
+
+      switch (prop.action) {
+        case 'cart':
+          SoundFX.pop();
+          showToast('🛒 Vroom! Pushing the red Target cart!');
+          addParticles(px, py - 20, '🛒 Vroom!', '#e63946');
+          break;
+        case 'ball':
+          SoundFX.squish();
+          showToast('⚽ Boing! Bouncing the giant ball!');
+          addParticles(px, py - 20, 'Boing!', '#1982c4');
+          break;
+        case 'oven':
+          SoundFX.pop();
+          showToast('🔥 Ding! Fresh hot pizza out of the oven!');
+          addParticles(px, py - 24, '🍕 Hot!', '#e63946');
+          break;
+        case 'dough':
+          SoundFX.whee();
+          showToast('🫓 Whoosh! Spinning pizza dough in the air!');
+          addParticles(px, py - 24, 'Spin!', '#f77f00');
+          break;
+        case 'taste':
+          SoundFX.squish();
+          showToast('🍽️ Mmm! Free garlic breadstick sample!');
+          addParticles(px, py - 20, 'Yum!', '#2a9d8f');
+          break;
+        case 'mirror':
+          SoundFX.money();
+          state.player.sparkleTimer = 4.0;
+          showToast('🪞 ✨ Looking super sparkly!');
+          addWaterSplash(px, py - 15, 14, '#ffde59');
+          break;
+        case 'bubbles':
+          SoundFX.splash();
+          showToast('🫧 Fizz pop! Rainbow bath bubbles!');
+          addWaterSplash(px, py - 15, 20, '#ff8fab');
+          break;
+        case 'squishpile':
+          SoundFX.squish();
+          showToast('🍡 Squishhh! So soft and bouncy!');
+          addParticles(px, py - 24, 'Squish!', '#ff4d6d');
+          break;
+        case 'claw':
+          SoundFX.buy();
+          showToast('🕹️ *Whirr-clack!* You won a high-five sticker!');
+          addParticles(px, py - 24, '⭐ Yay!', '#8338ec');
+          break;
+      }
+    }
+
+    function startRide(rideType) {
+      state.player.targetX = null;
+      state.player.targetY = null;
+      state.player.ride = { type: rideType, progress: 0 };
+      SoundFX.whee();
+      if (rideType === 'twister') showToast('🌀 Riding the Mega Twister Slide!');
+      if (rideType === 'rainbow') showToast('🌈 Zooming down the Rainbow Slides!');
+      if (rideType === 'river') showToast('🛟 Floating in the Lazy River! Tap anywhere to hop out.');
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      SoundFX.unlock();
+      if (state.activeStoreId || state.bagOpen) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      // TOWN SCENE CLICKS
+      if (state.scene === 'town') {
+        for (let i = state.bills.length - 1; i >= 0; i--) {
+          const b = state.bills[i];
+          if (Math.hypot(x - b.x * viewW, y - b.y * viewH) < 34) {
+            collectBill(i);
+            state.player.targetX = b.x;
+            state.player.targetY = b.y;
+            return;
+          }
+        }
+        const hit = hitTestTown(x, y);
+        if (hit) {
+          enterScene(hit);
+          return;
+        }
+        state.player.targetX = Math.max(0.08, Math.min(0.92, x / viewW));
+        state.player.targetY = Math.max(0.41, Math.min(0.90, y / viewH));
+        return;
+      }
+
+      // WATER COUNTRY CLICKS
+      if (state.scene === 'watercountry') {
+        // Exit mat
+        if (Math.abs(x - viewW * 0.5) < 70 && Math.abs(y - viewH * 0.92) < 26) {
+          enterScene('town');
+          return;
+        }
+        const H = getWaterCountryHotspots();
+
+        // Twister Slide
+        if (Math.abs(x - H.twisterSlide.x * viewW) < 68 && Math.abs(y - (H.twisterSlide.y * viewH + 35)) < 85) {
+          startRide('twister');
+          return;
+        }
+        // Rainbow Slides
+        if (Math.abs(x - H.rainbowSlide.x * viewW) < 76 && Math.abs(y - (H.rainbowSlide.y * viewH + 30)) < 85) {
+          startRide('rainbow');
+          return;
+        }
+        // Splash Bucket
+        if (Math.abs(x - H.splashBucket.x * viewW) < 55 && Math.abs(y - H.splashBucket.y * viewH) < 70) {
+          state.waterPark.bucketTipping = 1.0;
+          state.waterPark.bucketFill = 0;
+          SoundFX.splash();
+          addWaterSplash(H.splashBucket.x * viewW, H.splashBucket.y * viewH + 20, 26, '#48cae4');
+          showToast('🪣 SPLASH!! Giant water bucket tipped!');
+          return;
+        }
+        // Water Cannon
+        if (Math.abs(x - H.waterCannon.x * viewW) < 48 && Math.abs(y - H.waterCannon.y * viewH) < 42) {
+          SoundFX.splash();
+          addWaterSplash(H.waterCannon.x * viewW + 25, H.waterCannon.y * viewH - 18, 22, '#90e0ef');
+          showToast('💦 Pew pew! Blasting the water cannon!');
+          return;
+        }
+        // Cabana Splash Shop
+        if (Math.abs(x - H.cabanaShop.x * viewW) < 55 && Math.abs(y - H.cabanaShop.y * viewH) < 48) {
+          openStore('watercountry');
+          return;
+        }
+        // Beach Ball
+        const ball = state.waterPark.beachBall;
+        if (Math.hypot(x - ball.x * viewW, y - ball.y * viewH) < 28) {
+          SoundFX.pop();
+          ball.vx = (Math.random() - 0.5) * 0.5;
+          ball.vy = -0.35;
+          showToast('🏖️ Boing! Bounced the beach ball!');
+          return;
+        }
+        // Lazy River
+        const dxR = (x - H.lazyRiver.x * viewW) / (H.lazyRiver.rx * viewW);
+        const dyR = (y - H.lazyRiver.y * viewH) / (H.lazyRiver.ry * viewH);
+        if (dxR * dxR + dyR * dyR <= 1.05) {
+          startRide('river');
+          return;
+        }
+
+        // Otherwise hop out of river if riding it & walk
+        if (state.player.ride && state.player.ride.type === 'river') {
+          state.player.ride = null;
+        }
+        if (!state.player.ride) {
+          state.player.targetX = Math.max(0.08, Math.min(0.92, x / viewW));
+          state.player.targetY = Math.max(0.32, Math.min(0.92, y / viewH));
+        }
+        return;
+      }
+
+      // STORE INTERIOR CLICKS
+      const hotspots = getInteriorHotspots(state.scene);
+
+      // Exit mat
+      if (Math.abs(x - viewW * 0.5) < 70 && Math.abs(y - viewH * 0.91) < 28) {
+        enterScene('town');
+        return;
+      }
+      // Shopkeeper counter
+      if (hotspots.shopkeeper) {
+        const sk = hotspots.shopkeeper;
+        if (Math.abs(x - sk.x * viewW) < 85 && Math.abs(y - sk.y * viewH) < 48) {
+          openStore(state.scene);
+          return;
+        }
+      }
+      // Store items on shelves
+      for (const slot of hotspots.items) {
+        if (Math.abs(x - slot.x * viewW) < 46 && Math.abs(y - slot.y * viewH) < 42) {
+          state.propBounce[slot.itemId] = 0.5;
+          SoundFX.pop();
+          openQuickBuy(state.scene, slot.itemId);
+          state.player.targetX = slot.x;
+          state.player.targetY = Math.min(0.86, slot.y + 0.12);
+          return;
+        }
+      }
+      // Interactive props
+      for (const prop of hotspots.props) {
+        if (Math.abs(x - prop.x * viewW) < 48 && Math.abs(y - prop.y * viewH) < 38) {
+          triggerPropAction(prop);
+          state.player.targetX = prop.x;
+          state.player.targetY = Math.min(0.86, prop.y + 0.11);
+          return;
+        }
+      }
+
+      closeQuickBuy();
+      state.player.targetX = Math.max(0.08, Math.min(0.92, x / viewW));
+      state.player.targetY = Math.max(0.34, Math.min(0.90, y / viewH));
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (state.activeStoreId) closeStore();
+        else if (state.bagOpen) closeBag();
+        else if (state.quickItem) closeQuickBuy();
+        return;
+      }
+      state.keys[e.key.toLowerCase()] = true;
+    });
+    window.addEventListener('keyup', (e) => {
+      state.keys[e.key.toLowerCase()] = false;
+    });
+
+    // D-pad buttons
+    const dpadState = { up: false, down: false, left: false, right: false };
+    document.querySelectorAll('.dpad-btn').forEach((btn) => {
+      const dir = btn.dataset.dir;
+      const start = (ev) => {
+        ev.preventDefault();
+        SoundFX.unlock();
+        dpadState[dir] = true;
+      };
+      const end = () => { dpadState[dir] = false; };
+      btn.addEventListener('pointerdown', start);
+      btn.addEventListener('pointerup', end);
+      btn.addEventListener('pointerleave', end);
+      btn.addEventListener('pointercancel', end);
+    });
+
+    // HUD & Modal Buttons
+    backTownBtn.addEventListener('click', () => {
+      SoundFX.unlock();
+      enterScene('town');
+    });
+    openCatalogBtn.addEventListener('click', () => {
+      SoundFX.unlock();
+      if (state.scene !== 'town') openStore(state.scene);
+    });
+    waterBtn.addEventListener('click', () => {
+      SoundFX.unlock();
+      enterScene('watercountry');
+    });
+    document.getElementById('bag-btn').addEventListener('click', () => {
+      SoundFX.unlock();
+      openBag();
+    });
+    document.getElementById('close-store-btn').addEventListener('click', closeStore);
+    document.getElementById('close-bag-btn').addEventListener('click', closeBag);
+    storeModal.addEventListener('click', (e) => {
+      if (e.target === storeModal) closeStore();
+    });
+    bagModal.addEventListener('click', (e) => {
+      if (e.target === bagModal) closeBag();
+    });
+
+    document.getElementById('qb-buy-btn').addEventListener('click', () => {
+      if (!state.quickItem) return;
+      const store = STORES[state.quickItem.storeId];
+      const item = store.items.find((i) => i.id === state.quickItem.itemId);
+      if (store && item) buyItem(store, item);
+    });
+    document.getElementById('qb-close-btn').addEventListener('click', closeQuickBuy);
+
+    const muteBtn = document.getElementById('mute-btn');
+    muteBtn.addEventListener('click', () => {
+      SoundFX.unlock();
+      const isMuted = SoundFX.toggleMute();
+      muteBtn.textContent = isMuted ? '🔇 Muted' : '🔊 Sound';
+    });
+
+    // =========================================================
+    // 15. MAIN GAME LOOP
+    // =========================================================
+    let lastTime = 0;
+    let billTimer = 0;
+
+    function update(dt) {
+      state.clouds.forEach((c) => {
+        c.x += c.speed * dt;
+        if (c.x > 1.15) c.x = -0.15;
+      });
+
+      if (state.player.sparkleTimer > 0) {
+        state.player.sparkleTimer = Math.max(0, state.player.sparkleTimer - dt);
+      }
+
+      for (const id in state.propBounce) {
+        state.propBounce[id] -= dt;
+        if (state.propBounce[id] <= 0) delete state.propBounce[id];
+      }
+
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.life += dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.life >= p.maxLife) state.particles.splice(i, 1);
+      }
+
+      for (let i = state.bubbles.length - 1; i >= 0; i--) {
+        const b = state.bubbles[i];
+        b.life += dt;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.vy += 260 * dt;
+        if (b.life >= b.maxLife) state.bubbles.splice(i, 1);
+      }
+
+      if (state.activeStoreId || state.bagOpen) return;
+
+      // Spawn bills in town
+      if (state.scene === 'town') {
+        billTimer += dt;
+        if (billTimer > 2.4) {
+          billTimer = 0;
+          spawnBill();
+        }
+      }
+
+      // Water Country animations
+      if (state.scene === 'watercountry') {
+        const H = getWaterCountryHotspots();
+        if (state.waterPark.bucketTipping > 0) {
+          state.waterPark.bucketTipping = Math.max(0, state.waterPark.bucketTipping - dt * 1.4);
+        } else {
+          state.waterPark.bucketFill += dt * 0.09;
+          if (state.waterPark.bucketFill >= 1) {
+            state.waterPark.bucketFill = 0;
+            state.waterPark.bucketTipping = 1.0;
+            SoundFX.splash();
+            addWaterSplash(H.splashBucket.x * viewW, H.splashBucket.y * viewH + 20, 22, '#48cae4');
+          }
+        }
+
+        // Beach ball physics
+        const ball = state.waterPark.beachBall;
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+        ball.vx *= 0.96;
+        ball.vy *= 0.96;
+        ball.x = Math.max(0.08, Math.min(0.92, ball.x));
+        ball.y = Math.max(0.36, Math.min(0.88, ball.y));
+        if (!state.player.ride && Math.hypot((ball.x - state.player.x) * viewW, (ball.y - state.player.y) * viewH) < 30) {
+          ball.vx = (ball.x - state.player.x) * 3.5;
+          ball.vy = (ball.y - state.player.y) * 3.5;
+          SoundFX.pop();
+        }
+
+        // Active Ride Animation!
+        if (state.player.ride) {
+          const r = state.player.ride;
+          if (r.type === 'twister') {
+            r.progress += dt * 0.65;
+            const p = Math.min(1, r.progress);
+            const tw = H.twisterSlide;
+            const x0 = tw.x - 30 / viewW;
+            const y0 = tw.y - 45 / viewH;
+            const x1 = tw.x + 55 / viewW;
+            const y1 = tw.y - 25 / viewH;
+            const x2 = tw.x - 65 / viewW;
+            const y2 = tw.y + 35 / viewH;
+            const x3 = tw.x + 20 / viewW;
+            const y3 = tw.y + 85 / viewH;
+            const u = 1 - p;
+            state.player.x = u*u*u*x0 + 3*u*u*p*x1 + 3*u*p*p*x2 + p*p*p*x3;
+            state.player.y = u*u*u*y0 + 3*u*u*p*y1 + 3*u*p*p*y2 + p*p*p*y3;
+            if (p >= 1) {
+              SoundFX.splash();
+              addWaterSplash(state.player.x * viewW, state.player.y * viewH, 24, '#90e0ef');
+              state.player.ride = null;
+              state.player.y += 0.06;
+            }
+            return;
+          }
+          if (r.type === 'rainbow') {
+            r.progress += dt * 0.85;
+            const p = Math.min(1, r.progress);
+            const rb = H.rainbowSlide;
+            state.player.x = rb.x;
+            state.player.y = (rb.y - 42 / viewH) + p * (117 / viewH);
+            if (p >= 1) {
+              SoundFX.splash();
+              addWaterSplash(state.player.x * viewW, state.player.y * viewH, 24, '#ffde59');
+              state.player.ride = null;
+              state.player.y += 0.06;
+            }
+            return;
+          }
+          if (r.type === 'river') {
+            r.progress += dt * 0.9;
+            const lr = H.lazyRiver;
+            state.player.x = lr.x + Math.cos(r.progress) * (lr.rx * 0.68);
+            state.player.y = lr.y + Math.sin(r.progress) * (lr.ry * 0.68);
+            // Allow arrow keys/D-pad to hop out
+            if (state.keys['arrowup'] || state.keys['arrowdown'] || state.keys['arrowleft'] || state.keys['arrowright'] ||
+                state.keys['w'] || state.keys['a'] || state.keys['s'] || state.keys['d'] ||
+                dpadState.up || dpadState.down || dpadState.left || dpadState.right) {
+              state.player.ride = null;
+            }
+            return;
+          }
+        }
+      }
+
+      // Standard player walking
+      let dx = 0;
+      let dy = 0;
+      if (state.keys['arrowleft'] || state.keys['a'] || dpadState.left) dx -= 1;
+      if (state.keys['arrowright'] || state.keys['d'] || dpadState.right) dx += 1;
+      if (state.keys['arrowup'] || state.keys['w'] || dpadState.up) dy -= 1;
+      if (state.keys['arrowdown'] || state.keys['s'] || dpadState.down) dy += 1;
+
+      const speed = 0.34;
+      if (dx !== 0 || dy !== 0) {
+        state.player.targetX = null;
+        state.player.targetY = null;
+        const len = Math.hypot(dx, dy);
+        dx /= len;
+        dy /= len;
+        state.player.x += dx * speed * dt;
+        state.player.y += dy * speed * dt;
+        if (dx !== 0) state.player.facing = dx > 0 ? 1 : -1;
+        state.player.walkPhase += dt * 14;
+      } else if (state.player.targetX !== null && state.player.targetY !== null) {
+        const tx = state.player.targetX - state.player.x;
+        const ty = state.player.targetY - state.player.y;
+        const dist = Math.hypot(tx, ty);
+        if (dist < 0.015) {
+          state.player.targetX = null;
+          state.player.targetY = null;
+        } else {
+          state.player.x += (tx / dist) * speed * dt;
+          state.player.y += (ty / dist) * speed * dt;
+          if (Math.abs(tx) > 0.002) state.player.facing = tx > 0 ? 1 : -1;
+          state.player.walkPhase += dt * 14;
+        }
+      }
+
+      const minY = state.scene === 'town' ? 0.41 : 0.31;
+      state.player.x = Math.max(0.08, Math.min(0.92, state.player.x));
+      state.player.y = Math.max(minY, Math.min(0.93, state.player.y));
+
+      // Collect bills in town
+      if (state.scene === 'town') {
+        for (let i = state.bills.length - 1; i >= 0; i--) {
+          const b = state.bills[i];
+          const dist = Math.hypot((b.x - state.player.x) * viewW, (b.y - state.player.y) * viewH);
+          if (dist < 42) collectBill(i);
+        }
+      }
+    }
+
+    function loop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+      lastTime = timestamp;
+
+      update(dt);
+      drawScene(timestamp / 1000);
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      drawScene(performance.now() / 1000);
+    });
+
+    window.onload = () => {
+      resizeCanvas();
+      for (let i = 0; i < 4; i++) spawnBill();
+      updateHUD(false);
+      requestAnimationFrame(loop);
+    };
+  </script>
+</body>
+</html>

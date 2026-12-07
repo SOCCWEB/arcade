@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Laser Eyes Craft: Field of Dots</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&display=swap');
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a2e1a;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+    .pixel-border {
+      box-shadow:
+        inset -3px -3px 0px rgba(0, 0, 0, 0.35),
+        inset 3px 3px 0px rgba(255, 255, 255, 0.25),
+        0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+    .pixel-btn {
+      box-shadow:
+        inset -3px -3px 0px rgba(0, 0, 0, 0.35),
+        inset 3px 3px 0px rgba(255, 255, 255, 0.3);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .pixel-btn:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+    .pixel-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body class="relative w-full h-full overflow-hidden">
+
+  <!-- Main Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Top HUD -->
+  <div id="hud" class="pointer-events-none fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 flex flex-wrap items-start justify-between gap-2 hidden">
+    <!-- Left: Player Health, Shield, Gems -->
+    <div class="pointer-events-auto flex flex-col gap-1.5 bg-slate-900/80 backdrop-blur-sm border-2 border-slate-700 rounded-xl p-2 sm:p-2.5 text-white pixel-border min-w-[185px] sm:min-w-[230px]">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs sm:text-sm font-extrabold tracking-wide text-rose-300 flex items-center gap-1">
+          <span>❤️</span> HEALTH
+        </span>
+        <span id="hpText" class="text-xs sm:text-sm font-bold tabular-nums">100 / 100</span>
+      </div>
+      <div class="w-full h-3 bg-slate-800 rounded-md overflow-hidden border border-slate-600">
+        <div id="hpBar" class="h-full bg-gradient-to-r from-rose-500 to-red-400 transition-all duration-150" style="width: 100%"></div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 mt-0.5">
+        <span class="text-xs font-extrabold tracking-wide text-sky-300 flex items-center gap-1">
+          <span>🛡️</span> SHIELD
+        </span>
+        <span id="shieldText" class="text-xs font-bold tabular-nums">100%</span>
+      </div>
+      <div class="w-full h-2.5 bg-slate-800 rounded-md overflow-hidden border border-slate-600">
+        <div id="shieldBar" class="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-100" style="width: 100%"></div>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 pt-1 border-t border-slate-700/80 text-xs sm:text-sm font-bold">
+        <span class="text-emerald-300 flex items-center gap-1">💎 <span id="gemsText" class="tabular-nums">0</span></span>
+        <span class="text-amber-300 flex items-center gap-1">⭐ <span id="scoreText" class="tabular-nums">0</span></span>
+      </div>
+    </div>
+
+    <!-- Center: Day/Night & Wave -->
+    <div class="pointer-events-auto flex items-center gap-2 sm:gap-3 bg-slate-900/80 backdrop-blur-sm border-2 border-slate-700 rounded-xl px-3 py-2 text-white pixel-border">
+      <div id="timeIcon" class="text-xl sm:text-2xl leading-none">☀️</div>
+      <div class="flex flex-col">
+        <div class="flex items-center gap-2">
+          <span id="timeLabel" class="text-xs sm:text-sm font-black uppercase tracking-wider text-amber-300">DAY 1</span>
+          <span id="dotsLeftBadge" class="text-[11px] font-bold bg-slate-800 px-2 py-0.5 rounded-full border border-slate-600 text-slate-200 tabular-nums">0 Dots</span>
+        </div>
+        <div class="w-28 sm:w-36 h-2 bg-slate-800 rounded-full overflow-hidden mt-1 border border-slate-700">
+          <div id="dayProgressBar" class="h-full bg-amber-400 transition-all duration-150" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Laser Upgrade & Utility Buttons -->
+    <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+      <button id="upgradeBtn" class="pixel-btn bg-amber-600 hover:bg-amber-500 text-white border-2 border-amber-300/60 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+        <span id="laserTierIcon">🪵</span>
+        <span class="flex flex-col items-start leading-tight">
+          <span id="laserTierName" class="text-[11px] sm:text-xs font-black">WOOD LASER</span>
+          <span id="upgradeCostText" class="text-[10px] font-bold text-amber-100">Upgrade: 50 💎</span>
+        </span>
+      </button>
+
+      <button id="autoFireBtn" title="Toggle Auto-Fire" class="pixel-btn bg-slate-800 hover:bg-slate-700 text-slate-200 border-2 border-slate-600 rounded-xl px-2.5 py-2 text-xs font-extrabold">
+        Auto: OFF
+      </button>
+
+      <button id="muteBtn" title="Mute / Unmute Sound" class="pixel-btn bg-slate-800 hover:bg-slate-700 text-white border-2 border-slate-600 rounded-xl px-2.5 py-2 text-sm font-bold">
+        🔊
+      </button>
+
+      <button id="pauseBtn" title="Pause Game" class="pixel-btn bg-slate-800 hover:bg-slate-700 text-white border-2 border-slate-600 rounded-xl px-2.5 py-2 text-sm font-bold">
+        ⏸️
+      </button>
+    </div>
+  </div>
+
+  <!-- Touch Controls Overlay (shown on touch devices or small screens) -->
+  <div id="touchControls" class="fixed bottom-4 left-4 right-4 z-20 flex items-end justify-between pointer-events-none hidden">
+    <!-- Virtual Joystick -->
+    <div id="joystickBase" class="pointer-events-auto relative w-28 h-28 rounded-full bg-slate-900/55 border-2 border-white/30 backdrop-blur-sm flex items-center justify-center">
+      <div id="joystickKnob" class="w-12 h-12 rounded-full bg-emerald-400/80 border-2 border-white shadow-lg"></div>
+    </div>
+    <!-- Action Buttons -->
+    <div class="pointer-events-auto flex items-center gap-3">
+      <button id="touchShieldBtn" class="pixel-btn w-20 h-20 rounded-2xl bg-sky-600/90 border-2 border-sky-300 text-white font-black text-xs flex flex-col items-center justify-center gap-1">
+        <span class="text-2xl">🛡️</span>
+        <span>SHIELD</span>
+      </button>
+      <button id="touchLaserBtn" class="pixel-btn w-20 h-20 rounded-2xl bg-rose-600/90 border-2 border-rose-300 text-white font-black text-xs flex flex-col items-center justify-center gap-1">
+        <span class="text-2xl">⚡</span>
+        <span>LASER</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Start Screen Modal -->
+  <div id="startModal" class="fixed inset-0 z-30 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="max-w-lg w-full bg-slate-900 border-4 border-emerald-500 rounded-2xl p-5 sm:p-7 text-white pixel-border text-center">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-extrabold uppercase tracking-wider mb-3">
+        🟩 Blocky Field Adventure
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-black tracking-tight text-white mb-2">
+        Laser Eyes Craft
+      </h1>
+      <p class="text-slate-300 text-sm sm:text-base mb-4">
+        Defend the grassy field from big &amp; small <strong class="text-white">Dot</strong> spheres armed with sticks! Blast them with your laser eyes, block hits with your shield, and survive Day &amp; Night.
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left text-xs sm:text-sm bg-slate-800/80 border border-slate-700 rounded-xl p-3.5 mb-5">
+        <div class="flex items-start gap-2">
+          <span class="text-lg">🕹️</span>
+          <div><strong class="text-emerald-300">Move:</strong> WASD or Arrow Keys</div>
+        </div>
+        <div class="flex items-start gap-2">
+          <span class="text-lg">👀</span>
+          <div><strong class="text-rose-300">Laser Eyes:</strong> Aim Mouse + Left-Click (or F)</div>
+        </div>
+        <div class="flex items-start gap-2">
+          <span class="text-lg">🛡️</span>
+          <div><strong class="text-sky-300">Shield:</strong> Hold Right-Click, Shift, or Space</div>
+        </div>
+        <div class="flex items-start gap-2">
+          <span class="text-lg">💎</span>
+          <div><strong class="text-amber-300">Upgrade:</strong> Wood → Steel → Diamond (Press U)</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-2 text-xs text-slate-300 mb-5">
+        <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700">🔴 Plain Dots: Normal</span>
+        <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-purple-500/60 text-purple-200">🌈 Multi-Color Dots: Bosses!</span>
+        <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700">🌙 Night = Stronger Dots</span>
+      </div>
+
+      <button id="startBtn" class="pixel-btn w-full sm:w-auto px-8 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-base sm:text-lg tracking-wide border-2 border-emerald-200">
+        ▶ PLAY GAME
+      </button>
+    </div>
+  </div>
+
+  <!-- Pause Modal -->
+  <div id="pauseModal" class="fixed inset-0 z-30 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 hidden">
+    <div class="max-w-sm w-full bg-slate-900 border-4 border-sky-500 rounded-2xl p-6 text-white pixel-border text-center">
+      <h2 class="text-2xl font-black mb-2">Game Paused</h2>
+      <p class="text-slate-300 text-sm mb-5">Catch your breath! Your laser eyes are cooling down.</p>
+      <div class="flex flex-col gap-2.5">
+        <button id="resumeBtn" class="pixel-btn w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black border-2 border-emerald-200">
+          ▶ RESUME
+        </button>
+        <button id="restartFromPauseBtn" class="pixel-btn w-full py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold border-2 border-slate-500">
+          ↻ RESTART
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameOverModal" class="fixed inset-0 z-30 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 hidden">
+    <div class="max-w-md w-full bg-slate-900 border-4 border-rose-500 rounded-2xl p-6 text-white pixel-border text-center">
+      <div class="text-4xl mb-2">🪵💥</div>
+      <h2 class="text-2xl sm:text-3xl font-black text-rose-400 mb-1">You Got Bonked!</h2>
+      <p class="text-slate-300 text-sm mb-4">The dots hit you with their sticks and your health ran out.</p>
+
+      <div class="grid grid-cols-3 gap-2 bg-slate-800/90 border border-slate-700 rounded-xl p-3 mb-5 text-center">
+        <div>
+          <div class="text-[11px] uppercase text-slate-400 font-bold">Score</div>
+          <div id="finalScore" class="text-lg font-black text-amber-300 tabular-nums">0</div>
+        </div>
+        <div>
+          <div class="text-[11px] uppercase text-slate-400 font-bold">Dots</div>
+          <div id="finalKills" class="text-lg font-black text-emerald-300 tabular-nums">0</div>
+        </div>
+        <div>
+          <div class="text-[11px] uppercase text-slate-400 font-bold">Day Reached</div>
+          <div id="finalDay" class="text-lg font-black text-sky-300 tabular-nums">1</div>
+        </div>
+      </div>
+
+      <button id="playAgainBtn" class="pixel-btn w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-base border-2 border-emerald-200">
+        ↻ PLAY AGAIN
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // DOM elements
+      const hud = document.getElementById('hud');
+      const hpText = document.getElementById('hpText');
+      const hpBar = document.getElementById('hpBar');
+      const shieldText = document.getElementById('shieldText');
+      const shieldBar = document.getElementById('shieldBar');
+      const gemsText = document.getElementById('gemsText');
+      const scoreText = document.getElementById('scoreText');
+      const timeIcon = document.getElementById('timeIcon');
+      const timeLabel = document.getElementById('timeLabel');
+      const dotsLeftBadge = document.getElementById('dotsLeftBadge');
+      const dayProgressBar = document.getElementById('dayProgressBar');
+      const upgradeBtn = document.getElementById('upgradeBtn');
+      const laserTierIcon = document.getElementById('laserTierIcon');
+      const laserTierName = document.getElementById('laserTierName');
+      const upgradeCostText = document.getElementById('upgradeCostText');
+      const autoFireBtn = document.getElementById('autoFireBtn');
+      const muteBtn = document.getElementById('muteBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const startModal = document.getElementById('startModal');
+      const startBtn = document.getElementById('startBtn');
+      const pauseModal = document.getElementById('pauseModal');
+      const resumeBtn = document.getElementById('resumeBtn');
+      const restartFromPauseBtn = document.getElementById('restartFromPauseBtn');
+      const gameOverModal = document.getElementById('gameOverModal');
+      const playAgainBtn = document.getElementById('playAgainBtn');
+      const finalScore = document.getElementById('finalScore');
+      const finalKills = document.getElementById('finalKills');
+      const finalDay = document.getElementById('finalDay');
+
+      const touchControls = document.getElementById('touchControls');
+      const joystickBase = document.getElementById('joystickBase');
+      const joystickKnob = document.getElementById('joystickKnob');
+      const touchShieldBtn = document.getElementById('touchShieldBtn');
+      const touchLaserBtn = document.getElementById('touchLaserBtn');
+
+      // Laser Tiers: Wood -> Steel -> Diamond
+      const LASER_TIERS = [
+        {
+          id: 'wood',
+          name: 'WOOD LASER',
+          icon: '🪵',
+          cost: 0,
+          dps: 38,
+          range: 290,
+          width: 4,
+          colorCore: '#fff3c4',
+          colorGlow: '#d97706',
+          eyeColor: '#f59e0b',
+          knockback: 45,
+          pierce: false,
+          btnClass: 'bg-amber-700 hover:bg-amber-600 border-amber-300/60'
+        },
+        {
+          id: 'steel',
+          name: 'STEEL LASER',
+          icon: '⚙️',
+          cost: 50,
+          dps: 78,
+          range: 360,
+          width: 6,
+          colorCore: '#f8fafc',
+          colorGlow: '#94a3b8',
+          eyeColor: '#e2e8f0',
+          knockback: 95,
+          pierce: false,
+          btnClass: 'bg-slate-600 hover:bg-slate-500 border-slate-300/70'
+        },
+        {
+          id: 'diamond',
+          name: 'DIAMOND LASER',
+          icon: '💎',
+          cost: 150,
+          dps: 145,
+          range: 440,
+          width: 8,
+          colorCore: '#ecfeff',
+          colorGlow: '#06b6d4',
+          eyeColor: '#22d3ee',
+          knockback: 145,
+          pierce: true,
+          btnClass: 'bg-cyan-600 hover:bg-cyan-500 border-cyan-200/80'
+        }
+      ];
+
+      // Audio Synthesizer (Web Audio API)
+      let audioCtx = null;
+      let isMuted = false;
+      let lastLaserSoundTime = 0;
+
+      function initAudio() {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            audioCtx = new AudioContext();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playTone(freq, endFreq, duration, type = 'square', volume = 0.08) {
+        if (isMuted || !audioCtx) return;
+        try {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== freq) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+          }
+          gain.gain.setValueAtTime(volume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (_) {}
+      }
+
+      function playLaserHum(tierIdx) {
+        const now = performance.now();
+        if (now - lastLaserSoundTime < 110) return;
+        lastLaserSoundTime = now;
+        const baseFreq = tierIdx === 0 ? 280 : tierIdx === 1 ? 420 : 620;
+        playTone(baseFreq, baseFreq * 0.85, 0.09, 'sawtooth', 0.035);
+      }
+
+      function playShieldClang() {
+        playTone(620, 320, 0.14, 'triangle', 0.12);
+      }
+
+      function playStickHit() {
+        playTone(150, 55, 0.16, 'sawtooth', 0.14);
+      }
+
+      function playDotPop(isBig, isMulti) {
+        if (isMulti) {
+          playTone(520, 980, 0.22, 'triangle', 0.11);
+        } else if (isBig) {
+          playTone(220, 90, 0.18, 'square', 0.09);
+        } else {
+          playTone(360, 180, 0.11, 'square', 0.07);
+        }
+      }
+
+      function playGemPickup() {
+        playTone(660, 990, 0.1, 'sine', 0.07);
+      }
+
+      function playUpgradeFanfare() {
+        playTone(440, 880, 0.15, 'triangle', 0.12);
+        setTimeout(() => playTone(660, 1320, 0.25, 'triangle', 0.12), 110);
+      }
+
+      // World & Game State
+      const WORLD_W = 2200;
+      const WORLD_H = 1600;
+      const TILE_SIZE = 48;
+      const DAY_NIGHT_DURATION = 32; // seconds per phase (Day -> Night -> Day)
+
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      let gameState = 'start'; // 'start' | 'playing' | 'paused' | 'gameover'
+      let autoFire = false;
+      let rafId = null;
+      let lastTime = 0;
+
+      // World decorations (deterministic blocky Minecraft field)
+      let trees = [];
+      let flowers = [];
+      let stones = [];
+      let fireflies = [];
+
+      // Dynamic entities
+      let player = null;
+      let dots = [];
+      let gems = [];
+      let particles = [];
+      let floatingTexts = [];
+
+      // Cycle & Spawning
+      let cycleTimer = 0;
+      let isNight = false;
+      let dayNumber = 1;
+      let spawnTimer = 0;
+      let score = 0;
+      let kills = 0;
+      let screenShake = 0;
+      let damageFlash = 0;
+
+      // Input state
+      const keys = {};
+      const mouse = { x: viewW / 2, y: viewH / 2, leftDown: false, rightDown: false };
+      const touch = {
+        active: false,
+        moveX: 0,
+        moveY: 0,
+        firing: false,
+        shielding: false,
+        joyId: null,
+        joyOriginX: 0,
+        joyOriginY: 0
+      };
+
+      function isTouchDevice() {
+        return ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+      }
+
+      function generateFieldWorld() {
+        trees = [];
+        flowers = [];
+        stones = [];
+        fireflies = [];
+
+        // Seeded pseudo-random for consistent charming field
+        let seed = 4219;
+        const rand = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+
+        // Blocky oak trees (avoid center spawn area)
+        for (let i = 0; i < 36; i++) {
+          const x = 120 + rand() * (WORLD_W - 240);
+          const y = 120 + rand() * (WORLD_H - 240);
+          if (Math.hypot(x - WORLD_W / 2, y - WORLD_H / 2) < 220) continue;
+          trees.push({
+            x,
+            y,
+            radius: 26,
+            size: 56 + rand() * 18
+          });
+        }
+
+        // Blocky flowers (red poppies, yellow dandelions, blue cornflowers)
+        const flowerColors = ['#ef4444', '#facc15', '#38bdf8', '#f472b6'];
+        for (let i = 0; i < 160; i++) {
+          flowers.push({
+            x: 60 + rand() * (WORLD_W - 120),
+            y: 60 + rand() * (WORLD_H - 120),
+            color: flowerColors[Math.floor(rand() * flowerColors.length)]
+          });
+        }
+
+        // Cobblestone patches
+        for (let i = 0; i < 45; i++) {
+          stones.push({
+            x: 80 + rand() * (WORLD_W - 160),
+            y: 80 + rand() * (WORLD_H - 160),
+            w: 18 + rand() * 20,
+            h: 14 + rand() * 14
+          });
+        }
+
+        // Fireflies for night
+        for (let i = 0; i < 55; i++) {
+          fireflies.push({
+            x: rand() * WORLD_W,
+            y: rand() * WORLD_H,
+            phase: rand() * Math.PI * 2,
+            speed: 0.6 + rand() * 0.8
+          });
+        }
+      }
+
+      function resetGame() {
+        player = {
+          x: WORLD_W / 2,
+          y: WORLD_H / 2,
+          radius: 20,
+          speed: 245,
+          hp: 100,
+          maxHp: 100,
+          shieldEnergy: 100,
+          maxShieldEnergy: 100,
+          shieldActive: false,
+          aimAngle: 0,
+          laserTier: 0, // 0: Wood, 1: Steel, 2: Diamond
+          gems: 0,
+          firing: false,
+          walkTimer: 0,
+          invulnTimer: 0,
+          hitFlash: 0
+        };
+
+        dots = [];
+        gems = [];
+        particles = [];
+        floatingTexts = [];
+
+        cycleTimer = 0;
+        isNight = false;
+        dayNumber = 1;
+        spawnTimer = 0.8;
+        score = 0;
+        kills = 0;
+        screenShake = 0;
+        damageFlash = 0;
+
+        generateFieldWorld();
+
+        // Spawn initial welcoming dots
+        for (let i = 0; i < 4; i++) {
+          spawnDot('small');
+        }
+        spawnDot('big');
+
+        updateHUD();
+      }
+
+      function spawnDot(forcedType = null) {
+        if (dots.length >= 28) return;
+
+        // Spawn around the edges of the camera view (within world bounds)
+        const angle = Math.random() * Math.PI * 2;
+        const dist = Math.max(viewW, viewH) * 0.55 + 90;
+        let x = player.x + Math.cos(angle) * dist;
+        let y = player.y + Math.sin(angle) * dist;
+        x = Math.max(60, Math.min(WORLD_W - 60, x));
+        y = Math.max(60, Math.min(WORLD_H - 60, y));
+
+        // Determine dot type: small plain, big plain, or multi-colored (hardest)
+        let kind = forcedType;
+        if (!kind) {
+          const r = Math.random();
+          const multiChance = isNight ? 0.24 : 0.08 + Math.min(0.12, dayNumber * 0.02);
+          const bigChance = isNight ? 0.42 : 0.28;
+          if (r < multiChance) kind = 'multi';
+          else if (r < multiChance + bigChance) kind = 'big';
+          else kind = 'small';
+        }
+
+        const nightMult = isNight ? 1.25 : 1.0;
+        const dayScale = 1 + (dayNumber - 1) * 0.14;
+        const plainColors = ['#ef4444', '#3b82f6', '#a855f7', '#f97316', '#ec4899'];
+        const color = plainColors[Math.floor(Math.random() * plainColors.length)];
+
+        if (kind === 'small') {
+          const hp = Math.round(32 * nightMult * dayScale);
+          dots.push({
+            kind: 'small',
+            x, y,
+            radius: 15,
+            hp, maxHp: hp,
+            speed: (108 + Math.random() * 25) * (isNight ? 1.12 : 1),
+            damage: 8,
+            color,
+            isMulti: false,
+            attackCooldown: 0,
+            swingTimer: 0,
+            hitFlash: 0,
+            gemValue: 8,
+            scoreValue: 15,
+            bobPhase: Math.random() * Math.PI * 2
+          });
+        } else if (kind === 'big') {
+          const hp = Math.round(85 * nightMult * dayScale);
+          dots.push({
+            kind: 'big',
+            x, y,
+            radius: 28,
+            hp, maxHp: hp,
+            speed: (72 + Math.random() * 15) * (isNight ? 1.1 : 1),
+            damage: 15,
+            color,
+            isMulti: false,
+            attackCooldown: 0,
+            swingTimer: 0,
+            hitFlash: 0,
+            gemValue: 18,
+            scoreValue: 35,
+            bobPhase: Math.random() * Math.PI * 2
+          });
+        } else {
+          // Multi-colored dot: hardest enemy!
+          const isBigMulti = Math.random() < 0.65;
+          const hp = Math.round((isBigMulti ? 190 : 120) * nightMult * dayScale);
+          dots.push({
+            kind: 'multi',
+            x, y,
+            radius: isBigMulti ? 32 : 22,
+            hp, maxHp: hp,
+            speed: (96 + Math.random() * 18) * (isNight ? 1.12 : 1),
+            damage: isBigMulti ? 24 : 18,
+            color: '#ffffff',
+            isMulti: true,
+            attackCooldown: 0,
+            swingTimer: 0,
+            hitFlash: 0,
+            gemValue: isBigMulti ? 40 : 28,
+            scoreValue: isBigMulti ? 90 : 65,
+            bobPhase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function addParticles(x, y, color, count = 8, speed = 120) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = (0.3 + Math.random() * 0.7) * speed;
+          particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            size: 3 + Math.random() * 4,
+            color,
+            life: 0.35 + Math.random() * 0.25,
+            maxLife: 0.6
+          });
+        }
+      }
+
+      function addFloatingText(x, y, text, color = '#ffffff') {
+        floatingTexts.push({
+          x, y,
+          text,
+          color,
+          life: 0.85,
+          maxLife: 0.85
+        });
+      }
+
+      function tryUpgradeLaser() {
+        if (!player || gameState !== 'playing') return;
+        const nextIdx = player.laserTier + 1;
+        if (nextIdx >= LASER_TIERS.length) return;
+        const nextTier = LASER_TIERS[nextIdx];
+        if (player.gems >= nextTier.cost) {
+          player.gems -= nextTier.cost;
+          player.laserTier = nextIdx;
+          // Small heal reward on upgrade!
+          player.hp = Math.min(player.maxHp, player.hp + 25);
+          playUpgradeFanfare();
+          addParticles(player.x, player.y, nextTier.eyeColor, 24, 180);
+          addFloatingText(player.x, player.y - 36, `${nextTier.name}!`, nextTier.eyeColor);
+          updateHUD();
+        }
+      }
+
+      function updateHUD() {
+        if (!player) return;
+        const hpPct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100));
+        hpText.textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
+        hpBar.style.width = `${hpPct}%`;
+
+        const shPct = Math.max(0, Math.min(100, (player.shieldEnergy / player.maxShieldEnergy) * 100));
+        shieldText.textContent = `${Math.round(shPct)}%`;
+        shieldBar.style.width = `${shPct}%`;
+
+        gemsText.textContent = player.gems;
+        scoreText.textContent = score;
+
+        timeIcon.textContent = isNight ? '🌙' : '☀️';
+        timeLabel.textContent = `${isNight ? 'NIGHT' : 'DAY'} ${dayNumber}`;
+        timeLabel.className = isNight
+          ? 'text-xs sm:text-sm font-black uppercase tracking-wider text-indigo-300'
+          : 'text-xs sm:text-sm font-black uppercase tracking-wider text-amber-300';
+        dotsLeftBadge.textContent = `${dots.length} Dot${dots.length === 1 ? '' : 's'}`;
+
+        const cyclePct = Math.min(100, (cycleTimer / DAY_NIGHT_DURATION) * 100);
+        dayProgressBar.style.width = `${cyclePct}%`;
+        dayProgressBar.className = isNight
+          ? 'h-full bg-indigo-400 transition-all duration-150'
+          : 'h-full bg-amber-400 transition-all duration-150';
+
+        const tier = LASER_TIERS[player.laserTier];
+        laserTierIcon.textContent = tier.icon;
+        laserTierName.textContent = tier.name;
+
+        const nextTier = LASER_TIERS[player.laserTier + 1];
+        if (!nextTier) {
+          upgradeCostText.textContent = 'MAX LEVEL!';
+          upgradeBtn.disabled = true;
+          upgradeBtn.className = `pixel-btn ${tier.btnClass} text-white border-2 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-1.5`;
+        } else {
+          upgradeCostText.textContent = `Next: ${nextTier.cost} 💎`;
+          upgradeBtn.disabled = player.gems < nextTier.cost;
+          upgradeBtn.className = `pixel-btn ${tier.btnClass} text-white border-2 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 ${player.gems >= nextTier.cost ? 'ring-2 ring-emerald-300 animate-pulse' : ''}`;
+        }
+      }
+
+      function update(dt) {
+        if (gameState !== 'playing') return;
+
+        // Day / Night cycle
+        cycleTimer += dt;
+        if (cycleTimer >= DAY_NIGHT_DURATION) {
+          cycleTimer -= DAY_NIGHT_DURATION;
+          if (!isNight) {
+            isNight = true;
+            addFloatingText(player.x, player.y - 45, '🌙 NIGHT FALLS!', '#a5b4fc');
+            playTone(300, 200, 0.35, 'sine', 0.08);
+          } else {
+            isNight = false;
+            dayNumber += 1;
+            player.hp = Math.min(player.maxHp, player.hp + 15);
+            addFloatingText(player.x, player.y - 45, `☀️ DAY ${dayNumber}! +15 HP`, '#fde047');
+            playTone(440, 660, 0.3, 'triangle', 0.09);
+          }
+        }
+
+        // Screen shake & flash decay
+        if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 28);
+        if (damageFlash > 0) damageFlash = Math.max(0, damageFlash - dt * 3);
+
+        // Player movement
+        let mx = 0;
+        let my = 0;
+        if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+        if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+
+        if (touch.active && (Math.abs(touch.moveX) > 0.1 || Math.abs(touch.moveY) > 0.1)) {
+          mx += touch.moveX;
+          my += touch.moveY;
+        }
+
+        const mLen = Math.hypot(mx, my);
+        if (mLen > 0) {
+          mx /= Math.max(1, mLen);
+          my /= Math.max(1, mLen);
+          player.walkTimer += dt * 10;
+        }
+
+        player.x += mx * player.speed * dt;
+        player.y += my * player.speed * dt;
+
+        // Tree collisions for player
+        for (const t of trees) {
+          const dx = player.x - t.x;
+          const dy = player.y - t.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = player.radius + t.radius;
+          if (dist < minDist && dist > 0.001) {
+            const push = minDist - dist;
+            player.x += (dx / dist) * push;
+            player.y += (dy / dist) * push;
+          }
+        }
+
+        // World bounds
+        player.x = Math.max(player.radius + 16, Math.min(WORLD_W - player.radius - 16, player.x));
+        player.y = Math.max(player.radius + 16, Math.min(WORLD_H - player.radius - 16, player.y));
+
+        // Aiming
+        const camX = player.x - viewW / 2;
+        const camY = player.y - viewH / 2;
+        if (touch.active && dots.length > 0 && !mouse.leftDown) {
+          // Helpful auto-aim toward nearest dot on touch devices
+          let nearest = null;
+          let bestDist = Infinity;
+          for (const d of dots) {
+            const dist = Math.hypot(d.x - player.x, d.y - player.y);
+            if (dist < bestDist) {
+              bestDist = dist;
+              nearest = d;
+            }
+          }
+          if (nearest) {
+            player.aimAngle = Math.atan2(nearest.y - player.y, nearest.x - player.x);
+          }
+        } else {
+          const worldMouseX = mouse.x + camX;
+          const worldMouseY = mouse.y + camY;
+          player.aimAngle = Math.atan2(worldMouseY - player.y, worldMouseX - player.x);
+        }
+
+        // Shield input
+        const wantsShield = mouse.rightDown || keys['ShiftLeft'] || keys['ShiftRight'] || keys['Space'] || touch.shielding;
+        if (wantsShield && player.shieldEnergy > 2) {
+          player.shieldActive = true;
+          player.shieldEnergy = Math.max(0, player.shieldEnergy - dt * 26);
+        } else {
+          player.shieldActive = false;
+          player.shieldEnergy = Math.min(player.maxShieldEnergy, player.shieldEnergy + dt * 22);
+        }
+
+        // Laser eyes firing
+        const wantsLaser = mouse.leftDown || keys['KeyF'] || autoFire || touch.firing;
+        player.firing = wantsLaser;
+        if (player.firing) {
+          const tier = LASER_TIERS[player.laserTier];
+          playLaserHum(player.laserTier);
+
+          // Raycast / beam collision against dots
+          const cosA = Math.cos(player.aimAngle);
+          const sinA = Math.sin(player.aimAngle);
+
+          // Sort dots by distance so non-piercing lasers hit the closest dot
+          const sortedDots = [...dots].sort((a, b) =>
+            Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y)
+          );
+
+          for (const d of sortedDots) {
+            const dx = d.x - player.x;
+            const dy = d.y - player.y;
+            const proj = dx * cosA + dy * sinA;
+            if (proj < 0 || proj > tier.range + d.radius) continue;
+            const perp = Math.abs(dx * -sinA + dy * cosA);
+            if (perp <= d.radius + tier.width + 4) {
+              d.hp -= tier.dps * dt;
+              d.hitFlash = 0.08;
+              // Knockback
+              const dist = Math.max(1, Math.hypot(dx, dy));
+              d.x += (dx / dist) * tier.knockback * dt;
+              d.y += (dy / dist) * tier.knockback * dt;
+
+              if (Math.random() < 0.35) {
+                addParticles(d.x - cosA * d.radius * 0.5, d.y - sinA * d.radius * 0.5, tier.eyeColor, 1, 70);
+              }
+              if (!tier.pierce) break;
+            }
+          }
+        }
+
+        if (player.invulnTimer > 0) player.invulnTimer -= dt;
+        if (player.hitFlash > 0) player.hitFlash -= dt;
+
+        // Spawn dots over time
+        spawnTimer -= dt;
+        const spawnInterval = isNight ? Math.max(1.1, 2.2 - dayNumber * 0.12) : Math.max(1.6, 3.0 - dayNumber * 0.1);
+        if (spawnTimer <= 0) {
+          spawnTimer = spawnInterval;
+          spawnDot();
+          if (isNight && Math.random() < 0.45) spawnDot();
+        }
+
+        // Update Dots
+        for (let i = dots.length - 1; i >= 0; i--) {
+          const d = dots[i];
+          if (d.hp <= 0) {
+            // Eliminated!
+            playDotPop(d.kind === 'big', d.isMulti);
+            addParticles(d.x, d.y, d.isMulti ? '#22d3ee' : d.color, d.kind === 'small' ? 12 : 22, 160);
+            score += d.scoreValue;
+            kills += 1;
+            // Drop gem
+            gems.push({
+              x: d.x,
+              y: d.y,
+              value: d.gemValue,
+              bob: Math.random() * Math.PI * 2,
+              life: 18
+            });
+            addFloatingText(d.x, d.y - d.radius, `+${d.scoreValue}`, '#fde047');
+            dots.splice(i, 1);
+            continue;
+          }
+
+          d.bobPhase += dt * 5;
+          if (d.hitFlash > 0) d.hitFlash -= dt;
+          if (d.attackCooldown > 0) d.attackCooldown -= dt;
+          if (d.swingTimer > 0) d.swingTimer -= dt;
+
+          const dx = player.x - d.x;
+          const dy = player.y - d.y;
+          const dist = Math.hypot(dx, dy);
+          const attackRange = player.radius + d.radius + 16;
+
+          if (dist > attackRange - 4) {
+            d.x += (dx / dist) * d.speed * dt;
+            d.y += (dy / dist) * d.speed * dt;
+          }
+
+          // Stick Attack!
+          if (dist <= attackRange && d.attackCooldown <= 0) {
+            d.attackCooldown = d.isMulti ? 0.95 : 1.15;
+            d.swingTimer = 0.25;
+
+            if (player.shieldActive) {
+              // Blocked by shield!
+              playShieldClang();
+              player.shieldEnergy = Math.max(0, player.shieldEnergy - 10);
+              addParticles(player.x + (d.x - player.x) * 0.4, player.y + (d.y - player.y) * 0.4, '#38bdf8', 10, 140);
+              addFloatingText(player.x, player.y - 34, 'BLOCKED!', '#38bdf8');
+              // Push dot back slightly
+              if (dist > 1) {
+                d.x -= (dx / dist) * 26;
+                d.y -= (dy / dist) * 26;
+              }
+            } else if (player.invulnTimer <= 0) {
+              // Hit by stick!
+              player.hp -= d.damage;
+              player.invulnTimer = 0.35;
+              player.hitFlash = 0.18;
+              damageFlash = 0.6;
+              screenShake = 8;
+              playStickHit();
+              addParticles(player.x, player.y, '#ef4444', 10, 130);
+              addFloatingText(player.x, player.y - 32, `-${d.damage} HP`, '#f87171');
+
+              if (player.hp <= 0) {
+                player.hp = 0;
+                triggerGameOver();
+                return;
+              }
+            }
+          }
+
+          // Keep dots inside world
+          d.x = Math.max(d.radius + 12, Math.min(WORLD_W - d.radius - 12, d.x));
+          d.y = Math.max(d.radius + 12, Math.min(WORLD_H - d.radius - 12, d.y));
+        }
+
+        // Update Gems
+        for (let i = gems.length - 1; i >= 0; i--) {
+          const g = gems[i];
+          g.bob += dt * 4;
+          g.life -= dt;
+          if (g.life <= 0) {
+            gems.splice(i, 1);
+            continue;
+          }
+          const dist = Math.hypot(player.x - g.x, player.y - g.y);
+          // Magnet pull when close
+          if (dist < 110 && dist > 1) {
+            g.x += ((player.x - g.x) / dist) * 240 * dt;
+            g.y += ((player.y - g.y) / dist) * 240 * dt;
+          }
+          if (dist < player.radius + 16) {
+            player.gems += g.value;
+            playGemPickup();
+            addFloatingText(g.x, g.y - 14, `+${g.value} 💎`, '#34d399');
+            gems.splice(i, 1);
+          }
+        }
+
+        // Update Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.94;
+          p.vy *= 0.94;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // Update Floating Texts
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y -= 32 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+
+        updateHUD();
+      }
+
+      function triggerGameOver() {
+        gameState = 'gameover';
+        finalScore.textContent = score;
+        finalKills.textContent = kills;
+        finalDay.textContent = dayNumber;
+        gameOverModal.classList.remove('hidden');
+        updateHUD();
+      }
+
+      function draw() {
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        // Background
+        ctx.fillStyle = isNight ? '#0f172a' : '#4d8c3f';
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        if (!player) {
+          ctx.restore();
+          return;
+        }
+
+        let camX = player.x - viewW / 2;
+        let camY = player.y - viewH / 2;
+
+        if (screenShake > 0) {
+          camX += (Math.random() - 0.5) * screenShake * 2;
+          camY += (Math.random() - 0.5) * screenShake * 2;
+        }
+
+        ctx.save();
+        ctx.translate(-camX, -camY);
+
+        // Draw blocky Minecraft-style grass tiles visible in viewport
+        const startCol = Math.max(0, Math.floor(camX / TILE_SIZE));
+        const endCol = Math.min(Math.ceil(WORLD_W / TILE_SIZE), Math.ceil((camX + viewW) / TILE_SIZE));
+        const startRow = Math.max(0, Math.floor(camY / TILE_SIZE));
+        const endRow = Math.min(Math.ceil(WORLD_H / TILE_SIZE), Math.ceil((camY + viewH) / TILE_SIZE));
+
+        for (let r = startRow; r < endRow; r++) {
+          for (let c = startCol; c < endCol; c++) {
+            const tx = c * TILE_SIZE;
+            const ty = r * TILE_SIZE;
+            const checker = (r + c) % 2 === 0;
+            ctx.fillStyle = checker ? '#5ca847' : '#539c3f';
+            ctx.fillRect(tx, ty, TILE_SIZE, TILE_SIZE);
+
+            // Subtle grass blade pixel accent
+            if ((r * 13 + c * 7) % 5 === 0) {
+              ctx.fillStyle = '#6ec256';
+              ctx.fillRect(tx + 10, ty + 14, 6, 6);
+              ctx.fillRect(tx + 28, ty + 30, 5, 5);
+            }
+          }
+        }
+
+        // World fence border (wooden fence / stone wall)
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 14;
+        ctx.strokeRect(7, 7, WORLD_W - 14, WORLD_H - 14);
+
+        // Draw stones
+        for (const s of stones) {
+          if (s.x + s.w < camX || s.x > camX + viewW || s.y + s.h < camY || s.y > camY + viewH) continue;
+          ctx.fillStyle = '#78716c';
+          ctx.fillRect(s.x, s.y, s.w, s.h);
+          ctx.fillStyle = '#a8a29e';
+          ctx.fillRect(s.x + 2, s.y + 2, s.w - 6, s.h - 6);
+        }
+
+        // Draw blocky flowers
+        for (const f of flowers) {
+          if (f.x < camX - 20 || f.x > camX + viewW + 20 || f.y < camY - 20 || f.y > camY + viewH + 20) continue;
+          ctx.fillStyle = '#15803d';
+          ctx.fillRect(f.x - 2, f.y, 4, 8);
+          ctx.fillStyle = f.color;
+          ctx.fillRect(f.x - 5, f.y - 5, 10, 8);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(f.x - 2, f.y - 3, 4, 4);
+        }
+
+        // Draw Gems
+        for (const g of gems) {
+          const gy = g.y + Math.sin(g.bob) * 4;
+          ctx.fillStyle = 'rgba(0,0,0,0.25)';
+          ctx.beginPath();
+          ctx.ellipse(g.x, g.y + 10, 8, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#10b981';
+          ctx.beginPath();
+          ctx.moveTo(g.x, gy - 10);
+          ctx.lineTo(g.x + 8, gy);
+          ctx.lineTo(g.x, gy + 10);
+          ctx.lineTo(g.x - 8, gy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#a7f3d0';
+          ctx.fillRect(g.x - 2, gy - 4, 4, 4);
+        }
+
+        // Draw Laser Beams (under player head/over ground)
+        if (player.firing) {
+          const tier = LASER_TIERS[player.laserTier];
+          const cosA = Math.cos(player.aimAngle);
+          const sinA = Math.sin(player.aimAngle);
+          const perpX = -sinA;
+          const perpY = cosA;
+
+          // Twin eye origins
+          const eyeOffset = 6;
+          const forwardOffset = 10;
+          const e1x = player.x + cosA * forwardOffset + perpX * eyeOffset;
+          const e1y = player.y - 6 + sinA * forwardOffset + perpY * eyeOffset;
+          const e2x = player.x + cosA * forwardOffset - perpX * eyeOffset;
+          const e2y = player.y - 6 + sinA * forwardOffset - perpY * eyeOffset;
+
+          const end1x = e1x + cosA * tier.range;
+          const end1y = e1y + sinA * tier.range;
+          const end2x = e2x + cosA * tier.range;
+          const end2y = e2y + sinA * tier.range;
+
+          ctx.save();
+          ctx.lineCap = 'round';
+          // Outer glow
+          ctx.strokeStyle = tier.colorGlow;
+          ctx.lineWidth = tier.width * 2.2;
+          ctx.globalAlpha = 0.45;
+          ctx.beginPath();
+          ctx.moveTo(e1x, e1y); ctx.lineTo(end1x, end1y);
+          ctx.moveTo(e2x, e2y); ctx.lineTo(end2x, end2y);
+          ctx.stroke();
+
+          // Bright core
+          ctx.strokeStyle = tier.colorCore;
+          ctx.lineWidth = tier.width;
+          ctx.globalAlpha = 0.95;
+          ctx.beginPath();
+          ctx.moveTo(e1x, e1y); ctx.lineTo(end1x, end1y);
+          ctx.moveTo(e2x, e2y); ctx.lineTo(end2x, end2y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw Dots (Big and Small Spheres with Sticks!)
+        for (const d of dots) {
+          if (d.x < camX - 60 || d.x > camX + viewW + 60 || d.y < camY - 60 || d.y > camY + viewH + 60) continue;
+
+          const bob = Math.sin(d.bobPhase) * 2.5;
+          // Drop shadow
+          ctx.fillStyle = 'rgba(0,0,0,0.3)';
+          ctx.beginPath();
+          ctx.ellipse(d.x, d.y + d.radius * 0.9, d.radius * 0.85, d.radius * 0.35, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Sphere body
+          ctx.save();
+          ctx.translate(d.x, d.y + bob);
+
+          if (d.hitFlash > 0) {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(0, 0, d.radius, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (d.isMulti) {
+            // Multi-colored swirling rainbow sphere!
+            const t = performance.now() * 0.003;
+            const grad = ctx.createLinearGradient(
+              Math.cos(t) * d.radius, Math.sin(t) * d.radius,
+              -Math.cos(t) * d.radius, -Math.sin(t) * d.radius
+            );
+            grad.addColorStop(0, '#ef4444');
+            grad.addColorStop(0.25, '#facc15');
+            grad.addColorStop(0.5, '#22c55e');
+            grad.addColorStop(0.75, '#3b82f6');
+            grad.addColorStop(1, '#d946ef');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(0, 0, d.radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Outer boss ring
+            ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+          } else {
+            // 3D shaded plain sphere
+            const grad = ctx.createRadialGradient(-d.radius * 0.35, -d.radius * 0.35, d.radius * 0.15, 0, 0, d.radius);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.25, d.color);
+            grad.addColorStop(1, '#1e293b');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(0, 0, d.radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Specular highlight
+          ctx.fillStyle = 'rgba(255,255,255,0.45)';
+          ctx.beginPath();
+          ctx.ellipse(-d.radius * 0.35, -d.radius * 0.35, d.radius * 0.28, d.radius * 0.16, -0.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Eyes facing player
+          const ang = Math.atan2(player.y - d.y, player.x - d.x);
+          const ex = Math.cos(ang) * d.radius * 0.35;
+          const ey = Math.sin(ang) * d.radius * 0.35;
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(ex - 4, ey - 2, d.radius * 0.14, 0, Math.PI * 2);
+          ctx.arc(ex + 4, ey - 2, d.radius * 0.14, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Wooden Stick held by the dot!
+          ctx.save();
+          const swingOffset = d.swingTimer > 0 ? Math.sin((d.swingTimer / 0.25) * Math.PI) * 1.1 : 0;
+          ctx.rotate(ang + 0.55 - swingOffset);
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(d.radius * 0.65, -3, d.radius * 0.95, 6);
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(d.radius * 0.65, -2, d.radius * 0.95, 2.5);
+          ctx.restore();
+
+          ctx.restore();
+
+          // Health bar above every Dot
+          const barW = Math.max(28, d.radius * 1.8);
+          const barH = 5;
+          const bx = d.x - barW / 2;
+          const by = d.y - d.radius - 14;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+          const pct = Math.max(0, d.hp / d.maxHp);
+          ctx.fillStyle = d.isMulti ? '#e879f9' : '#22c55e';
+          ctx.fillRect(bx, by, barW * pct, barH);
+        }
+
+        // Draw Blocky Minecraft-style Player Character
+        drawPlayer();
+
+        // Draw Trees (canopy over ground)
+        for (const t of trees) {
+          if (t.x < camX - 80 || t.x > camX + viewW + 80 || t.y < camY - 80 || t.y > camY + viewH + 80) continue;
+          // Shadow
+          ctx.fillStyle = 'rgba(0,0,0,0.22)';
+          ctx.fillRect(t.x - t.size * 0.45, t.y + 8, t.size * 0.9, t.size * 0.35);
+          // Trunk
+          ctx.fillStyle = '#713f12';
+          ctx.fillRect(t.x - 10, t.y - 12, 20, 28);
+          ctx.fillStyle = '#854d0e';
+          ctx.fillRect(t.x - 6, t.y - 12, 8, 28);
+          // Blocky Leaves
+          const s = t.size;
+          ctx.fillStyle = '#15803d';
+          ctx.fillRect(t.x - s / 2, t.y - s * 0.9, s, s * 0.78);
+          ctx.fillStyle = '#16a34a';
+          ctx.fillRect(t.x - s / 2 + 5, t.y - s * 0.9 + 4, s - 10, s * 0.6);
+        }
+
+        // Draw Particles
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+        }
+        ctx.globalAlpha = 1;
+
+        // Draw Floating Texts
+        ctx.font = '800 13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        for (const ft of floatingTexts) {
+          ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
+
+        // Nighttime Fireflies
+        if (isNight) {
+          const nowSec = performance.now() * 0.001;
+          for (const ff of fireflies) {
+            const fx = ff.x + Math.sin(nowSec * ff.speed + ff.phase) * 18;
+            const fy = ff.y + Math.cos(nowSec * ff.speed + ff.phase) * 14;
+            if (fx < camX || fx > camX + viewW || fy < camY || fy > camY + viewH) continue;
+            const glow = 0.4 + 0.6 * Math.sin(nowSec * 3 + ff.phase);
+            ctx.fillStyle = `rgba(253, 224, 71, ${glow})`;
+            ctx.fillRect(fx, fy, 4, 4);
+          }
+        }
+
+        ctx.restore(); // end world transform
+
+        // Day / Night lighting overlay
+        if (isNight) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+          ctx.fillRect(0, 0, viewW, viewH);
+        }
+
+        // Red damage flash
+        if (damageFlash > 0) {
+          ctx.fillStyle = `rgba(239, 68, 68, ${damageFlash * 0.35})`;
+          ctx.fillRect(0, 0, viewW, viewH);
+        }
+
+        ctx.restore();
+      }
+
+      function drawPlayer() {
+        const tier = LASER_TIERS[player.laserTier];
+        const walkBob = Math.sin(player.walkTimer) * 2.5;
+
+        // Drop shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.beginPath();
+        ctx.ellipse(player.x, player.y + 20, 18, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(player.x, player.y + walkBob);
+
+        // Body (Minecraft-style cyan shirt & blue pants)
+        ctx.fillStyle = player.hitFlash > 0 ? '#fecaca' : '#1d4ed8';
+        ctx.fillRect(-10, 4, 9, 14);
+        ctx.fillRect(1, 4, 9, 14);
+
+        ctx.fillStyle = player.hitFlash > 0 ? '#fca5a5' : '#06b6d4';
+        ctx.fillRect(-12, -8, 24, 15);
+
+        // Blocky Head
+        ctx.fillStyle = player.hitFlash > 0 ? '#fee2e2' : '#f5cba7';
+        ctx.fillRect(-13, -24, 26, 20);
+        // Hair
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(-13, -24, 26, 6);
+
+        // Glowing Laser Eyes!
+        const eyeDirX = Math.cos(player.aimAngle) * 4;
+        const eyeDirY = Math.sin(player.aimAngle) * 2;
+        ctx.fillStyle = tier.eyeColor;
+        ctx.fillRect(-8 + eyeDirX, -14 + eyeDirY, 5, 5);
+        ctx.fillRect(3 + eyeDirX, -14 + eyeDirY, 5, 5);
+
+        ctx.restore();
+
+        // Player overhead health bar
+        const hpBarW = 38;
+        const hpPct = Math.max(0, player.hp / player.maxHp);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(player.x - hpBarW / 2 - 1, player.y - 34, hpBarW + 2, 6);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(player.x - hpBarW / 2, player.y - 33, hpBarW * hpPct, 4);
+
+        // Shield Visual when active!
+        if (player.shieldActive) {
+          ctx.save();
+          ctx.translate(player.x, player.y);
+          // Protective glowing bubble
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, player.radius + 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Blocky Minecraft Shield held in aim direction
+          ctx.rotate(player.aimAngle);
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(20, -14, 10, 28);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(22, -12, 6, 24);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(23, -5, 4, 10);
+          ctx.restore();
+        }
+      }
+
+      function loop(timestamp) {
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0);
+        lastTime = timestamp;
+
+        update(dt);
+        draw();
+
+        rafId = requestAnimationFrame(loop);
+      }
+
+      function resizeCanvas() {
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        canvas.style.width = `${viewW}px`;
+        canvas.style.height = `${viewH}px`;
+        draw();
+      }
+
+      function startGame() {
+        initAudio();
+        resetGame();
+        gameState = 'playing';
+        startModal.classList.add('hidden');
+        pauseModal.classList.add('hidden');
+        gameOverModal.classList.add('hidden');
+        hud.classList.remove('hidden');
+        if (isTouchDevice()) {
+          touchControls.classList.remove('hidden');
+        }
+      }
+
+      function togglePause() {
+        if (gameState === 'playing') {
+          gameState = 'paused';
+          pauseModal.classList.remove('hidden');
+        } else if (gameState === 'paused') {
+          gameState = 'playing';
+          pauseModal.classList.add('hidden');
+        }
+      }
+
+      // Event Listeners
+      window.addEventListener('resize', resizeCanvas);
+
+      window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+        if (e.code === 'KeyU') tryUpgradeLaser();
+        if (e.code === 'KeyP' || e.code === 'Escape') {
+          if (gameState === 'playing' || gameState === 'paused') togglePause();
+        }
+        if (e.code === 'Space' && gameState === 'playing') {
+          e.preventDefault();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+      });
+
+      canvas.addEventListener('mousemove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        mouse.x = e.clientX - rect.left;
+        mouse.y = e.clientY - rect.top;
+      });
+
+      canvas.addEventListener('mousedown', (e) => {
+        initAudio();
+        if (e.button === 0) mouse.leftDown = true;
+        if (e.button === 2) mouse.rightDown = true;
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (e.button === 0) mouse.leftDown = false;
+        if (e.button === 2) mouse.rightDown = false;
+      });
+
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      // Touch Joystick & Buttons
+      joystickBase.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        initAudio();
+        const t = e.changedTouches[0];
+        const rect = joystickBase.getBoundingClientRect();
+        touch.active = true;
+        touch.joyId = t.identifier;
+        touch.joyOriginX = rect.left + rect.width / 2;
+        touch.joyOriginY = rect.top + rect.height / 2;
+      }, { passive: false });
+
+      window.addEventListener('touchmove', (e) => {
+        if (touch.joyId === null) return;
+        for (const t of e.changedTouches) {
+          if (t.identifier === touch.joyId) {
+            const dx = t.clientX - touch.joyOriginX;
+            const dy = t.clientY - touch.joyOriginY;
+            const maxR = 40;
+            const dist = Math.hypot(dx, dy);
+            const clamped = Math.min(maxR, dist);
+            const ang = Math.atan2(dy, dx);
+            touch.moveX = (Math.cos(ang) * clamped) / maxR;
+            touch.moveY = (Math.sin(ang) * clamped) / maxR;
+            joystickKnob.style.transform = `translate(${Math.cos(ang) * clamped}px, ${Math.sin(ang) * clamped}px)`;
+          }
+        }
+      }, { passive: false });
+
+      window.addEventListener('touchend', (e) => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === touch.joyId) {
+            touch.joyId = null;
+            touch.moveX = 0;
+            touch.moveY = 0;
+            joystickKnob.style.transform = 'translate(0px, 0px)';
+          }
+        }
+      });
+
+      touchLaserBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        initAudio();
+        touch.active = true;
+        touch.firing = true;
+      }, { passive: false });
+      touchLaserBtn.addEventListener('touchend', () => { touch.firing = false; });
+
+      touchShieldBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        initAudio();
+        touch.active = true;
+        touch.shielding = true;
+      }, { passive: false });
+      touchShieldBtn.addEventListener('touchend', () => { touch.shielding = false; });
+
+      // UI Button Listeners
+      startBtn.addEventListener('click', startGame);
+      playAgainBtn.addEventListener('click', startGame);
+      resumeBtn.addEventListener('click', togglePause);
+      restartFromPauseBtn.addEventListener('click', startGame);
+      pauseBtn.addEventListener('click', togglePause);
+      upgradeBtn.addEventListener('click', tryUpgradeLaser);
+
+      autoFireBtn.addEventListener('click', () => {
+        autoFire = !autoFire;
+        autoFireBtn.textContent = autoFire ? 'Auto: ON' : 'Auto: OFF';
+        autoFireBtn.classList.toggle('bg-emerald-700', autoFire);
+        autoFireBtn.classList.toggle('bg-slate-800', !autoFire);
+      });
+
+      muteBtn.addEventListener('click', () => {
+        initAudio();
+        isMuted = !isMuted;
+        muteBtn.textContent = isMuted ? '🔇' : '🔊';
+      });
+
+      window.onload = () => {
+        resizeCanvas();
+        resetGame();
+        if (rafId) cancelAnimationFrame(rafId);
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>

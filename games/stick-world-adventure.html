@@ -1,0 +1,3937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Stick World Adventure — Open World Stick Figure Game</title>
+  <style>
+    :root {
+      --bg-sky: #7ec8e3;
+      --panel-bg: rgba(255, 251, 240, 0.94);
+      --panel-border: #d9b97e;
+      --ink: #2b2520;
+      --muted: #6c5f53;
+      --accent: #f59e0b;
+      --accent-dark: #d97706;
+      --green: #22c55e;
+      --green-dark: #15803d;
+      --blue: #3b82f6;
+      --red: #ef4444;
+      --shadow: 0 8px 24px rgba(43, 37, 32, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Inter", "Nunito", "Comic Sans MS", system-ui, -apple-system, sans-serif;
+      background: #4fa64f;
+      color: var(--ink);
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* HUD */
+    .hud-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+      max-width: 100%;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: var(--panel-bg);
+      border: 2px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 6px 11px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 13px;
+      line-height: 1.1;
+    }
+
+    .hearts-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex-wrap: wrap;
+      max-width: 280px;
+    }
+
+    .heart-svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 1px 1px rgba(0,0,0,0.2));
+    }
+
+    .hud-btn {
+      background: var(--panel-bg);
+      border: 2px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 7px 11px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 12.5px;
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 3px 0 #c49f5d, 0 5px 12px rgba(0,0,0,0.14);
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+
+    .hud-btn:hover { background: #fff8e6; }
+    .hud-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #c49f5d; }
+    .hud-btn.primary { background: #fde047; border-color: #ca8a04; box-shadow: 0 3px 0 #ca8a04, 0 5px 12px rgba(0,0,0,0.14); }
+    .hud-btn.green { background: #86efac; border-color: #16a34a; box-shadow: 0 3px 0 #16a34a, 0 5px 12px rgba(0,0,0,0.14); }
+    .hud-btn.blue { background: #93c5fd; border-color: #2563eb; box-shadow: 0 3px 0 #2563eb, 0 5px 12px rgba(0,0,0,0.14); }
+
+    /* Boss HP Bar */
+    #boss-bar-wrap {
+      position: absolute;
+      top: 88px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(460px, 88vw);
+      background: rgba(30, 18, 22, 0.94);
+      border: 3px solid #f59e0b;
+      border-radius: 16px;
+      padding: 8px 14px;
+      z-index: 15;
+      display: none;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+    }
+    #boss-bar-wrap.visible { display: block; }
+    #boss-bar-text {
+      color: #fef08a;
+      font-weight: 900;
+      font-size: 13px;
+      text-align: center;
+      margin-bottom: 5px;
+      letter-spacing: 0.4px;
+    }
+    .boss-track {
+      width: 100%;
+      height: 15px;
+      background: #451a03;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1.5px solid #fbbf24;
+    }
+    #boss-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #dc2626, #f97316, #facc15);
+      transition: width 0.14s ease;
+    }
+
+    /* Context Action Prompt */
+    #action-prompt {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 251, 240, 0.96);
+      border: 3px solid #eab308;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-weight: 800;
+      font-size: 14px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      animation: bouncePrompt 1.3s infinite ease-in-out;
+    }
+
+    @keyframes bouncePrompt {
+      0%, 100% { transform: translate(-50%, 0); }
+      50% { transform: translate(-50%, -4px); }
+    }
+
+    /* Toast */
+    #toast-container {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: rgba(43, 37, 32, 0.92);
+      color: #fffef8;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 13px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      border: 2px solid #f59e0b;
+      animation: toastIn 0.2s ease-out;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Minimap */
+    #minimap-wrap {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      z-index: 10;
+      background: rgba(43, 37, 32, 0.88);
+      border: 3px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 5px;
+      box-shadow: var(--shadow);
+    }
+
+    #minimap {
+      display: block;
+      width: 186px;
+      height: 124px;
+      border-radius: 9px;
+      margin: 0 auto;
+    }
+
+    .minimap-label {
+      font-size: 9.5px;
+      color: #fef3c7;
+      text-align: center;
+      font-weight: 700;
+      margin-top: 3px;
+      letter-spacing: 0.2px;
+    }
+
+    /* Touch / On-Screen Controls */
+    #touch-controls {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      z-index: 12;
+      display: none;
+      align-items: flex-end;
+      gap: 14px;
+      pointer-events: none;
+    }
+
+    #touch-controls.visible { display: flex; }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 42px);
+      grid-template-rows: repeat(3, 42px);
+      gap: 4px;
+      pointer-events: auto;
+    }
+
+    .pad-btn, .act-btn {
+      background: rgba(255, 251, 240, 0.88);
+      border: 2px solid #b48a4e;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: 15px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #9c743b;
+    }
+
+    .pad-btn:active, .pad-btn.active, .act-btn:active, .act-btn.active {
+      background: #fde047;
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #9c743b;
+    }
+
+    .action-pad {
+      display: grid;
+      grid-template-columns: repeat(2, 72px);
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .act-btn {
+      height: 44px;
+      font-size: 11.5px;
+      flex-direction: column;
+      line-height: 1.05;
+    }
+
+    /* Modals */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(25, 22, 18, 0.64);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 14px;
+    }
+
+    .overlay.hidden { display: none; }
+
+    .modal {
+      background: #fffdf5;
+      border: 4px solid #d9b97e;
+      border-radius: 22px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      background: linear-gradient(135deg, #fef08a, #fde047);
+      padding: 14px 18px;
+      border-bottom: 3px solid #d9b97e;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab-btn {
+      flex: 1;
+      min-width: 110px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 2px solid #d9b97e;
+      background: #fef9e7;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--ink);
+    }
+    .tab-btn.active { background: #f59e0b; color: #fff; border-color: #b45309; }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 10px;
+    }
+
+    .shop-card {
+      background: #fff;
+      border: 2px solid #e5d2ad;
+      border-radius: 14px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .shop-card:hover { border-color: #f59e0b; transform: translateY(-2px); }
+    .shop-card.equipped { border-color: #22c55e; background: #f0fdf4; }
+    .shop-card-top { display: flex; align-items: center; gap: 10px; }
+    .item-icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: #fef9e7;
+      border: 2px solid #ebd7b2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .item-name { font-weight: 800; font-size: 14px; line-height: 1.2; }
+    .item-desc { font-size: 12px; color: var(--muted); line-height: 1.3; }
+    .item-stat {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #15803d;
+      background: #dcfce7;
+      padding: 2px 7px;
+      border-radius: 999px;
+      align-self: flex-start;
+    }
+
+    .buy-btn {
+      margin-top: auto;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 2px solid #ca8a04;
+      background: #fde047;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 12.5px;
+      cursor: pointer;
+      color: var(--ink);
+    }
+    .buy-btn:hover:not(:disabled) { background: #facc15; }
+    .buy-btn.equip { background: #bfdbfe; border-color: #2563eb; }
+    .buy-btn.equipped { background: #86efac; border-color: #16a34a; cursor: default; }
+    .buy-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .hero-modal { max-width: 600px; text-align: center; }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      text-align: left;
+      margin: 12px 0;
+    }
+
+    .ctrl-item {
+      background: #fef9e7;
+      border: 2px solid #ebd7b2;
+      border-radius: 12px;
+      padding: 7px 10px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kbd {
+      background: #fff;
+      border: 2px solid #c49f5d;
+      border-bottom-width: 4px;
+      border-radius: 7px;
+      padding: 2px 7px;
+      font-weight: 900;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .big-cta {
+      padding: 13px 26px;
+      font-size: 17px;
+      font-weight: 900;
+      border-radius: 16px;
+      border: 3px solid #15803d;
+      background: linear-gradient(180deg, #4ade80, #22c55e);
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+      box-shadow: 0 5px 0 #15803d, 0 10px 20px rgba(0,0,0,0.2);
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .big-cta:hover { filter: brightness(1.05); }
+    .big-cta:active { transform: translateY(3px); box-shadow: 0 2px 0 #15803d; }
+    .big-cta.secondary {
+      background: linear-gradient(180deg, #60a5fa, #3b82f6);
+      border-color: #1d4ed8;
+      box-shadow: 0 5px 0 #1d4ed8, 0 10px 20px rgba(0,0,0,0.2);
+    }
+
+    .stick-ladder { display: flex; flex-direction: column; gap: 8px; }
+    .ladder-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #fff;
+      border: 2px solid #e5d2ad;
+      border-radius: 14px;
+    }
+    .ladder-row.current { border-color: #22c55e; background: #f0fdf4; }
+    .ladder-row.next { border-color: #f59e0b; background: #fffbeb; }
+
+    @media (max-width: 680px) {
+      .pill { font-size: 11px; padding: 5px 8px; }
+      .hud-btn { font-size: 11px; padding: 6px 8px; }
+      .controls-grid { grid-template-columns: 1fr; }
+      #minimap { width: 132px; height: 88px; }
+      .heart-svg { width: 16px; height: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- TOP HUD -->
+    <div class="hud-top">
+      <div class="hud-group">
+        <div class="hud-row">
+          <div class="pill" title="Your Hearts">
+            <div class="hearts-bar" id="hearts-bar"></div>
+            <span id="hearts-text" style="font-size:12px;color:#b91c1c;">5/5</span>
+          </div>
+          <div class="pill" style="background:#fef9c3;border-color:#eab308;">
+            <span>🪙</span>
+            <span id="coins-text">25</span>
+          </div>
+          <button class="hud-btn green" id="btn-eat" title="Eat food to heal (F)">
+            <span>🍎</span>
+            <span id="snacks-text">Snacks: 2</span>
+          </button>
+        </div>
+        <div class="hud-row">
+          <div class="pill" id="weapon-pill">
+            <span>🪄</span>
+            <span id="stick-text">Wood Stick</span>
+            <span style="font-size:11px;color:#15803d;background:#dcfce7;padding:2px 6px;border-radius:8px;">1ms</span>
+          </div>
+          <div class="pill" id="shield-pill">
+            <span>🛡️</span>
+            <span id="shield-text">Wooden Buckler</span>
+          </div>
+          <div class="pill" id="armor-pill">
+            <span>🦺</span>
+            <span id="armor-text">Tunic</span>
+          </div>
+          <div class="pill" id="horse-pill" style="display:none;background:#ffedd5;border-color:#ea580c;">
+            <span>🐴</span>
+            <span id="horse-text">Riding</span>
+          </div>
+          <div class="pill" id="glider-pill" style="display:none;background:#e0f2fe;border-color:#0284c7;">
+            <span>🪂</span>
+            <span>Paragliding!</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group" style="align-items:flex-end;">
+        <div class="hud-row" style="justify-content:flex-end;">
+          <button class="hud-btn primary" id="btn-shop" title="Open Village Shop when in a village (E)">🏪 Shop</button>
+          <button class="hud-btn blue" id="btn-save" title="Save your progress and respawn point (V)">💾 Save</button>
+          <button class="hud-btn" id="btn-music" title="Toggle music and sounds">🎵 Music: On</button>
+          <button class="hud-btn" id="btn-touch-toggle" title="Show or hide on-screen buttons">🎮 Pad</button>
+          <button class="hud-btn" id="btn-help" title="How to play">❓ Help</button>
+        </div>
+        <div class="hud-row" style="justify-content:flex-end;">
+          <div class="pill" id="zone-pill" style="font-size:12px;">
+            <span>📍</span>
+            <span id="zone-text">Oakwood Village (Safe)</span>
+          </div>
+          <div class="pill" id="ice-seals-pill" style="font-size:11.5px;display:none;background:#e0f2fe;border-color:#0284c7;">
+            <span>❄️</span>
+            <span id="ice-seals-text">Ice Seals: 0/3</span>
+          </div>
+          <div class="pill" id="respawn-pill" style="font-size:11.5px;display:none;background:#fce7f3;border-color:#ec4899;">
+            <span>🐷</span>
+            <span id="respawn-text">0 defeated</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOSS BAR (Castle Dungeon) -->
+    <div id="boss-bar-wrap">
+      <div id="boss-bar-text">👑 KING BOAR — CASTLE BOSS PIG</div>
+      <div class="boss-track"><div id="boss-bar-fill"></div></div>
+    </div>
+
+    <!-- TOASTS -->
+    <div id="toast-container"></div>
+
+    <!-- CONTEXT PROMPT -->
+    <button id="action-prompt" type="button"></button>
+
+    <!-- ON-SCREEN TOUCH CONTROLS -->
+    <div id="touch-controls">
+      <div class="dpad">
+        <div></div>
+        <button class="pad-btn" data-key="ArrowUp" aria-label="Up">▲</button>
+        <div></div>
+        <button class="pad-btn" data-key="ArrowLeft" aria-label="Left">◀</button>
+        <button class="pad-btn" data-key="ArrowDown" aria-label="Down">▼</button>
+        <button class="pad-btn" data-key="ArrowRight" aria-label="Right">▶</button>
+      </div>
+      <div class="action-pad">
+        <button class="act-btn" id="pad-attack" style="background:#fecaca;border-color:#dc2626;">⚔️<span>Attack</span></button>
+        <button class="act-btn" id="pad-shield" style="background:#bfdbfe;border-color:#2563eb;">🛡️<span>Shield</span></button>
+        <button class="act-btn" id="pad-jump" style="background:#fef08a;border-color:#ca8a04;">🪂<span>Jump/Glide</span></button>
+        <button class="act-btn" id="pad-interact" style="background:#bbf7d0;border-color:#16a34a;">🚪<span>Use/Ride</span></button>
+      </div>
+    </div>
+
+    <!-- MINIMAP -->
+    <div id="minimap-wrap">
+      <canvas id="minimap" width="186" height="124"></canvas>
+      <div class="minimap-label">🏰 Castle • 🌋 Volcano • ❄️ Ice • 🟩 Village</div>
+    </div>
+
+    <!-- TITLE / START MODAL -->
+    <div class="overlay" id="title-overlay">
+      <div class="modal hero-modal">
+        <div class="modal-header" style="justify-content:center;">
+          <h2>⚔️ Stick World Adventure 🌋❄️🏰</h2>
+        </div>
+        <div class="modal-body">
+          <p style="margin:0 0 10px;font-size:13.5px;line-height:1.45;color:#443b33;">
+            Explore a massive open world with heroic adventure music! Brave the <strong>Volcano Evil Keep</strong> (SE) with fortress puzzles, unlock the <strong>Frozen Ancient Kingdom's Central Hall</strong> (NE) via 3 ice puzzles, conquer <strong>Tiny Houses</strong>, glide off <strong>Ramps</strong>, and battle the super-powered <strong>King Boar</strong> in the Central Castle!
+          </p>
+          <div class="controls-grid">
+            <div class="ctrl-item"><span class="kbd">← ↑ ↓ →</span> Move or steer paraglider</div>
+            <div class="ctrl-item"><span class="kbd">Space</span> Jump 2 ft / Tap mid-air to Paraglide!</div>
+            <div class="ctrl-item"><span class="kbd">Shift</span> Hold to block sticks, spins &amp; fireballs</div>
+            <div class="ctrl-item"><span class="kbd">Enter</span> Fast stick attack (1ms recharge!)</div>
+            <div class="ctrl-item"><span class="kbd">E</span> Enter Castle, Volcano Keep, Ice Hall, Houses, Shop, Horse</div>
+            <div class="ctrl-item"><span class="kbd">F</span> Eat snack &nbsp;|&nbsp; <span class="kbd">V</span> Save flag</div>
+          </div>
+          <p style="margin:6px 0 14px;font-size:12px;color:#6c5f53;">
+            🔴 <strong>Red Pigs</strong> (½❤️, Lunge) • 🔵 <strong>Blue Pigs</strong> (1❤️, Spin &amp; Slam) • 🌋🔥 Fire &amp; ❄️ Ice Pigmen • 5-min respawn.<br />
+            💾 If you faint, you respawn at your save and <strong>keep everything you own!</strong>
+          </p>
+          <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+            <button class="big-cta" id="btn-start-new">🌟 Play Adventure!</button>
+            <button class="big-cta secondary" id="btn-continue-save" style="display:none;">💾 Continue Saved Game</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VILLAGE SHOP MODAL -->
+    <div class="overlay hidden" id="shop-overlay">
+      <div class="modal">
+        <div class="modal-header">
+          <h2 id="shop-title">🏪 Oakwood Village Shop</h2>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="pill" style="background:#fff;border-color:#ca8a04;">🪙 <span id="shop-coins">25</span></span>
+            <button class="hud-btn" id="btn-close-shop">✖ Close</button>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="sticks">🪄 Stick Upgrades</button>
+            <button class="tab-btn" data-tab="shields">🛡️ Shields (10)</button>
+            <button class="tab-btn" data-tab="armor">🦺 Armor &amp; 🍎 Food</button>
+          </div>
+          <div id="shop-content"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HELP MODAL -->
+    <div class="overlay hidden" id="help-overlay">
+      <div class="modal hero-modal">
+        <div class="modal-header">
+          <h2>❓ How to Play</h2>
+          <button class="hud-btn" id="btn-close-help">✖ Close</button>
+        </div>
+        <div class="modal-body">
+          <div class="controls-grid">
+            <div class="ctrl-item"><span class="kbd">← ↑ ↓ →</span> Walk, gallop, or glide</div>
+            <div class="ctrl-item"><span class="kbd">Space</span> Jump 2 ft; press in mid-air to Paraglide!</div>
+            <div class="ctrl-item"><span class="kbd">Shift</span> Hold to block sticks, spins &amp; fireballs</div>
+            <div class="ctrl-item"><span class="kbd">Enter</span> Fast stick attack (1ms recharge)</div>
+            <div class="ctrl-item"><span class="kbd">E</span> Enter Castle / Keep / Ice Hall / Houses / Shop / Horse</div>
+            <div class="ctrl-item"><span class="kbd">F</span> Eat a healing snack from your bag</div>
+            <div class="ctrl-item"><span class="kbd">V</span> Save your game &amp; respawn flag here</div>
+            <div class="ctrl-item"><span class="kbd">Esc</span> Close menus</div>
+          </div>
+          <p style="font-size:13px;color:#574b40;line-height:1.45;margin:6px 0 0;">
+            <strong>World Regions:</strong><br />
+            • <strong>🌋 Mount Boar Volcano (Southeast):</strong> Enter the Evil Keep of Pigmen (press E) to battle Fire Pigmen &amp; solve the Lava Bridge and Fire Rune puzzles!<br />
+            • <strong>❄️ Frozen Ancient Kingdom (Northeast):</strong> Solve all <strong>3 Ice Shrine Puzzles</strong> (Rune Sequence, Ice Block Push, and Paraglider Crystal) to unlock the Grand Central Ice Hall!<br />
+            • <strong>🏰 Central Castle:</strong> Battle through to <strong>King Boar</strong>—dodge his Raining Fire, AOE Shockwaves, Fireball Fan, and Royal Charge!
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESPAWN / FAINTED MODAL -->
+    <div class="overlay hidden" id="death-overlay">
+      <div class="modal hero-modal">
+        <div class="modal-header" style="justify-content:center;background:linear-gradient(135deg,#fecaca,#fca5a5);">
+          <h2>💫 Oh No! You Ran Out of Hearts!</h2>
+        </div>
+        <div class="modal-body">
+          <p style="font-size:15px;line-height:1.5;margin:6px 0 16px;">
+            Don't worry, hero! You <strong>keep all your coins, sticks, shields, armor, and snacks</strong>.<br />
+            Wake up with full hearts at <strong id="respawn-loc-name">your save point</strong>!
+          </p>
+          <button class="big-cta" id="btn-respawn">🚩 Respawn at Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VICTORY / BOSS DEFEATED MODAL -->
+    <div class="overlay hidden" id="victory-overlay">
+      <div class="modal hero-modal">
+        <div class="modal-header" style="justify-content:center;background:linear-gradient(135deg,#fde047,#fb923c);">
+          <h2>🏆 YOU DEFEATED KING BOAR! 🎉</h2>
+        </div>
+        <div class="modal-body">
+          <p style="font-size:15.5px;line-height:1.55;margin:6px 0 14px;color:#2b2520;">
+            The Stick Kingdom is saved! King Boar burst into a shower of golden stars and peace has returned to the meadows, volcano, and frozen kingdom!
+          </p>
+          <div id="victory-stats" style="background:#fef9e7;border:2px solid #eab308;border-radius:14px;padding:10px 14px;margin-bottom:16px;font-weight:700;font-size:13.5px;color:#574b40;"></div>
+          <button class="big-cta" id="btn-victory-restart">🔄 Play Again (Restart Adventure)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // CONSTANTS & GAME DATA
+    // =========================================================================
+    const WORLD_W = 7200;
+    const WORLD_H = 4800;
+    const DUNGEON_W = 2800;
+    const DUNGEON_H = 1200;
+    const VOLCANO_KEEP_W = 2400;
+    const VOLCANO_KEEP_H = 1100;
+    const ICE_HALL_W = 1900;
+    const ICE_HALL_H = 980;
+    const HOUSE_W = 1120;
+    const HOUSE_H = 660;
+
+    const PIXELS_PER_FOOT = 14;
+    const JUMP_HEIGHT_FT = 2;
+    const JUMP_HEIGHT_PX = JUMP_HEIGHT_FT * PIXELS_PER_FOOT; // 28px exact 2 ft
+    const GRAVITY = 1280;
+    const JUMP_VEL = Math.sqrt(2 * GRAVITY * JUMP_HEIGHT_PX);
+    const RAMP_LAUNCH_VEL = Math.sqrt(2 * GRAVITY * 124);
+    const ATTACK_COOLDOWN_MS = 1; // 1 ms attack recharge
+    const MONSTER_RESPAWN_MS = 5 * 60 * 1000; // 5 minutes
+    const SAVE_KEY = 'stick_world_adventure_save_v3';
+
+    const STICKS = [
+      { id: 0, name: 'Wood Stick',    damage: 1.0, range: 56, cost: 0,   color: '#8b5a2b', glow: null,      desc: 'A sturdy oak branch to start your journey.' },
+      { id: 1, name: 'Iron Stick',    damage: 2.0, range: 62, cost: 20,  color: '#94a3b8', glow: '#cbd5e1', desc: 'Forged iron rod — twice as strong as wood!' },
+      { id: 2, name: 'Bronze Stick',  damage: 3.5, range: 66, cost: 45,  color: '#cd7f32', glow: '#f59e0b', desc: 'Gleaming bronze staff with heavy knockback.' },
+      { id: 3, name: 'Silver Stick',  damage: 5.5, range: 70, cost: 85,  color: '#e2e8f0', glow: '#93c5fd', desc: 'Polished silver striker that shines in the sun.' },
+      { id: 4, name: 'Diamond Stick', damage: 9.0, range: 78, cost: 150, color: '#38bdf8', glow: '#67e8f9', desc: 'Legendary sparkling diamond stick of heroes!' }
+    ];
+
+    const SHIELDS = [
+      { id: 'wood_buckler',  name: 'Wooden Buckler',   cost: 0,   knockback: 230, blockArc: 1.85, color: '#a16207', trim: '#713f12', emblem: 'circle',  desc: 'Classic round wooden shield.' },
+      { id: 'acorn_shield',  name: 'Acorn Shield',     cost: 15,  knockback: 260, blockArc: 2.0,  color: '#92400e', trim: '#65a30d', emblem: 'leaf',    desc: 'Light forest shield with a lucky leaf.' },
+      { id: 'iron_kite',     name: 'Iron Kite Shield', cost: 25,  knockback: 290, blockArc: 2.1,  color: '#94a3b8', trim: '#475569', emblem: 'cross',   desc: 'Sturdy knight shield made of solid iron.' },
+      { id: 'bronze_sun',    name: 'Sunburst Bronze',  cost: 40,  knockback: 320, blockArc: 2.2,  color: '#d97706', trim: '#fef08a', emblem: 'sun',     desc: 'Bright bronze shield that bounces pigs back.' },
+      { id: 'emerald_guard', name: 'Emerald Leaf',     cost: 55,  knockback: 340, blockArc: 2.3,  color: '#16a34a', trim: '#bbf7d0', emblem: 'leaf',    desc: 'Enchanted meadow shield of the woods.' },
+      { id: 'silver_frost',  name: 'Silver Frost',     cost: 75,  knockback: 360, blockArc: 2.4,  color: '#e2e8f0', trim: '#38bdf8', emblem: 'star',    desc: 'Chilly silver shield with icy bounce.' },
+      { id: 'starlight',     name: 'Starlight Heater', cost: 95,  knockback: 390, blockArc: 2.55, color: '#4f46e5', trim: '#fde047', emblem: 'star',    desc: 'Twinkling night-sky shield for bold heroes.' },
+      { id: 'rainbow_prism', name: 'Rainbow Prism',    cost: 120, knockback: 420, blockArc: 2.75, color: '#ec4899', trim: '#facc15', emblem: 'rainbow', desc: 'Shimmers with every color of the rainbow!' },
+      { id: 'royal_dragon',  name: 'Royal Dragon',     cost: 155, knockback: 460, blockArc: 2.95, color: '#dc2626', trim: '#fbbf24', emblem: 'crown',   desc: 'Heroic crimson shield with a golden crown.' },
+      { id: 'diamond_aegis', name: 'Diamond Aegis',    cost: 200, knockback: 540, blockArc: 3.15, color: '#06b6d4', trim: '#e0f2fe', emblem: 'diamond', desc: '360° sparkling diamond shield — blocks all angles!' }
+    ];
+
+    const ARMORS = [
+      { id: 'tunic',         name: 'Adventurer Tunic', cost: 0,   bonusHearts: 0,  color: '#16a34a', helmet: null,      cape: null,      desc: 'Classic hero green tunic. Base 5 hearts.' },
+      { id: 'leather',       name: 'Ranger Leather',   cost: 25,  bonusHearts: 2,  color: '#92400e', helmet: '#78350f', cape: '#65a30d', desc: 'Adds +2 Max Hearts and a forest cape.' },
+      { id: 'iron_plate',    name: 'Iron Knight Armor',cost: 60,  bonusHearts: 4,  color: '#64748b', helmet: '#94a3b8', cape: '#dc2626', desc: 'Adds +4 Max Hearts with shiny helmet.' },
+      { id: 'gold_paladin',  name: 'Golden Hero Armor',cost: 110, bonusHearts: 6,  color: '#eab308', helmet: '#facc15', cape: '#7c3aed', desc: 'Adds +6 Max Hearts and royal purple cape.' },
+      { id: 'diamond_royal', name: 'Diamond Armor',    cost: 180, bonusHearts: 10, color: '#06b6d4', helmet: '#67e8f9', cape: '#f43f5e', desc: 'Adds +10 Max Hearts — ultimate hero gear!' }
+    ];
+
+    const FOOD_TYPES = [
+      { id: 'apple',        name: 'Crisp Apple',   heal: 1.0, emoji: '🍎', color: '#ef4444' },
+      { id: 'berries',      name: 'Sweet Berries', heal: 0.5, emoji: '🫐', color: '#6366f1' },
+      { id: 'carrot',       name: 'Crunchy Carrot',heal: 1.0, emoji: '🥕', color: '#f97316' },
+      { id: 'honey_cake',   name: 'Honey Cake',    heal: 2.0, emoji: '🍰', color: '#f59e0b' },
+      { id: 'golden_apple', name: 'Golden Apple',  heal: 4.0, emoji: '🍏', color: '#eab308' }
+    ];
+
+    const VILLAGES = [
+      { id: 'oakwood',     name: 'Oakwood Village',     x: 1350, y: 2450, radius: 260, shopX: 1350, shopY: 2350, roof: '#dc2626' },
+      { id: 'sunbrook',    name: 'Sunbrook Village',    x: 5250, y: 2550, radius: 250, shopX: 5250, shopY: 2450, roof: '#ea580c' },
+      { id: 'silvercrest', name: 'Silvercrest Village', x: 3600, y: 780,  radius: 260, shopX: 3600, shopY: 680,  roof: '#2563eb' }
+    ];
+
+    // Central Castle
+    const CASTLE = {
+      x: WORLD_W / 2,
+      y: WORLD_H / 2,
+      doorX: WORLD_W / 2,
+      doorY: WORLD_H / 2 + 125,
+      safeRadius: 210
+    };
+
+    // FIRE AREA: Mount Boar Volcano & Evil Keep of Pigmen (Southeast)
+    const VOLCANO = {
+      x: 6150,
+      y: 3920,
+      radius: 820,
+      keepX: 6150,
+      keepY: 3860,
+      doorX: 6150,
+      doorY: 3985
+    };
+
+    // ICE AREA: Frozen Ancient Kingdom & Sealed Central Hall (Northeast)
+    const ICE_KINGDOM = {
+      x: 5980,
+      y: 960,
+      radius: 860,
+      hallX: 5980,
+      hallY: 920,
+      doorX: 5980,
+      doorY: 1045
+    };
+
+    // 4 Tiny Challenge Houses
+    const TINY_HOUSES = [
+      { id: 'sky_hop',    name: 'Sky-Hop Cabin',      kind: 'parkour1', x: 2220, y: 1750, roof: '#f59e0b', desc: 'Moving Platform Parkour', rewardCoins: 55 },
+      { id: 'wind_glide', name: 'Wind-Glide Cottage', kind: 'parkour2', x: 4680, y: 1860, roof: '#06b6d4', desc: 'Ramp & Paraglider Course', rewardCoins: 65 },
+      { id: 'rune_hut',   name: 'Rune-Switch Hut',    kind: 'puzzle1',  x: 2350, y: 3450, roof: '#8b5cf6', desc: 'Memory Rune Sequence', rewardCoins: 55 },
+      { id: 'crate_lodge',name: 'Crate-Push Lodge',   kind: 'puzzle2',  x: 4520, y: 3650, roof: '#ec4899', desc: 'Star Switch Crate Puzzle', rewardCoins: 65 }
+    ];
+
+    // =========================================================================
+    // ZELDA-STYLE HEROIC ADVENTURE MUSIC & SOUND ENGINE
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.musicTimer = null;
+        this.step = 0;
+
+        this.overworldLead = [
+          466.16, 0, 349.23, 0, 466.16, 466.16, 523.25, 587.33,
+          622.25, 698.46, 0, 698.46, 698.46, 739.99, 830.61, 932.33,
+          0, 932.33, 932.33, 830.61, 739.99, 830.61, 739.99, 698.46,
+          698.46, 0, 622.25, 622.25, 698.46, 739.99, 698.46, 622.25,
+          554.37, 554.37, 622.25, 698.46, 622.25, 554.37, 523.25, 523.25,
+          587.33, 659.25, 698.46, 0, 349.23, 349.23, 466.16, 0
+        ];
+        this.overworldBass = [
+          233.08, 0, 174.61, 0, 233.08, 0, 174.61, 0,
+          196.00, 0, 174.61, 0, 155.56, 0, 233.08, 0,
+          233.08, 0, 185.00, 0, 155.56, 0, 174.61, 0,
+          174.61, 0, 155.56, 0, 174.61, 0, 155.56, 0,
+          138.59, 0, 155.56, 0, 130.81, 0, 174.61, 0,
+          174.61, 0, 174.61, 0, 174.61, 0, 233.08, 0
+        ];
+
+        this.dungeonLead = [
+          293.66, 349.23, 329.63, 293.66, 440.00, 0, 415.30, 0,
+          392.00, 349.23, 329.63, 293.66, 261.63, 293.66, 329.63, 0,
+          440.00, 466.16, 440.00, 392.00, 349.23, 329.63, 293.66, 0,
+          220.00, 261.63, 293.66, 349.23, 329.63, 0, 293.66, 0
+        ];
+        this.dungeonBass = [
+          146.83, 0, 146.83, 0, 130.81, 0, 130.81, 0,
+          116.54, 0, 116.54, 0, 110.00, 0, 110.00, 0,
+          146.83, 0, 130.81, 0, 116.54, 0, 110.00, 0,
+          98.00,  0, 110.00, 0, 130.81, 0, 146.83, 0
+        ];
+
+        // Shimmering Ice Kingdom Crystal Theme
+        this.iceLead = [
+          659.25, 783.99, 987.77, 783.99, 1046.5, 0, 987.77, 783.99,
+          659.25, 587.33, 659.25, 783.99, 587.33, 0, 493.88, 0
+        ];
+        this.iceBass = [
+          261.63, 0, 329.63, 0, 392.00, 0, 329.63, 0,
+          220.00, 0, 261.63, 0, 246.94, 0, 196.00, 0
+        ];
+
+        this.houseLead = [
+          392.00, 493.88, 587.33, 493.88, 659.25, 587.33, 493.88, 0,
+          523.25, 587.33, 659.25, 523.25, 587.33, 0, 493.88, 0
+        ];
+        this.houseBass = [
+          196.00, 0, 246.94, 0, 261.63, 0, 196.00, 0,
+          261.63, 0, 220.00, 0, 196.00, 0, 146.83, 0
+        ];
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        this.startMusic();
+      }
+
+      startMusic() {
+        if (this.musicTimer) return;
+        this.musicTimer = setInterval(() => {
+          if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+          let lead = this.overworldLead, bass = this.overworldBass, leadType = 'square', leadVol = 0.028;
+          if (state.scene === 'dungeon' || state.scene === 'volcano_keep') {
+            lead = this.dungeonLead; bass = this.dungeonBass; leadType = 'sawtooth'; leadVol = 0.025;
+          } else if (state.scene === 'ice_hall' || (state.scene === 'overworld' && dist(state.player.x, state.player.y, ICE_KINGDOM.x, ICE_KINGDOM.y) < ICE_KINGDOM.radius)) {
+            lead = this.iceLead; bass = this.iceBass; leadType = 'sine'; leadVol = 0.045;
+          } else if (state.scene === 'house') {
+            lead = this.houseLead; bass = this.houseBass; leadType = 'triangle'; leadVol = 0.045;
+          }
+          const n = lead[this.step % lead.length];
+          const b = bass[this.step % bass.length];
+          if (n > 0) {
+            this.playTone(n, 0.16, leadType, leadVol);
+            this.playTone(n * 0.5, 0.16, 'triangle', 0.018);
+          }
+          if (b > 0) this.playTone(b, 0.2, 'triangle', 0.042);
+          this.step++;
+        }, 190);
+      }
+
+      toggleMute() { this.muted = !this.muted; return !this.muted; }
+
+      playTone(freq, dur, type = 'sine', vol = 0.1, slideTo = null) {
+        if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), now + dur);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.015);
+        } catch (e) {}
+      }
+
+      sfxJump()      { this.playTone(280, 0.14, 'sine', 0.12, 590); }
+      sfxRamp()      { this.playTone(300, 0.26, 'triangle', 0.14, 920); }
+      sfxGlide()     { this.playTone(520, 0.18, 'sine', 0.07, 680); }
+      sfxSwing()     { this.playTone(430, 0.055, 'triangle', 0.08, 190); }
+      sfxHitPig()    { this.playTone(215, 0.09, 'square', 0.08, 120); }
+      sfxFire()      { this.playTone(240, 0.22, 'sawtooth', 0.09, 85); }
+      sfxIce()       { this.playTone(980, 0.16, 'sine', 0.08, 520); }
+      sfxRoar()      { this.playTone(130, 0.35, 'sawtooth', 0.13, 65); }
+      sfxPigDefeat() {
+        this.playTone(330, 0.08, 'triangle', 0.1, 440);
+        setTimeout(() => this.playTone(523, 0.12, 'triangle', 0.1, 660), 65);
+      }
+      sfxShield()    { this.playTone(760, 0.11, 'square', 0.09, 540); }
+      sfxHurt()      { this.playTone(190, 0.18, 'sawtooth', 0.09, 95); }
+      sfxCoin()      {
+        this.playTone(880, 0.07, 'sine', 0.09);
+        setTimeout(() => this.playTone(1174, 0.1, 'sine', 0.09), 55);
+      }
+      sfxEat()       {
+        this.playTone(440, 0.06, 'triangle', 0.1, 520);
+        setTimeout(() => this.playTone(587, 0.08, 'triangle', 0.1, 698), 70);
+      }
+      sfxHorse()     {
+        this.playTone(420, 0.1, 'sawtooth', 0.05, 580);
+        setTimeout(() => this.playTone(540, 0.14, 'sawtooth', 0.05, 360), 90);
+      }
+      sfxBuy()       {
+        this.playTone(523, 0.08, 'triangle', 0.11);
+        setTimeout(() => this.playTone(659, 0.08, 'triangle', 0.11), 75);
+        setTimeout(() => this.playTone(784, 0.14, 'triangle', 0.11), 150);
+      }
+      sfxSave()      {
+        this.playTone(587, 0.09, 'sine', 0.11);
+        setTimeout(() => this.playTone(880, 0.18, 'sine', 0.11), 90);
+      }
+      sfxDoor()      { this.playTone(220, 0.14, 'triangle', 0.1, 330); }
+      sfxPuzzleChime(idx) {
+        const notes = [523.25, 587.33, 659.25, 783.99, 880.00];
+        this.playTone(notes[idx % notes.length], 0.14, 'sine', 0.12);
+      }
+      sfxVictory()   {
+        const seq = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        seq.forEach((f, i) => setTimeout(() => this.playTone(f, i === seq.length - 1 ? 0.45 : 0.14, 'square', 0.08), i * 140));
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // =========================================================================
+    // WORLD GENERATION (Meadows, Woods, Mount Boar Volcano, Frozen Ancient Kingdom)
+    // =========================================================================
+    function seededRand(seed) {
+      let s = seed % 2147483647;
+      if (s <= 0) s += 2147483646;
+      return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    }
+
+    const rand = seededRand(88026);
+    const trees = [];
+    const flowers = [];
+    const jumpables = [];
+    const ramps = [];
+    const clouds = [];
+
+    function dist(x1, y1, x2, y2) { return Math.hypot(x2 - x1, y2 - y1); }
+    function inAnyVillage(x, y, pad = 0) { return VILLAGES.find(v => dist(x, y, v.x, v.y) < v.radius + pad) || null; }
+    function inCastleSafe(x, y, pad = 0) { return dist(x, y, CASTLE.x, CASTLE.y) < CASTLE.safeRadius + pad; }
+    function inVolcanoArea(x, y) { return dist(x, y, VOLCANO.x, VOLCANO.y) < VOLCANO.radius; }
+    function inIceArea(x, y)     { return dist(x, y, ICE_KINGDOM.x, ICE_KINGDOM.y) < ICE_KINGDOM.radius; }
+    function nearAnyHouse(x, y, pad = 110) { return TINY_HOUSES.some(h => dist(x, y, h.x, h.y) < pad); }
+
+    function riverCenterX(y) { return 4380 + Math.sin(y * 0.0016) * 190; }
+
+    const BRIDGES = [
+      { y: 1220, halfH: 56 },
+      { y: 2450, halfH: 56 },
+      { y: 3680, halfH: 56 }
+    ];
+
+    function isInRiver(x, y) {
+      if (y < 600 || y > WORLD_H - 350) return false;
+      for (const b of BRIDGES) if (Math.abs(y - b.y) < b.halfH) return false;
+      return Math.abs(x - riverCenterX(y)) < 48;
+    }
+
+    // Drifting clouds
+    for (let i = 0; i < 34; i++) {
+      clouds.push({ x: rand() * WORLD_W, y: rand() * WORLD_H, w: 140 + rand() * 140, h: 55 + rand() * 40, speed: 14 + rand() * 16 });
+    }
+
+    // Launch Ramps (including Ice Kingdom Paraglider Puzzle Ramp!)
+    const rampCoords = [
+      { x: 1750, y: 2420, dirX: 1,  dirY: 0 },
+      { x: 2550, y: 2150, dirX: 1,  dirY: 0 },
+      { x: 3150, y: 2700, dirX: 1,  dirY: -0.4 },
+      { x: 4080, y: 2400, dirX: 1,  dirY: 0 },
+      { x: 4680, y: 2420, dirX: -1, dirY: 0 },
+      { x: 4100, y: 1220, dirX: 1,  dirY: 0 },
+      { x: 4100, y: 3680, dirX: 1,  dirY: 0 },
+      { x: 3600, y: 1350, dirX: 0,  dirY: 1 },
+      { x: 3600, y: 3350, dirX: 0,  dirY: -1 },
+      { x: 1400, y: 1500, dirX: 1,  dirY: 0.4 },
+      { x: 1520, y: 3550, dirX: 1,  dirY: -0.4 },
+      { x: 5450, y: 3450, dirX: 1,  dirY: 0.4 },  // Launch into Volcano!
+      { x: 5980, y: 1480, dirX: 0,  dirY: -1 },   // ICE KINGDOM PUZZLE 3 RAMP (glide through Frost Crystal!)
+      { x: 5300, y: 1120, dirX: 1,  dirY: 0 }
+    ];
+    for (const rc of rampCoords) ramps.push({ ...rc, w: 66, h: 46 });
+
+    // Trees (green in meadows, snow-capped pines in Ice Kingdom, obsidian rocks in Volcano)
+    for (let i = 0; i < 420; i++) {
+      const tx = 90 + rand() * (WORLD_W - 180);
+      const ty = 90 + rand() * (WORLD_H - 180);
+      if (inAnyVillage(tx, ty, 50) || inCastleSafe(tx, ty, 75) || nearAnyHouse(tx, ty, 130)) continue;
+      if (dist(tx, ty, VOLCANO.keepX, VOLCANO.keepY) < 280) continue;
+      if (dist(tx, ty, ICE_KINGDOM.hallX, ICE_KINGDOM.hallY) < 380) continue;
+      if (isInRiver(tx, ty) || Math.abs(tx - riverCenterX(ty)) < 85) continue;
+      if (ramps.some(r => dist(tx, ty, r.x, r.y) < 95)) continue;
+      const isIce = inIceArea(tx, ty);
+      const isVolc = inVolcanoArea(tx, ty);
+      trees.push({
+        x: tx, y: ty, r: 22 + rand() * 16,
+        biome: isVolc ? 'volcano' : (isIce ? 'ice' : 'forest'),
+        hue: isIce ? '#bae6fd' : (rand() > 0.35 ? '#2e8b57' : '#3ca35a'),
+        hasApples: !isIce && !isVolc && rand() > 0.72,
+        phase: rand() * Math.PI * 2
+      });
+    }
+
+    const flowerColors = ['#fef08a', '#f472b6', '#93c5fd', '#ffffff', '#fb923c', '#c084fc'];
+    for (let i = 0; i < 500; i++) {
+      const fx = 60 + rand() * (WORLD_W - 120);
+      const fy = 60 + rand() * (WORLD_H - 120);
+      if (inVolcanoArea(fx, fy) || inIceArea(fx, fy)) continue;
+      flowers.push({ x: fx, y: fy, c: flowerColors[Math.floor(rand() * flowerColors.length)], r: 3 + rand() * 2.5, phase: rand() * Math.PI * 2 });
+    }
+
+    for (let i = 0; i < 50; i++) {
+      const lx = 220 + rand() * (WORLD_W - 440);
+      const ly = 220 + rand() * (WORLD_H - 440);
+      if (inAnyVillage(lx, ly, 50) || inCastleSafe(lx, ly, 80) || inVolcanoArea(lx, ly) || inIceArea(lx, ly) || nearAnyHouse(lx, ly, 120) || isInRiver(lx, ly)) continue;
+      jumpables.push({ x: lx, y: ly, w: 60, h: 16, type: rand() > 0.5 ? 'log' : 'fence' });
+    }
+
+    // =========================================================================
+    // GAME STATE
+    // =========================================================================
+    const state = {
+      started: false,
+      dead: false,
+      victory: false,
+      shopOpen: false,
+      scene: 'overworld', // 'overworld' | 'dungeon' | 'volcano_keep' | 'ice_hall' | 'house'
+      activeHouseId: null,
+      activeVillage: null,
+      shopTab: 'sticks',
+      lastTime: 0,
+      time: 0,
+      pigsDefeatedTotal: 0,
+      completedHouses: [],
+      returnPos: { x: 1350, y: 2520 },
+
+      // Ice Kingdom 3 Outdoor Puzzles (must solve all 3 to unlock Grand Central Ice Hall!)
+      icePuzzles: {
+        seal1: false, // Rune Sequence (West of Ice Hall)
+        seal2: false, // Ice Block Push (East of Ice Hall)
+        seal3: false, // Paraglider Frost Crystal (South of Ice Hall)
+        runeOrder: [1, 2, 0],
+        runeProgress: 0,
+        runeCooldown: 0,
+        runes: [
+          { id: 0, label: '1', x: 5400, y: 770, lit: false },
+          { id: 1, label: '2', x: 5490, y: 920, lit: false },
+          { id: 2, label: '3', x: 5360, y: 1030, lit: false }
+        ],
+        iceBlock: { x: 6430, y: 920 },
+        iceSwitch: { x: 6620, y: 920 },
+        glideCrystal: { x: 5980, y: 1310, z: 58 }
+      },
+      iceHallClaimed: false,
+
+      // Volcano Evil Keep Puzzles & State
+      volcanoKeep: {
+        braziers: [
+          { id: 0, x: 760, y: 300, lit: false },
+          { id: 1, x: 760, y: 800, lit: false },
+          { id: 2, x: 1120, y: 550, lit: false }
+        ],
+        bridgeLowered: false,
+        runeOrder: [2, 0, 1],
+        runeProgress: 0,
+        runeCooldown: 0,
+        runes: [
+          { id: 0, label: '🔥1', x: 1780, y: 330, lit: false },
+          { id: 1, label: '🔥2', x: 1960, y: 550, lit: false },
+          { id: 2, label: '🔥3', x: 1780, y: 770, lit: false }
+        ],
+        vaultUnlocked: false,
+        vaultClaimed: false
+      },
+
+      player: {
+        x: 1350, y: 2520, z: 0, vz: 0, gliding: false,
+        facingX: 1, facingY: 0, facingAngle: 0,
+        hp: 5.0, maxHp: 5.0, coins: 25, stickTier: 0,
+        ownedShields: ['wood_buckler'], equippedShield: 'wood_buckler',
+        ownedArmors: ['tunic'], equippedArmor: 'tunic',
+        snacks: 2, ridingHorseId: null, isShielding: false,
+        lastAttackMs: 0, attackAnim: 0, attackSwingDir: 1,
+        invulnTimer: 0, walkCycle: 0, squash: 0, jumpPeakNotice: 0, dustTimer: 0
+      },
+      savePoint: { x: 1350, y: 2520, zoneName: 'Oakwood Village', snapshot: null },
+      horses: [],
+      pigs: [],
+      dungeonPigs: [],
+      volcanoPigs: [],
+      iceHallPigs: [],
+      boss: null,
+      houseState: null,
+      foods: [],
+      drops: [],
+      projectiles: [], // Fireballs & Ice Shards from enemies & boss!
+      meteors: [],     // King Boar Raining Fire meteors!
+      telegraphs: [],  // Ground warning circles for AOE attacks!
+      particles: [],
+      floatingTexts: [],
+      shockwaves: []
+    };
+
+    function createInitialHorses() {
+      const specs = [
+        { id: 'h1',  name: 'Clover',    x: 1580, y: 2480, coat: '#a0522d', mane: '#4a2511' },
+        { id: 'h2',  name: 'Buttercup', x: 1120, y: 2640, coat: '#eab308', mane: '#fef08a' },
+        { id: 'h3',  name: 'Cloud',     x: 3340, y: 880,  coat: '#f1f5f9', mane: '#cbd5e1' },
+        { id: 'h4',  name: 'Pepper',    x: 3860, y: 860,  coat: '#64748b', mane: '#1e293b' },
+        { id: 'h5',  name: 'Ginger',    x: 5000, y: 2540, coat: '#c2410c', mane: '#7c2d12' },
+        { id: 'h6',  name: 'Maple',     x: 5480, y: 2400, coat: '#92400e', mane: '#451a03' },
+        { id: 'h7',  name: 'Star',      x: 2700, y: 3150, coat: '#57534e', mane: '#fafaf9' },
+        { id: 'h8',  name: 'Mocha',     x: 4100, y: 3420, coat: '#78350f', mane: '#292524' },
+        { id: 'h9',  name: 'Breeze',    x: 2250, y: 1450, coat: '#d97706', mane: '#fef3c7' },
+        { id: 'h10', name: 'Frosty',    x: 5150, y: 1320, coat: '#e2e8f0', mane: '#38bdf8' }
+      ];
+      return specs.map(h => ({ ...h, facingX: 1, walkCycle: 0, wanderTimer: 2 + rand() * 3, vx: 0, vy: 0 }));
+    }
+
+    // Stronger Pigs with Elemental Variants & Combat Moves!
+    function makePig(id, x, y, variant) {
+      // variant: 'red' | 'blue' | 'fire' | 'ice'
+      const isBlue = variant === 'blue';
+      const isFire = variant === 'fire';
+      const isIce  = variant === 'ice';
+      return {
+        id, variant, isBlue, isFire, isIce,
+        name: isFire ? 'Volcano Pigman' : (isIce ? 'Frost Pigman' : (isBlue ? 'Blue Pig Knight' : 'Red Pig')),
+        damage: (isBlue || isFire || isIce) ? 1.0 : 0.5, // Red = 1/2 heart, Blue/Fire/Ice = 1 full heart
+        homeX: x, homeY: y, x, y, z: 0, vz: 0,
+        hp: isBlue ? 15 : (isFire || isIce ? 14 : 7.5),
+        maxHp: isBlue ? 15 : (isFire || isIce ? 14 : 7.5),
+        coinReward: isBlue ? 20 : (isFire || isIce ? 22 : 10),
+        bodyColor: isFire ? '#fb923c' : (isIce ? '#7dd3fc' : (isBlue ? '#3b82f6' : '#f87171')),
+        snoutColor: isFire ? '#c2410c' : (isIce ? '#0284c7' : (isBlue ? '#1d4ed8' : '#dc2626')),
+        tunic: isFire ? '#7f1d1d' : (isIce ? '#0c4a6e' : (isBlue ? '#1e3a8a' : '#b91c1c')),
+        speed: isBlue ? 122 : (isFire || isIce ? 115 : 100),
+        facingX: 1, facingAngle: 0,
+        alive: true, respawnAt: 0,
+        attackCooldown: 0.4 + rand() * 0.6,
+        specialCooldown: 2.2 + rand() * 2.5,
+        state: 'idle', // 'idle' | 'windup_lunge' | 'lunging' | 'windup_spin' | 'spinning' | 'jumping_slam'
+        stateTimer: 0,
+        lungeVx: 0, lungeVy: 0,
+        swingAnim: 0, hurtFlash: 0,
+        knockVx: 0, knockVy: 0, walkCycle: rand() * 6
+      };
+    }
+
+    function createInitialPigs() {
+      const list = [];
+      const camps = [
+        [2050, 2450], [1850, 1950], [950, 1750],  [750, 1050],  [1550, 900],
+        [2450, 950],  [2900, 1450], [2950, 2100], [2850, 2900], [1950, 3200],
+        [1050, 3450], [850, 4150],  [1850, 4250], [2950, 4100], [3600, 3650],
+        [3600, 1650], [4200, 1850], [4200, 2950], [4850, 3200], [4950, 1850],
+        [2550, 2500], [3950, 4300], [4750, 4200], [3150, 1100]
+      ];
+      let id = 1, totalIndex = 0;
+      for (const [cx, cy] of camps) {
+        for (let i = 0; i < 3; i++) {
+          const ang = (i / 3) * Math.PI * 2 + 0.5;
+          const rad = 60 + (i % 2) * 32;
+          let px = cx + Math.cos(ang) * rad;
+          let py = cy + Math.sin(ang) * rad;
+          if (inAnyVillage(px, py, 30) || inCastleSafe(px, py, 30) || isInRiver(px, py)) px += 150;
+          const variant = (totalIndex % 3 === 2) ? 'blue' : 'red';
+          list.push(makePig('pig_' + (id++), px, py, variant));
+          totalIndex++;
+        }
+      }
+
+      // Volcano Exterior Fire Pigmen & Blue Knights (12 enemies guarding Mount Boar!)
+      const volcSpots = [
+        [5580, 3700, 'fire'], [5660, 4080, 'fire'], [5820, 3550, 'blue'], [5880, 4250, 'fire'],
+        [6350, 3480, 'fire'], [6520, 3720, 'blue'], [6550, 4180, 'fire'], [6250, 4340, 'fire'],
+        [5980, 4180, 'blue'], [6400, 4050, 'fire'], [5760, 3860, 'fire'], [6420, 3620, 'blue']
+      ];
+      for (const [vx, vy, vr] of volcSpots) list.push(makePig('pig_' + (id++), vx, vy, vr));
+
+      // Frozen Ancient Kingdom Exterior Frost Pigmen & Blue Knights (12 enemies!)
+      const iceSpots = [
+        [5380, 620, 'ice'],  [5600, 560, 'blue'], [5680, 1280, 'ice'], [5460, 1240, 'ice'],
+        [6260, 580, 'ice'],  [6520, 680, 'blue'], [6560, 1220, 'ice'], [6280, 1340, 'ice'],
+        [5760, 1180, 'blue'],[6220, 1140, 'ice'], [5580, 880, 'ice'],  [6340, 800, 'blue']
+      ];
+      for (const [ix, iy, ir] of iceSpots) list.push(makePig('pig_' + (id++), ix, iy, ir));
+
+      return list;
+    }
+
+    function createDungeonEntities() {
+      const dpigs = [];
+      const spots = [
+        [520, 450, 'red'], [560, 750, 'red'], [740, 600, 'blue'],
+        [960, 380, 'red'], [960, 820, 'red'], [1120, 600, 'blue'],
+        [1320, 440, 'red'], [1320, 760, 'red'], [1480, 600, 'blue'],
+        [1680, 390, 'fire'], [1680, 810, 'ice'], [1820, 520, 'blue'],
+        [1820, 680, 'red'], [2020, 430, 'blue'], [2020, 770, 'blue']
+      ];
+      spots.forEach(([x, y, v], idx) => dpigs.push(makePig('dpig_' + idx, x, y, v)));
+      state.dungeonPigs = dpigs;
+
+      // SUPER-POWERED KING BOAR BOSS (160 HP, 2 Phases, 5 Distinct Attacks!)
+      state.boss = {
+        name: 'King Boar',
+        x: 2480, y: 600, homeX: 2480, homeY: 600,
+        hp: 160, maxHp: 160, damage: 1.0, alive: true,
+        phase: 1,
+        facingX: -1, facingAngle: Math.PI,
+        attackCooldown: 1.2,
+        specialCooldown: 2.6,
+        specialIndex: 0,
+        action: 'chase', // 'chase' | 'windup_aoe' | 'windup_charge' | 'charging' | 'casting_rain'
+        actionTimer: 0,
+        chargeVx: 0, chargeVy: 0,
+        swingAnim: 0, hurtFlash: 0, walkCycle: 0, knockVx: 0, knockVy: 0
+      };
+
+      // Volcano Evil Keep Enemies (14 tough Fire Pigmen & Blue Knights!)
+      const vpigs = [];
+      const vSpots = [
+        [450, 360, 'fire'], [450, 740, 'fire'], [640, 550, 'blue'],
+        [880, 380, 'fire'], [880, 720, 'blue'], [1040, 460, 'fire'], [1040, 640, 'fire'],
+        [1520, 350, 'fire'], [1520, 750, 'fire'], [1660, 550, 'blue'],
+        [1860, 420, 'fire'], [1860, 680, 'fire'], [2060, 380, 'blue'], [2060, 720, 'blue']
+      ];
+      vSpots.forEach(([x, y, v], idx) => vpigs.push(makePig('vpig_' + idx, x, y, v)));
+      state.volcanoPigs = vpigs;
+
+      // Frozen Ancient Kingdom Central Hall Guardians (10 Frost Pigmen & Blue Knights!)
+      const ipigs = [];
+      const iSpots = [
+        [480, 340, 'ice'], [480, 640, 'ice'], [720, 490, 'blue'],
+        [940, 300, 'ice'], [940, 680, 'ice'], [1160, 490, 'blue'],
+        [1340, 360, 'ice'], [1340, 620, 'ice'], [1520, 420, 'blue'], [1520, 560, 'blue']
+      ];
+      iSpots.forEach(([x, y, v], idx) => ipigs.push(makePig('ipig_' + idx, x, y, v)));
+      state.iceHallPigs = ipigs;
+    }
+
+    function createInitialFoods() {
+      const list = [];
+      for (let i = 0; i < 78; i++) {
+        const fx = 150 + rand() * (WORLD_W - 300);
+        const fy = 150 + rand() * (WORLD_H - 300);
+        if (isInRiver(fx, fy)) continue;
+        const type = FOOD_TYPES[Math.floor(rand() * (rand() > 0.86 ? 5 : 4))];
+        list.push({ id: 'food_' + i, x: fx, y: fy, type, active: true, respawnAt: 0 });
+      }
+      return list;
+    }
+
+    function initWorldEntities() {
+      state.horses = createInitialHorses();
+      state.pigs = createInitialPigs();
+      state.foods = createInitialFoods();
+      createDungeonEntities();
+      state.drops = [];
+      state.projectiles = [];
+      state.meteors = [];
+      state.telegraphs = [];
+      state.particles = [];
+      state.floatingTexts = [];
+      state.shockwaves = [];
+    }
+
+    initWorldEntities();
+
+    // =========================================================================
+    // SCENE TRANSITIONS (Castle, Volcano Keep, Ice Hall, Tiny Houses)
+    // =========================================================================
+    function clearTransientCombat() {
+      state.projectiles = [];
+      state.meteors = [];
+      state.telegraphs = [];
+      state.shockwaves = [];
+    }
+
+    function enterCastleDungeon() {
+      const p = state.player;
+      state.returnPos = { x: CASTLE.doorX, y: CASTLE.doorY + 60 };
+      state.scene = 'dungeon';
+      clearTransientCombat();
+      p.ridingHorseId = null; p.gliding = false; p.z = 0; p.vz = 0;
+      p.x = 180; p.y = DUNGEON_H / 2;
+      sound.sfxDoor();
+      showToast('🏰 Entered Pig King\'s Castle! Prepare for King Boar\'s fiery attacks!');
+      updateHud();
+    }
+
+    function enterVolcanoKeep() {
+      const p = state.player;
+      state.returnPos = { x: VOLCANO.doorX, y: VOLCANO.doorY + 60 };
+      state.scene = 'volcano_keep';
+      clearTransientCombat();
+      p.ridingHorseId = null; p.gliding = false; p.z = 0; p.vz = 0;
+      p.x = 170; p.y = VOLCANO_KEEP_H / 2;
+      sound.sfxDoor();
+      showToast('🌋 Entered the Evil Keep of Pigmen! Light the 3 Flame Braziers to lower the lava bridge!');
+      updateHud();
+    }
+
+    function enterIceHall() {
+      const p = state.player;
+      state.returnPos = { x: ICE_KINGDOM.doorX, y: ICE_KINGDOM.doorY + 60 };
+      state.scene = 'ice_hall';
+      clearTransientCombat();
+      p.ridingHorseId = null; p.gliding = false; p.z = 0; p.vz = 0;
+      p.x = 170; p.y = ICE_HALL_H / 2;
+      sound.sfxDoor();
+      showToast('❄️ Entered the Frozen Ancient Kingdom\'s Central Hall!');
+      updateHud();
+    }
+
+    function enterTinyHouse(house) {
+      const p = state.player;
+      state.returnPos = { x: house.x, y: house.y + 72 };
+      state.scene = 'house';
+      state.activeHouseId = house.id;
+      clearTransientCombat();
+      p.ridingHorseId = null; p.gliding = false; p.z = 0; p.vz = 0;
+      p.x = 130; p.y = HOUSE_H / 2;
+      sound.sfxDoor();
+
+      const alreadyDone = state.completedHouses.includes(house.id);
+      if (house.kind === 'parkour1') {
+        state.houseState = {
+          house, chestOpened: alreadyDone, chestX: 980, chestY: HOUSE_H / 2,
+          platforms: [
+            { x: 60,  y: 230, w: 150, h: 200, moving: false },
+            { x: 260, y: 270, w: 105, h: 110, moving: true, baseY: 270, ampY: 120, spd: 1.5, phase: 0 },
+            { x: 420, y: 270, w: 105, h: 110, moving: true, baseY: 270, ampY: 135, spd: 1.8, phase: 2.1 },
+            { x: 585, y: 270, w: 105, h: 110, moving: true, baseY: 270, ampY: 135, spd: 1.6, phase: 4.0 },
+            { x: 750, y: 270, w: 105, h: 110, moving: true, baseY: 270, ampY: 110, spd: 2.0, phase: 1.2 },
+            { x: 900, y: 230, w: 165, h: 200, moving: false }
+          ]
+        };
+        showToast('🏠 Sky-Hop Cabin! Jump across the moving platforms to the chest!');
+      } else if (house.kind === 'parkour2') {
+        state.houseState = {
+          house, chestOpened: alreadyDone, chestX: 985, chestY: HOUSE_H / 2,
+          platforms: [
+            { x: 60,  y: 220, w: 170, h: 220, moving: false },
+            { x: 495, y: 255, w: 150, h: 150, moving: false },
+            { x: 900, y: 220, w: 165, h: 220, moving: false }
+          ],
+          ramps: [
+            { x: 195, y: HOUSE_H / 2, dirX: 1, dirY: 0, w: 62, h: 46 },
+            { x: 605, y: HOUSE_H / 2, dirX: 1, dirY: 0, w: 62, h: 46 }
+          ]
+        };
+        showToast('🏠 Wind-Glide Cottage! Jump off the ramps & press Space to Paraglide!');
+      } else if (house.kind === 'puzzle1') {
+        state.houseState = {
+          house, chestOpened: alreadyDone, chestX: 960, chestY: HOUSE_H / 2,
+          solved: alreadyDone, order: [2, 0, 3, 1], progress: 0, stepCooldown: 0,
+          plates: [
+            { id: 0, label: '1', color: '#3b82f6', x: 380, y: 210, lit: false },
+            { id: 1, label: '2', color: '#22c55e', x: 640, y: 210, lit: false },
+            { id: 2, label: '3', color: '#f59e0b', x: 380, y: 450, lit: false },
+            { id: 3, label: '4', color: '#a855f7', x: 640, y: 450, lit: false }
+          ]
+        };
+        showToast('🏠 Rune-Switch Hut! Step on the floor runes in the order shown at the top!');
+      } else {
+        state.houseState = {
+          house, chestOpened: alreadyDone, chestX: 980, chestY: HOUSE_H / 2, solved: alreadyDone,
+          switches: [{ x: 740, y: 190 }, { x: 740, y: 330 }, { x: 740, y: 470 }],
+          crates:   [{ x: 390, y: 200 }, { x: 460, y: 330 }, { x: 390, y: 460 }],
+          resetBtn: { x: 200, y: 550 }
+        };
+        showToast('🏠 Crate-Push Lodge! Push all 3 crates onto the golden ⭐ switches!');
+      }
+      updateHud();
+    }
+
+    function exitToOverworld() {
+      const p = state.player;
+      state.scene = 'overworld';
+      state.activeHouseId = null;
+      state.houseState = null;
+      clearTransientCombat();
+      p.x = state.returnPos.x; p.y = state.returnPos.y;
+      p.z = 0; p.vz = 0; p.gliding = false;
+      sound.sfxDoor();
+      document.getElementById('boss-bar-wrap').classList.remove('visible');
+      updateHud();
+    }
+
+    // =========================================================================
+    // SAVE & LOAD SYSTEM (Keep EVERYTHING on death!)
+    // =========================================================================
+    function getZoneName(x, y) {
+      if (state.scene === 'dungeon') return '🏰 Pig King\'s Castle Dungeon';
+      if (state.scene === 'volcano_keep') return '🌋 Evil Keep of Pigmen';
+      if (state.scene === 'ice_hall') return '❄️ Frozen Kingdom Central Hall';
+      if (state.scene === 'house' && state.houseState) return '🏠 ' + state.houseState.house.name;
+      const v = inAnyVillage(x, y);
+      if (v) return v.name + ' (Safe)';
+      if (inVolcanoArea(x, y)) return '🌋 Mount Boar Volcano';
+      if (inIceArea(x, y)) return '❄️ Frozen Ancient Kingdom';
+      if (inCastleSafe(x, y, 40)) return 'Castle Courtyard';
+      if (x < 2400 && y < 1800) return 'Whispering Woods';
+      if (y > 3300) return 'Southern Wilds';
+      return 'Hyrule-Style Meadow';
+    }
+
+    function buildSaveSnapshot() {
+      const p = state.player;
+      const saveX = state.scene === 'overworld' ? Math.round(p.x) : state.returnPos.x;
+      const saveY = state.scene === 'overworld' ? Math.round(p.y) : state.returnPos.y;
+      return {
+        x: saveX, y: saveY, zoneName: getZoneName(saveX, saveY),
+        hp: p.hp, maxHp: p.maxHp, coins: p.coins, stickTier: p.stickTier,
+        ownedShields: [...p.ownedShields], equippedShield: p.equippedShield,
+        ownedArmors: [...p.ownedArmors], equippedArmor: p.equippedArmor,
+        snacks: p.snacks, completedHouses: [...state.completedHouses],
+        pigsDefeatedTotal: state.pigsDefeatedTotal,
+        iceSeals: [state.icePuzzles.seal1, state.icePuzzles.seal2, state.icePuzzles.seal3],
+        iceHallClaimed: state.iceHallClaimed,
+        volcanoVaultClaimed: state.volcanoKeep.vaultClaimed,
+        pigs: state.pigs.map(g => ({ id: g.id, alive: g.alive, respawnAt: g.respawnAt }))
+      };
+    }
+
+    function saveGame(silent = false) {
+      const snap = buildSaveSnapshot();
+      state.savePoint = { x: snap.x, y: snap.y, zoneName: snap.zoneName, snapshot: snap };
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(snap)); } catch (e) {}
+      if (!silent) {
+        sound.sfxSave();
+        showToast('💾 Saved at ' + snap.zoneName + '! You keep all gear if you faint.');
+        spawnFloatingText(state.player.x, state.player.y - 52, 'Saved! 🚩', '#3b82f6');
+      }
+    }
+
+    function loadSavedSnapshot() {
+      try { const raw = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; }
+      catch (e) { return null; }
+    }
+
+    function applySnapshot(snap) {
+      if (!snap) return;
+      const p = state.player;
+      state.scene = 'overworld';
+      p.x = snap.x ?? 1350; p.y = snap.y ?? 2520; p.z = 0; p.vz = 0; p.gliding = false;
+      p.maxHp = snap.maxHp ?? 5.0;
+      p.hp = Math.min(p.maxHp, Math.max(1, snap.hp ?? p.maxHp));
+      p.coins = snap.coins ?? 25;
+      p.stickTier = snap.stickTier ?? 0;
+      p.ownedShields = Array.isArray(snap.ownedShields) ? [...snap.ownedShields] : ['wood_buckler'];
+      p.equippedShield = snap.equippedShield || 'wood_buckler';
+      p.ownedArmors = Array.isArray(snap.ownedArmors) ? [...snap.ownedArmors] : ['tunic'];
+      p.equippedArmor = snap.equippedArmor || 'tunic';
+      p.snacks = snap.snacks ?? 2;
+      state.completedHouses = Array.isArray(snap.completedHouses) ? [...snap.completedHouses] : [];
+      state.pigsDefeatedTotal = snap.pigsDefeatedTotal ?? 0;
+      if (Array.isArray(snap.iceSeals)) {
+        state.icePuzzles.seal1 = !!snap.iceSeals[0];
+        state.icePuzzles.seal2 = !!snap.iceSeals[1];
+        state.icePuzzles.seal3 = !!snap.iceSeals[2];
+      }
+      state.iceHallClaimed = !!snap.iceHallClaimed;
+      state.volcanoKeep.vaultClaimed = !!snap.volcanoVaultClaimed;
+      p.ridingHorseId = null; p.invulnTimer = 1.5;
+
+      if (Array.isArray(snap.pigs)) {
+        const now = Date.now();
+        const byId = new Map(snap.pigs.map(g => [g.id, g]));
+        for (const pig of state.pigs) {
+          const rec = byId.get(pig.id);
+          if (rec) {
+            if (!rec.alive && rec.respawnAt > now) { pig.alive = false; pig.respawnAt = rec.respawnAt; }
+            else { pig.alive = true; pig.hp = pig.maxHp; pig.x = pig.homeX; pig.y = pig.homeY; pig.respawnAt = 0; }
+          }
+        }
+      }
+      state.savePoint = { x: p.x, y: p.y, zoneName: snap.zoneName || getZoneName(p.x, p.y), snapshot: snap };
+      updateHud();
+    }
+
+    if (loadSavedSnapshot()) document.getElementById('btn-continue-save').style.display = 'inline-flex';
+
+    // =========================================================================
+    // INPUT HANDLING
+    // =========================================================================
+    const keys = new Set();
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', ' '].includes(e.key) || e.code === 'Space') e.preventDefault();
+      if (!state.started) { if (e.key === 'Enter' || e.code === 'Space') startNewOrContinue(false); return; }
+      if (state.victory)  { if (e.key === 'Enter' || e.code === 'Space') restartFullGame(); return; }
+      if (state.dead)     { if (e.key === 'Enter' || e.code === 'Space') respawnAtSave(); return; }
+      if (e.key === 'Escape') { closeAllModals(); return; }
+      if (state.shopOpen || !document.getElementById('help-overlay').classList.contains('hidden')) return;
+
+      const isRepeat = keys.has(e.code);
+      keys.add(e.code); keys.add(e.key);
+
+      if (e.code === 'Space' && !isRepeat) tryJumpOrGlide();
+      else if (e.key === 'Enter' || e.code === 'Enter') tryAttack();
+      else if ((e.key === 'e' || e.key === 'E') && !isRepeat) tryInteract();
+      else if ((e.key === 'f' || e.key === 'F') && !isRepeat) eatSnack();
+      else if ((e.key === 'v' || e.key === 'V') && !isRepeat) saveGame();
+    });
+
+    window.addEventListener('keyup', (e) => { keys.delete(e.code); keys.delete(e.key); });
+    window.addEventListener('blur', () => { keys.clear(); });
+
+    // =========================================================================
+    // PLAYER ACTIONS
+    // =========================================================================
+    function getEquippedShield() { return SHIELDS.find(s => s.id === state.player.equippedShield) || SHIELDS[0]; }
+    function getEquippedArmor()  { return ARMORS.find(a => a.id === state.player.equippedArmor) || ARMORS[0]; }
+    function getEquippedStick()  { return STICKS[state.player.stickTier] || STICKS[0]; }
+    function getIceSealCount()   { return (state.icePuzzles.seal1 ? 1 : 0) + (state.icePuzzles.seal2 ? 1 : 0) + (state.icePuzzles.seal3 ? 1 : 0); }
+
+    function onAnyRamp(x, y) {
+      const list = state.scene === 'overworld' ? ramps : (state.scene === 'house' && state.houseState && state.houseState.ramps ? state.houseState.ramps : []);
+      return list.find(r => Math.abs(x - r.x) < r.w * 0.65 && Math.abs(y - r.y) < r.h * 0.65) || null;
+    }
+
+    function tryJumpOrGlide() {
+      const p = state.player;
+      if (p.z <= 0.5) {
+        const ramp = onAnyRamp(p.x, p.y);
+        if (ramp) {
+          p.vz = RAMP_LAUNCH_VEL;
+          p.gliding = false; p.squash = 0.25;
+          sound.sfxRamp();
+          spawnParticles(p.x, p.y, '#38bdf8', 14, 150);
+          spawnFloatingText(p.x, p.y - 54, 'RAMP LAUNCH! Press Space to Glide! 🪂', '#38bdf8');
+        } else {
+          p.vz = JUMP_VEL; p.squash = 0.22; p.jumpPeakNotice = 0.6;
+          sound.sfxJump();
+          spawnParticles(p.x, p.y, '#fef08a', 6, 65);
+        }
+      } else if (!p.gliding && p.z > 10 && !p.ridingHorseId) {
+        p.gliding = true;
+        if (p.vz < 0) p.vz = -30;
+        sound.sfxGlide();
+        spawnParticles(p.x, p.y - p.z - 40, '#e0f2fe', 10, 90);
+        updateHud();
+      } else if (p.gliding) {
+        p.gliding = false;
+        updateHud();
+      }
+    }
+
+    function getActivePigList() {
+      if (state.scene === 'overworld') return state.pigs;
+      if (state.scene === 'dungeon') return state.dungeonPigs;
+      if (state.scene === 'volcano_keep') return state.volcanoPigs;
+      if (state.scene === 'ice_hall') return state.iceHallPigs;
+      return [];
+    }
+
+    function tryAttack() {
+      const now = performance.now();
+      const p = state.player;
+      if (now - p.lastAttackMs < ATTACK_COOLDOWN_MS) return; // 1 ms recharge!
+      p.lastAttackMs = now;
+      p.attackAnim = 0.14;
+      p.attackSwingDir *= -1;
+      sound.sfxSwing();
+
+      const stick = getEquippedStick();
+      const reach = stick.range + (p.ridingHorseId ? 14 : 0);
+
+      for (const pig of getActivePigList()) {
+        if (!pig.alive) continue;
+        const dx = pig.x - p.x, dy = pig.y - p.y, d = Math.hypot(dx, dy);
+        if (d <= reach + 22) {
+          const ang = Math.atan2(dy, dx);
+          let diff = Math.abs(ang - p.facingAngle);
+          if (diff > Math.PI) diff = Math.PI * 2 - diff;
+          if (diff < 1.4 || d < 36) damagePig(pig, stick.damage, dx, dy, d || 1);
+        }
+      }
+
+      // Volcano Keep Braziers can be lit by hitting them with your stick!
+      if (state.scene === 'volcano_keep') {
+        const vk = state.volcanoKeep;
+        for (const br of vk.braziers) {
+          if (!br.lit && dist(p.x, p.y, br.x, br.y) < reach + 28) {
+            br.lit = true;
+            sound.sfxFire();
+            spawnParticles(br.x, br.y - 16, '#fb923c', 18, 140);
+            spawnFloatingText(br.x, br.y - 40, '🔥 Brazier Lit!', '#fde047');
+            if (vk.braziers.every(b => b.lit) && !vk.bridgeLowered) {
+              vk.bridgeLowered = true;
+              sound.sfxBuy();
+              showToast('🌋 All 3 Braziers lit! The Lava Drawbridge has lowered!');
+            }
+          }
+        }
+      }
+
+      if (state.scene === 'dungeon' && state.boss && state.boss.alive) {
+        const b = state.boss;
+        const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy);
+        if (d <= reach + 52) damageBoss(stick.damage, dx, dy, d || 1);
+      }
+    }
+
+    function damagePig(pig, dmg, dx, dy, d) {
+      pig.hp -= dmg;
+      pig.hurtFlash = 0.18;
+      pig.knockVx = (dx / d) * 240;
+      pig.knockVy = (dy / d) * 240;
+      sound.sfxHitPig();
+      spawnParticles(pig.x, pig.y - 18, pig.bodyColor, 7, 105);
+      spawnFloatingText(pig.x, pig.y - 44, '-' + dmg, '#fef08a');
+
+      if (pig.hp <= 0) {
+        pig.alive = false;
+        pig.respawnAt = Date.now() + MONSTER_RESPAWN_MS; // 5-minute respawn
+        state.pigsDefeatedTotal++;
+        sound.sfxPigDefeat();
+        spawnParticles(pig.x, pig.y - 14, '#fde047', 18, 165);
+        spawnFloatingText(pig.x, pig.y - 50, 'Poof! +' + pig.coinReward + '🪙', '#4ade80');
+
+        state.drops.push({ kind: 'coins', amount: pig.coinReward, x: pig.x, y: pig.y, bob: 0, scene: state.scene });
+        if (Math.random() < 0.58) {
+          const ftype = FOOD_TYPES[Math.floor(Math.random() * 4)];
+          state.drops.push({ kind: 'food', foodType: ftype, x: pig.x + (Math.random() - 0.5) * 34, y: pig.y + (Math.random() - 0.5) * 34, bob: 1, scene: state.scene });
+        }
+        updateHud();
+      }
+    }
+
+    function damageBoss(dmg, dx, dy, d) {
+      const b = state.boss;
+      b.hp -= dmg;
+      b.hurtFlash = 0.15;
+      b.knockVx = (dx / d) * 85;
+      b.knockVy = (dy / d) * 85;
+      sound.sfxHitPig();
+      spawnParticles(b.x, b.y - 36, '#fbbf24', 10, 140);
+      spawnFloatingText(b.x, b.y - 88, '-' + dmg, '#fde047');
+
+      if (b.phase === 1 && b.hp <= b.maxHp * 0.5 && b.hp > 0) {
+        b.phase = 2;
+        sound.sfxRoar();
+        state.shockwaves.push({ x: b.x, y: b.y, r: 10, maxR: 220, color: '#ef4444', life: 0.55, maxLife: 0.55 });
+        showToast('🔥 KING BOAR ENRAGED! Watch out for faster Raining Fire & AOE attacks!');
+      }
+      if (b.hp <= 0) { b.hp = 0; b.alive = false; triggerVictory(); }
+    }
+
+    function damagePlayer(fromX, fromY, amountHearts, unblockableAoe = false) {
+      const p = state.player;
+      if (p.invulnTimer > 0 || state.dead || state.victory) return false;
+      if (state.scene === 'overworld' && (inAnyVillage(p.x, p.y) || inCastleSafe(p.x, p.y))) return false;
+
+      if (p.z > 20) {
+        if (!p.gliding) spawnFloatingText(p.x, p.y - 54, 'Jumped over! ✨', '#fde047');
+        return false;
+      }
+
+      if (p.isShielding && !unblockableAoe) {
+        const shield = getEquippedShield();
+        const angToEnemy = Math.atan2(fromY - p.y, fromX - p.x);
+        let diff = Math.abs(angToEnemy - p.facingAngle);
+        if (diff > Math.PI) diff = Math.PI * 2 - diff;
+        if (diff <= shield.blockArc) {
+          sound.sfxShield();
+          spawnParticles(p.x + Math.cos(p.facingAngle) * 20, p.y - 20, '#93c5fd', 12, 140);
+          state.shockwaves.push({ x: p.x, y: p.y - 18, r: 8, maxR: 52, color: '#60a5fa', life: 0.25, maxLife: 0.25 });
+          spawnFloatingText(p.x, p.y - 52, 'Blocked! 🛡️', '#60a5fa');
+          p.invulnTimer = 0.35;
+          return true;
+        }
+      }
+
+      p.hp = Math.max(0, Math.round((p.hp - amountHearts) * 2) / 2);
+      p.invulnTimer = 0.85;
+      sound.sfxHurt();
+      spawnParticles(p.x, p.y - 20, '#ef4444', 12, 130);
+      spawnFloatingText(p.x, p.y - 52, amountHearts >= 1 ? '-1 ❤️' : '-½ ❤️', '#ef4444');
+      updateHud();
+
+      if (p.hp <= 0) triggerDeath();
+      return false;
+    }
+
+    function triggerDeath() {
+      state.dead = true;
+      keys.clear();
+      document.getElementById('respawn-loc-name').textContent = state.savePoint.zoneName;
+      document.getElementById('death-overlay').classList.remove('hidden');
+    }
+
+    function respawnAtSave() {
+      state.dead = false;
+      document.getElementById('death-overlay').classList.add('hidden');
+      const p = state.player;
+      state.scene = 'overworld';
+      state.activeHouseId = null;
+      state.houseState = null;
+      clearTransientCombat();
+      document.getElementById('boss-bar-wrap').classList.remove('visible');
+      p.x = state.savePoint.x; p.y = state.savePoint.y;
+      p.z = 0; p.vz = 0; p.gliding = false; p.ridingHorseId = null;
+      p.hp = p.maxHp; // Full hearts restored, ALL gear & coins kept!
+      p.invulnTimer = 1.6;
+      sound.sfxSave();
+      showToast('🚩 Respawned at ' + state.savePoint.zoneName + ' — all your gear & coins are safe!');
+      updateHud();
+    }
+
+    function triggerVictory() {
+      state.victory = true;
+      keys.clear();
+      clearTransientCombat();
+      sound.sfxVictory();
+      spawnParticles(state.boss.x, state.boss.y - 30, '#fde047', 44, 240);
+      spawnParticles(state.boss.x, state.boss.y - 30, '#f472b6', 32, 220);
+      document.getElementById('boss-bar-wrap').classList.remove('visible');
+      document.getElementById('victory-stats').textContent =
+        `⚔️ Stick: ${getEquippedStick().name} • 🛡️ Shields: ${state.player.ownedShields.length}/10 • 🏠 Houses: ${state.completedHouses.length}/4 • ❄️ Ice Seals: ${getIceSealCount()}/3 • 🐷 Pigs: ${state.pigsDefeatedTotal}`;
+      document.getElementById('victory-overlay').classList.remove('hidden');
+    }
+
+    function restartFullGame() {
+      state.victory = false; state.dead = false; state.scene = 'overworld';
+      state.activeHouseId = null; state.houseState = null;
+      state.completedHouses = []; state.pigsDefeatedTotal = 0;
+      state.icePuzzles.seal1 = false; state.icePuzzles.seal2 = false; state.icePuzzles.seal3 = false;
+      state.icePuzzles.runeProgress = 0; state.icePuzzles.runes.forEach(r => r.lit = false);
+      state.icePuzzles.iceBlock = { x: 6430, y: 920 };
+      state.iceHallClaimed = false;
+      state.volcanoKeep.braziers.forEach(b => b.lit = false);
+      state.volcanoKeep.bridgeLowered = false;
+      state.volcanoKeep.runes.forEach(r => r.lit = false);
+      state.volcanoKeep.runeProgress = 0;
+      state.volcanoKeep.vaultUnlocked = false;
+      state.volcanoKeep.vaultClaimed = false;
+
+      const p = state.player;
+      p.x = 1350; p.y = 2520; p.z = 0; p.vz = 0; p.gliding = false;
+      p.hp = 5.0; p.maxHp = 5.0; p.coins = 25; p.stickTier = 0;
+      p.ownedShields = ['wood_buckler']; p.equippedShield = 'wood_buckler';
+      p.ownedArmors = ['tunic']; p.equippedArmor = 'tunic';
+      p.snacks = 2; p.ridingHorseId = null; p.invulnTimer = 1.0;
+      initWorldEntities();
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      saveGame(true);
+      document.getElementById('victory-overlay').classList.add('hidden');
+      document.getElementById('boss-bar-wrap').classList.remove('visible');
+      showToast('🌟 New adventure started! Explore the kingdom anew!');
+      updateHud();
+    }
+
+    function eatSnack() {
+      const p = state.player;
+      if (p.snacks <= 0) { showToast('🍎 No snacks in your bag! Find food or buy some in a village.'); return; }
+      if (p.hp >= p.maxHp) { showToast('❤️ Your hearts are already full!'); return; }
+      p.snacks--;
+      const before = p.hp;
+      p.hp = Math.min(p.maxHp, p.hp + 1.5);
+      const gained = Math.round((p.hp - before) * 2) / 2;
+      sound.sfxEat();
+      spawnParticles(p.x, p.y - 24, '#4ade80', 10, 90);
+      spawnFloatingText(p.x, p.y - 52, '+' + gained + ' ❤️', '#22c55e');
+      updateHud();
+    }
+
+    function findNearbyHorse() {
+      if (state.scene !== 'overworld') return null;
+      const p = state.player;
+      let best = null, bestD = 74;
+      for (const h of state.horses) {
+        const d = dist(p.x, p.y, h.x, h.y);
+        if (d < bestD) { bestD = d; best = h; }
+      }
+      return best;
+    }
+
+    function findNearbyVillageShop() { return state.scene === 'overworld' ? (VILLAGES.find(v => dist(state.player.x, state.player.y, v.shopX, v.shopY) < 96) || null) : null; }
+    function findNearbyTinyHouse()   { return state.scene === 'overworld' ? (TINY_HOUSES.find(h => dist(state.player.x, state.player.y, h.x, h.y + 34) < 78) || null) : null; }
+    function isNearCastleDoor()      { return state.scene === 'overworld' && dist(state.player.x, state.player.y, CASTLE.doorX, CASTLE.doorY) < 92; }
+    function isNearVolcanoDoor()     { return state.scene === 'overworld' && dist(state.player.x, state.player.y, VOLCANO.doorX, VOLCANO.doorY) < 95; }
+    function isNearIceHallDoor()     { return state.scene === 'overworld' && dist(state.player.x, state.player.y, ICE_KINGDOM.doorX, ICE_KINGDOM.doorY) < 95; }
+
+    function tryInteract() {
+      const p = state.player;
+
+      if (state.scene === 'dungeon') {
+        if (p.x < 160 && Math.abs(p.y - DUNGEON_H / 2) < 95) { exitToOverworld(); showToast('☀️ Returned to the Castle Courtyard.'); }
+        return;
+      }
+      if (state.scene === 'volcano_keep') {
+        if (p.x < 160 && Math.abs(p.y - VOLCANO_KEEP_H / 2) < 95) { exitToOverworld(); showToast('🌋 Returned to Mount Boar Volcano.'); }
+        return;
+      }
+      if (state.scene === 'ice_hall') {
+        if (p.x < 160 && Math.abs(p.y - ICE_HALL_H / 2) < 95) { exitToOverworld(); showToast('❄️ Returned to the Frozen Ancient Kingdom.'); }
+        return;
+      }
+      if (state.scene === 'house' && state.houseState) {
+        if (p.x < 140 && Math.abs(p.y - HOUSE_H / 2) < 95) { exitToOverworld(); return; }
+        if (state.houseState.resetBtn && dist(p.x, p.y, state.houseState.resetBtn.x, state.houseState.resetBtn.y) < 55) {
+          enterTinyHouse(state.houseState.house); showToast('🔄 Crates reset!'); return;
+        }
+        return;
+      }
+
+      if (isNearCastleDoor()) { enterCastleDungeon(); return; }
+      if (isNearVolcanoDoor()) { enterVolcanoKeep(); return; }
+      if (isNearIceHallDoor()) {
+        if (getIceSealCount() >= 3) {
+          enterIceHall();
+        } else {
+          sound.sfxIce();
+          showToast(`❄️ Central Ice Hall is sealed! Solve ${3 - getIceSealCount()} more Ice Puzzle(s) around the Frozen Kingdom!`);
+        }
+        return;
+      }
+
+      const house = findNearbyTinyHouse();
+      if (house) { enterTinyHouse(house); return; }
+      const vShop = findNearbyVillageShop();
+      if (vShop) { openShop(vShop); return; }
+
+      if (p.ridingHorseId) {
+        const h = state.horses.find(x => x.id === p.ridingHorseId);
+        p.ridingHorseId = null;
+        if (h) { h.x = p.x + 28; h.y = p.y + 6; }
+        sound.sfxHorse(); showToast('🐴 Dismounted ' + (h ? h.name : 'horse') + '!');
+        updateHud(); return;
+      }
+
+      const horse = findNearbyHorse();
+      if (horse) {
+        p.ridingHorseId = horse.id; p.gliding = false; p.x = horse.x; p.y = horse.y;
+        sound.sfxHorse(); showToast('🐴 Riding ' + horse.name + '! Gallop fast!');
+        updateHud(); return;
+      }
+
+      const v = inAnyVillage(p.x, p.y);
+      if (v) openShop(v);
+    }
+
+    // =========================================================================
+    // VILLAGE SHOP UI
+    // =========================================================================
+    function openShop(village) {
+      state.activeVillage = village || inAnyVillage(state.player.x, state.player.y) || VILLAGES[0];
+      state.shopOpen = true;
+      keys.clear();
+      document.getElementById('shop-title').textContent = '🏪 ' + state.activeVillage.name + ' Shop';
+      document.getElementById('shop-overlay').classList.remove('hidden');
+      renderShop();
+    }
+
+    function closeAllModals() {
+      state.shopOpen = false;
+      document.getElementById('shop-overlay').classList.add('hidden');
+      document.getElementById('help-overlay').classList.add('hidden');
+    }
+
+    function renderShieldSvg(s) {
+      const emblem = s.emblem === 'star'
+        ? `<polygon points="20,10 22.8,16 29,16.5 24.3,20.8 25.8,27 20,23.8 14.2,27 15.7,20.8 11,16.5 17.2,16" fill="${s.trim}"/>`
+        : s.emblem === 'diamond' ? `<polygon points="20,9 28,20 20,31 12,20" fill="${s.trim}"/>`
+        : s.emblem === 'sun' ? `<circle cx="20" cy="20" r="6" fill="${s.trim}"/>`
+        : s.emblem === 'cross' ? `<rect x="18" y="10" width="4" height="20" fill="${s.trim}"/><rect x="11" y="17" width="18" height="4" fill="${s.trim}"/>`
+        : s.emblem === 'rainbow' ? `<path d="M11,24 A9,9 0 0,1 29,24" stroke="#fde047" stroke-width="3" fill="none"/><path d="M14,24 A6,6 0 0,1 26,24" stroke="#38bdf8" stroke-width="3" fill="none"/>`
+        : s.emblem === 'crown' ? `<polygon points="12,25 13,15 17,20 20,13 23,20 27,15 28,25" fill="${s.trim}"/>`
+        : `<circle cx="20" cy="20" r="5" fill="${s.trim}"/>`;
+
+      return `<svg width="36" height="36" viewBox="0 0 40 40">
+        <path d="M20 4 L34 10 L32 24 C30 31 25 35 20 37 C15 35 10 31 8 24 L6 10 Z" fill="${s.color}" stroke="${s.trim}" stroke-width="3"/>
+        ${emblem}
+      </svg>`;
+    }
+
+    function renderShop() {
+      const p = state.player;
+      document.getElementById('shop-coins').textContent = p.coins;
+      const box = document.getElementById('shop-content');
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === state.shopTab));
+
+      if (state.shopTab === 'sticks') {
+        box.innerHTML = `<div class="stick-ladder">` + STICKS.map((st, idx) => {
+          const isOwned = idx <= p.stickTier, isCurrent = idx === p.stickTier, isNext = idx === p.stickTier + 1;
+          const canBuy = isNext && p.coins >= st.cost;
+          let btnHtml = isCurrent ? `<button class="buy-btn equipped" disabled>✅ Equipped</button>`
+            : isOwned ? `<button class="buy-btn equipped" disabled>✓ Upgraded</button>`
+            : isNext ? `<button class="buy-btn" data-upgrade-stick="${idx}" ${canBuy ? '' : 'disabled'}>Upgrade (${st.cost} 🪙)</button>`
+            : `<button class="buy-btn" disabled>🔒 Unlock previous first (${st.cost} 🪙)</button>`;
+          return `<div class="ladder-row ${isCurrent ? 'current' : isNext ? 'next' : ''}">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="item-icon-box" style="background:${st.glow ? st.glow + '33' : '#fef9e7'};">
+                <svg width="34" height="34" viewBox="0 0 36 36"><line x1="7" y1="29" x2="29" y2="7" stroke="${st.color}" stroke-width="6" stroke-linecap="round"/>${st.glow ? `<circle cx="28" cy="8" r="4" fill="${st.glow}"/>` : ''}</svg>
+              </div>
+              <div><div class="item-name">${idx + 1}. ${st.name}</div><div class="item-desc">${st.desc}</div><span class="item-stat">⚔️ ${st.damage} Damage • 1ms Recharge</span></div>
+            </div>
+            <div style="flex-shrink:0;">${btnHtml}</div>
+          </div>`;
+        }).join('') + `</div>`;
+      } else if (state.shopTab === 'shields') {
+        box.innerHTML = `<div class="shop-grid">` + SHIELDS.map(s => {
+          const owned = p.ownedShields.includes(s.id), equipped = p.equippedShield === s.id;
+          let btnHtml = equipped ? `<button class="buy-btn equipped" disabled>✅ Equipped</button>`
+            : owned ? `<button class="buy-btn equip" data-equip-shield="${s.id}">Equip Shield</button>`
+            : `<button class="buy-btn" data-buy-shield="${s.id}" ${p.coins >= s.cost ? '' : 'disabled'}>Buy (${s.cost} 🪙)</button>`;
+          return `<div class="shop-card ${equipped ? 'equipped' : ''}">
+            <div class="shop-card-top"><div class="item-icon-box">${renderShieldSvg(s)}</div><div><div class="item-name">${s.name}</div><span class="item-stat">Push: ${s.knockback}</span></div></div>
+            <div class="item-desc">${s.desc}</div>${btnHtml}
+          </div>`;
+        }).join('') + `</div>`;
+      } else {
+        const armorHtml = ARMORS.map(a => {
+          const owned = p.ownedArmors.includes(a.id), equipped = p.equippedArmor === a.id;
+          let btnHtml = equipped ? `<button class="buy-btn equipped" disabled>✅ Wearing</button>`
+            : owned ? `<button class="buy-btn equip" data-equip-armor="${a.id}">Wear Armor</button>`
+            : `<button class="buy-btn" data-buy-armor="${a.id}" ${p.coins >= a.cost ? '' : 'disabled'}>Buy (${a.cost} 🪙)</button>`;
+          return `<div class="shop-card ${equipped ? 'equipped' : ''}">
+            <div class="shop-card-top"><div class="item-icon-box" style="background:${a.color}22;border-color:${a.color};"><span style="font-size:24px;">🦺</span></div><div><div class="item-name">${a.name}</div><span class="item-stat">+${a.bonusHearts} Max ❤️</span></div></div>
+            <div class="item-desc">${a.desc}</div>${btnHtml}
+          </div>`;
+        }).join('');
+        const foodHtml = `
+          <div class="shop-card"><div class="shop-card-top"><div class="item-icon-box">🍎</div><div><div class="item-name">Travel Snack</div><span class="item-stat">Heals +1.5 ❤️</span></div></div><div class="item-desc">Pack a crisp apple in your bag. Press F anytime to eat!</div><button class="buy-btn" data-buy-food="snack" ${p.coins >= 6 ? '' : 'disabled'}>Buy Snack (6 🪙)</button></div>
+          <div class="shop-card"><div class="shop-card-top"><div class="item-icon-box">🍰</div><div><div class="item-name">Village Feast</div><span class="item-stat">Full Heal ❤️</span></div></div><div class="item-desc">Warm honey cake that restores all your hearts right now!</div><button class="buy-btn" data-buy-food="feast" ${p.coins >= 12 && p.hp < p.maxHp ? '' : 'disabled'}>Eat Now (12 🪙)</button></div>
+        `;
+        box.innerHTML = `<div class="shop-grid">${armorHtml}${foodHtml}</div>`;
+      }
+    }
+
+    document.getElementById('shop-content').addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn || btn.disabled) return;
+      const p = state.player;
+      if (btn.dataset.upgradeStick !== undefined) {
+        const idx = Number(btn.dataset.upgradeStick), st = STICKS[idx];
+        if (idx === p.stickTier + 1 && p.coins >= st.cost) { p.coins -= st.cost; p.stickTier = idx; sound.sfxBuy(); showToast('🪄 Upgraded to ' + st.name + '!'); renderShop(); updateHud(); }
+      } else if (btn.dataset.buyShield) {
+        const s = SHIELDS.find(x => x.id === btn.dataset.buyShield);
+        if (s && p.coins >= s.cost && !p.ownedShields.includes(s.id)) { p.coins -= s.cost; p.ownedShields.push(s.id); p.equippedShield = s.id; sound.sfxBuy(); showToast('🛡️ Bought and equipped ' + s.name + '!'); renderShop(); updateHud(); }
+      } else if (btn.dataset.equipShield) {
+        p.equippedShield = btn.dataset.equipShield; sound.sfxShield(); renderShop(); updateHud();
+      } else if (btn.dataset.buyArmor) {
+        const a = ARMORS.find(x => x.id === btn.dataset.buyArmor);
+        if (a && p.coins >= a.cost && !p.ownedArmors.includes(a.id)) { p.coins -= a.cost; p.ownedArmors.push(a.id); equipArmor(a); sound.sfxBuy(); showToast('🦺 Wearing ' + a.name + '! Max hearts increased!'); renderShop(); updateHud(); }
+      } else if (btn.dataset.equipArmor) {
+        const a = ARMORS.find(x => x.id === btn.dataset.equipArmor);
+        if (a) { equipArmor(a); sound.sfxBuy(); renderShop(); updateHud(); }
+      } else if (btn.dataset.buyFood === 'snack' && p.coins >= 6) {
+        p.coins -= 6; p.snacks++; sound.sfxBuy(); showToast('🍎 Added a Travel Snack!'); renderShop(); updateHud();
+      } else if (btn.dataset.buyFood === 'feast' && p.coins >= 12 && p.hp < p.maxHp) {
+        p.coins -= 12; p.hp = p.maxHp; sound.sfxEat(); showToast('🍰 Yum! All hearts restored!'); renderShop(); updateHud();
+      }
+    });
+
+    function equipArmor(armor) {
+      const p = state.player;
+      p.equippedArmor = armor.id;
+      p.maxHp = 5.0 + armor.bonusHearts;
+      p.hp = Math.min(p.maxHp, p.hp + armor.bonusHearts);
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => { state.shopTab = btn.dataset.tab; renderShop(); }));
+
+    // =========================================================================
+    // HUD & TOASTS
+    // =========================================================================
+    function showToast(msg) {
+      const wrap = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'toast'; el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; setTimeout(() => el.remove(), 320); }, 2600);
+    }
+
+    function renderHeartsBar() {
+      const p = state.player, bar = document.getElementById('hearts-bar'), total = Math.ceil(p.maxHp);
+      let html = '';
+      for (let i = 0; i < total; i++) {
+        const fill = p.hp - i;
+        if (fill >= 1) html += `<svg class="heart-svg" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-9.6-9C.9 8.7 3.2 5 6.8 5c2 0 3.7 1.1 5.2 2.9C13.5 6.1 15.2 5 17.2 5c3.6 0 5.9 3.7 4.4 7-2.1 4.3-9.6 9-9.6 9z" fill="#ef4444" stroke="#991b1b" stroke-width="1.5"/></svg>`;
+        else if (fill >= 0.5) html += `<svg class="heart-svg" viewBox="0 0 24 24"><defs><clipPath id="halfH${i}"><rect x="0" y="0" width="12" height="24"/></clipPath></defs><path d="M12 21s-7.5-4.7-9.6-9C.9 8.7 3.2 5 6.8 5c2 0 3.7 1.1 5.2 2.9C13.5 6.1 15.2 5 17.2 5c3.6 0 5.9 3.7 4.4 7-2.1 4.3-9.6 9-9.6 9z" fill="#e5e7eb" stroke="#991b1b" stroke-width="1.5"/><path d="M12 21s-7.5-4.7-9.6-9C.9 8.7 3.2 5 6.8 5c2 0 3.7 1.1 5.2 2.9C13.5 6.1 15.2 5 17.2 5c3.6 0 5.9 3.7 4.4 7-2.1 4.3-9.6 9-9.6 9z" fill="#ef4444" clip-path="url(#halfH${i})"/></svg>`;
+        else html += `<svg class="heart-svg" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-9.6-9C.9 8.7 3.2 5 6.8 5c2 0 3.7 1.1 5.2 2.9C13.5 6.1 15.2 5 17.2 5c3.6 0 5.9 3.7 4.4 7-2.1 4.3-9.6 9-9.6 9z" fill="#e5e7eb" stroke="#9ca3af" stroke-width="1.5"/></svg>`;
+      }
+      bar.innerHTML = html;
+      document.getElementById('hearts-text').textContent = `${p.hp}/${p.maxHp}`;
+    }
+
+    function updateHud() {
+      const p = state.player;
+      renderHeartsBar();
+      document.getElementById('coins-text').textContent = p.coins;
+      document.getElementById('snacks-text').textContent = 'Snacks: ' + p.snacks;
+      document.getElementById('stick-text').textContent = getEquippedStick().name;
+      document.getElementById('shield-text').textContent = getEquippedShield().name;
+      document.getElementById('armor-text').textContent = getEquippedArmor().name;
+      document.getElementById('zone-text').textContent = getZoneName(p.x, p.y);
+
+      const horsePill = document.getElementById('horse-pill');
+      if (p.ridingHorseId) {
+        const h = state.horses.find(x => x.id === p.ridingHorseId);
+        horsePill.style.display = 'inline-flex';
+        document.getElementById('horse-text').textContent = 'Riding ' + (h ? h.name : 'Horse');
+      } else horsePill.style.display = 'none';
+
+      document.getElementById('glider-pill').style.display = p.gliding ? 'inline-flex' : 'none';
+
+      // Ice Kingdom Seals pill when in or near Frozen Kingdom
+      const icePill = document.getElementById('ice-seals-pill');
+      if (state.scene === 'overworld' && inIceArea(p.x, p.y)) {
+        icePill.style.display = 'inline-flex';
+        const c = getIceSealCount();
+        document.getElementById('ice-seals-text').textContent = c >= 3 ? 'Ice Hall UNLOCKED! ✨' : `Ice Seals: ${c}/3`;
+      } else {
+        icePill.style.display = 'none';
+      }
+
+      // Boss Bar
+      const bossWrap = document.getElementById('boss-bar-wrap');
+      if (state.scene === 'dungeon' && state.boss && state.boss.alive && state.player.x > 1600) {
+        bossWrap.classList.add('visible');
+        document.getElementById('boss-bar-fill').style.width = `${Math.max(0, (state.boss.hp / state.boss.maxHp) * 100)}%`;
+        const phaseTxt = state.boss.phase === 2 ? ' 🔥 ENRAGED' : '';
+        document.getElementById('boss-bar-text').textContent = `👑 KING BOAR${phaseTxt} — ${Math.ceil(state.boss.hp)} / ${state.boss.maxHp} HP`;
+      } else bossWrap.classList.remove('visible');
+
+      // 5-min Respawn Tracker
+      const now = Date.now();
+      const allPigs = [...state.pigs, ...state.dungeonPigs, ...state.volcanoPigs, ...state.iceHallPigs];
+      const defeated = allPigs.filter(g => !g.alive);
+      const rPill = document.getElementById('respawn-pill');
+      if (defeated.length > 0) {
+        const nextTs = Math.min(...defeated.map(g => g.respawnAt));
+        const remSec = Math.max(0, Math.ceil((nextTs - now) / 1000));
+        rPill.style.display = 'inline-flex';
+        document.getElementById('respawn-text').textContent = `${defeated.length} defeated • Respawn ${Math.floor(remSec / 60)}:${String(remSec % 60).padStart(2, '0')}`;
+      } else rPill.style.display = 'none';
+    }
+
+    function spawnParticles(x, y, color, count, speed) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2, sp = (0.3 + Math.random() * 0.7) * speed;
+        state.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, r: 2.8 + Math.random() * 4, color, life: 0.35 + Math.random() * 0.25, maxLife: 0.6, scene: state.scene });
+      }
+    }
+
+    function spawnFloatingText(x, y, text, color) {
+      state.floatingTexts.push({ x, y, text, color, life: 1.05, scene: state.scene });
+    }
+
+    // =========================================================================
+    // UPDATE LOOP
+    // =========================================================================
+    let lastHudTick = 0;
+
+    function update(dt) {
+      state.time += dt;
+      for (const cl of clouds) { cl.x += cl.speed * dt; if (cl.x > WORLD_W + 200) cl.x = -200; }
+      if (!state.started || state.dead || state.victory || state.shopOpen) return;
+
+      const p = state.player;
+      const nowMs = Date.now();
+      const boundsW = state.scene === 'overworld' ? WORLD_W : (state.scene === 'dungeon' ? DUNGEON_W : (state.scene === 'volcano_keep' ? VOLCANO_KEEP_W : (state.scene === 'ice_hall' ? ICE_HALL_W : HOUSE_W)));
+      const boundsH = state.scene === 'overworld' ? WORLD_H : (state.scene === 'dungeon' ? DUNGEON_H : (state.scene === 'volcano_keep' ? VOLCANO_KEEP_H : (state.scene === 'ice_hall' ? ICE_HALL_H : HOUSE_H)));
+
+      p.isShielding = (keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('Shift')) && !p.gliding;
+
+      let mx = 0, my = 0;
+      if (keys.has('ArrowLeft')) mx -= 1;
+      if (keys.has('ArrowRight')) mx += 1;
+      if (keys.has('ArrowUp')) my -= 1;
+      if (keys.has('ArrowDown')) my += 1;
+
+      if (mx !== 0 || my !== 0) {
+        const len = Math.hypot(mx, my);
+        mx /= len; my /= len;
+        p.facingX = mx; p.facingY = my; p.facingAngle = Math.atan2(my, mx);
+
+        const baseSpeed = p.gliding ? 330 : (p.ridingHorseId ? 360 : (p.isShielding ? 130 : 225));
+        const nx = Math.max(46, Math.min(boundsW - 46, p.x + mx * baseSpeed * dt));
+        const ny = Math.max(46, Math.min(boundsH - 46, p.y + my * baseSpeed * dt));
+
+        let canMove = true;
+        if (state.scene === 'overworld') {
+          if (isInRiver(nx, ny) && p.z <= 16) canMove = false;
+          if (canMove && p.z < 10) {
+            for (const jb of jumpables) {
+              if (Math.abs(nx - jb.x) < jb.w * 0.5 + 10 && Math.abs(ny - jb.y) < jb.h * 0.5 + 10) { canMove = false; break; }
+            }
+          }
+          if (canMove && p.z < 45 && dist(nx, ny, CASTLE.x, CASTLE.y - 20) < 118) canMove = false;
+          if (canMove && p.z < 45 && dist(nx, ny, VOLCANO.keepX, VOLCANO.keepY - 10) < 105) canMove = false;
+          if (canMove && p.z < 45 && dist(nx, ny, ICE_KINGDOM.hallX, ICE_KINGDOM.hallY - 10) < 105) canMove = false;
+        } else if (state.scene === 'dungeon') {
+          if (ny < 110 || ny > DUNGEON_H - 110 || nx < 70 || nx > DUNGEON_W - 80) canMove = false;
+        } else if (state.scene === 'volcano_keep') {
+          if (ny < 105 || ny > VOLCANO_KEEP_H - 105 || nx < 70 || nx > VOLCANO_KEEP_W - 80) canMove = false;
+          // Lava chasm at x = 1220..1380 until drawbridge lowered (or unless gliding high!)
+          if (canMove && nx > 1210 && nx < 1390) {
+            const onBridge = state.volcanoKeep.bridgeLowered && Math.abs(ny - VOLCANO_KEEP_H / 2) < 75;
+            if (!onBridge && p.z < 14) canMove = false;
+          }
+        } else if (state.scene === 'ice_hall') {
+          if (ny < 105 || ny > ICE_HALL_H - 105 || nx < 70 || nx > ICE_HALL_W - 80) canMove = false;
+        }
+
+        if (canMove) { p.x = nx; p.y = ny; }
+        p.walkCycle += dt * (p.ridingHorseId ? 15 : 11);
+
+        p.dustTimer -= dt;
+        if (p.z <= 1 && p.dustTimer <= 0) {
+          p.dustTimer = p.ridingHorseId ? 0.09 : 0.18;
+          const dustCol = state.scene === 'ice_hall' || inIceArea(p.x, p.y) ? '#e0f2fe' : (state.scene === 'volcano_keep' || inVolcanoArea(p.x, p.y) ? '#fb923c' : '#e7dcc8');
+          spawnParticles(p.x - mx * 8, p.y + 4, dustCol, 2, 28);
+        }
+      }
+
+      if (state.scene === 'overworld' && p.ridingHorseId) {
+        const h = state.horses.find(x => x.id === p.ridingHorseId);
+        if (h) { h.x = p.x; h.y = p.y; h.facingX = p.facingX >= 0 ? 1 : -1; if (mx !== 0 || my !== 0) h.walkCycle += dt * 15; }
+      }
+
+      if (p.z > 0 || p.vz !== 0) {
+        if (p.gliding) {
+          p.vz = Math.max(-50, p.vz - GRAVITY * 0.14 * dt);
+          p.z += p.vz * dt;
+          if (Math.random() < 0.35) spawnParticles(p.x - p.facingX * 12, p.y - p.z - 42, 'rgba(255,255,255,0.85)', 1, 22);
+        } else {
+          p.z += p.vz * dt; p.vz -= GRAVITY * dt;
+        }
+        if (p.z <= 0) {
+          p.z = 0; p.vz = 0;
+          if (p.gliding) { p.gliding = false; updateHud(); }
+          p.squash = -0.22;
+          spawnParticles(p.x, p.y, '#d6d3d1', 5, 45);
+        }
+      }
+
+      if (Math.abs(p.squash) > 0.005) p.squash *= Math.pow(0.001, dt); else p.squash = 0;
+      if (p.jumpPeakNotice > 0) p.jumpPeakNotice -= dt;
+      if (p.attackAnim > 0) p.attackAnim -= dt;
+      if (p.invulnTimer > 0) p.invulnTimer -= dt;
+
+      if (state.scene === 'overworld') updateOverworld(dt, nowMs);
+      else if (state.scene === 'dungeon') updateDungeon(dt, nowMs);
+      else if (state.scene === 'volcano_keep') updateVolcanoKeep(dt, nowMs);
+      else if (state.scene === 'ice_hall') updateIceHall(dt, nowMs);
+      else if (state.scene === 'house') updateTinyHouse(dt);
+
+      updateProjectilesAndHazards(dt);
+
+      // Drops pickup
+      for (let i = state.drops.length - 1; i >= 0; i--) {
+        const d = state.drops[i];
+        if (d.scene !== state.scene) continue;
+        d.bob += dt * 4.5;
+        if (dist(p.x, p.y, d.x, d.y) < 40 && p.z < 24) {
+          if (d.kind === 'coins') {
+            p.coins += d.amount; sound.sfxCoin();
+            spawnFloatingText(d.x, d.y - 20, '+' + d.amount + ' 🪙', '#eab308');
+          } else if (d.kind === 'food') {
+            if (p.hp < p.maxHp) { p.hp = Math.min(p.maxHp, p.hp + d.foodType.heal); sound.sfxEat(); spawnFloatingText(d.x, d.y - 20, `+${d.foodType.heal} ❤️`, '#22c55e'); }
+            else { p.snacks++; sound.sfxCoin(); spawnFloatingText(d.x, d.y - 20, '+1 Snack ' + d.foodType.emoji, '#f59e0b'); }
+          }
+          state.drops.splice(i, 1); updateHud();
+        }
+      }
+
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 220 * dt; pt.life -= dt;
+        if (pt.life <= 0) state.particles.splice(i, 1);
+      }
+      for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatingTexts[i];
+        ft.y -= 36 * dt; ft.life -= dt;
+        if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+      }
+      for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+        const sw = state.shockwaves[i];
+        sw.life -= dt; sw.r = sw.maxR * (1 - sw.life / sw.maxLife);
+        if (sw.life <= 0) state.shockwaves.splice(i, 1);
+      }
+
+      updateContextPrompt();
+      if (state.time - lastHudTick > 0.35) { lastHudTick = state.time; updateHud(); }
+    }
+
+    // =========================================================================
+    // PROJECTILES, METEORS (RAINING FIRE), & AOE TELEGRAPHS
+    // =========================================================================
+    function updateProjectilesAndHazards(dt) {
+      const p = state.player;
+
+      // Enemy / Boss Fireballs & Ice Shards
+      for (let i = state.projectiles.length - 1; i >= 0; i--) {
+        const pr = state.projectiles[i];
+        pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
+        if (Math.random() < 0.45) spawnParticles(pr.x, pr.y, pr.color, 1, 25);
+        if (dist(pr.x, pr.y, p.x, p.y - 16) < pr.r + 16 && p.z < 26) {
+          damagePlayer(pr.x, pr.y, pr.damage, false);
+          spawnParticles(pr.x, pr.y, pr.color, 10, 110);
+          state.projectiles.splice(i, 1);
+          continue;
+        }
+        if (pr.life <= 0) state.projectiles.splice(i, 1);
+      }
+
+      // Raining Fire Meteors (King Boar!)
+      for (let i = state.meteors.length - 1; i >= 0; i--) {
+        const m = state.meteors[i];
+        m.delay -= dt;
+        if (m.delay <= 0) {
+          m.z -= 760 * dt;
+          if (m.z <= 0) {
+            sound.sfxFire();
+            state.shockwaves.push({ x: m.x, y: m.y, r: 8, maxR: m.r, color: '#f97316', life: 0.32, maxLife: 0.32 });
+            spawnParticles(m.x, m.y, '#fb923c', 16, 150);
+            if (dist(p.x, p.y, m.x, m.y) < m.r) {
+              damagePlayer(m.x, m.y, 1.0, true);
+            }
+            state.meteors.splice(i, 1);
+          }
+        }
+      }
+
+      // Ground Warning Telegraphs (AOE Rings)
+      for (let i = state.telegraphs.length - 1; i >= 0; i--) {
+        const t = state.telegraphs[i];
+        t.life -= dt;
+        if (t.life <= 0) {
+          if (t.onDetonate) t.onDetonate();
+          state.telegraphs.splice(i, 1);
+        }
+      }
+    }
+
+    // =========================================================================
+    // STRONGER PIG AI WITH SPECIAL COMBAT MOVES!
+    // =========================================================================
+    function updatePigList(pigList, dt, nowMs, isIndoor, maxW, maxH) {
+      const p = state.player;
+
+      for (const pig of pigList) {
+        if (!pig.alive) {
+          if (nowMs >= pig.respawnAt) {
+            pig.alive = true; pig.hp = pig.maxHp; pig.x = pig.homeX; pig.y = pig.homeY; pig.z = 0; pig.vz = 0;
+            pig.respawnAt = 0; pig.state = 'idle';
+            spawnParticles(pig.x, pig.y - 16, pig.bodyColor, 10, 95);
+          }
+          continue;
+        }
+        if (pig.hurtFlash > 0) pig.hurtFlash -= dt;
+        if (pig.swingAnim > 0) pig.swingAnim -= dt;
+        if (pig.attackCooldown > 0) pig.attackCooldown -= dt;
+        if (pig.specialCooldown > 0) pig.specialCooldown -= dt;
+
+        if (Math.abs(pig.knockVx) > 2 || Math.abs(pig.knockVy) > 2) {
+          const knx = Math.max(80, Math.min(maxW - 80, pig.x + pig.knockVx * dt));
+          const kny = Math.max(120, Math.min(maxH - 120, pig.y + pig.knockVy * dt));
+          if (isIndoor || !isInRiver(knx, kny)) { pig.x = knx; pig.y = kny; }
+          pig.knockVx *= Math.pow(0.01, dt); pig.knockVy *= Math.pow(0.01, dt);
+        }
+
+        // Jump-Slam vertical physics
+        if (pig.z > 0 || pig.vz !== 0) {
+          pig.z += pig.vz * dt; pig.vz -= GRAVITY * dt;
+          if (pig.z <= 0) {
+            pig.z = 0; pig.vz = 0;
+            if (pig.state === 'jumping_slam') {
+              pig.state = 'idle';
+              sound.sfxHitPig();
+              state.shockwaves.push({ x: pig.x, y: pig.y, r: 8, maxR: 92, color: '#38bdf8', life: 0.3, maxLife: 0.3 });
+              spawnParticles(pig.x, pig.y, '#60a5fa', 12, 130);
+              if (dist(pig.x, pig.y, p.x, p.y) < 88) damagePlayer(pig.x, pig.y, pig.damage, false);
+            }
+          }
+        }
+
+        const dp = dist(pig.x, pig.y, p.x, p.y);
+        const safe = !isIndoor && (!!inAnyVillage(p.x, p.y) || inCastleSafe(p.x, p.y));
+
+        // Handle active special move states
+        if (pig.state === 'windup_lunge') {
+          pig.stateTimer -= dt;
+          if (pig.stateTimer <= 0) {
+            pig.state = 'lunging'; pig.stateTimer = 0.24;
+            const ang = Math.atan2(p.y - pig.y, p.x - pig.x);
+            pig.lungeVx = Math.cos(ang) * 340; pig.lungeVy = Math.sin(ang) * 340;
+            pig.swingAnim = 0.3;
+          }
+          continue;
+        }
+        if (pig.state === 'lunging') {
+          pig.stateTimer -= dt;
+          const nx = Math.max(80, Math.min(maxW - 80, pig.x + pig.lungeVx * dt));
+          const ny = Math.max(120, Math.min(maxH - 120, pig.y + pig.lungeVy * dt));
+          if (isIndoor || (!inAnyVillage(nx, ny, 12) && !isInRiver(nx, ny))) { pig.x = nx; pig.y = ny; }
+          if (dist(pig.x, pig.y, p.x, p.y) < 42) {
+            damagePlayer(pig.x, pig.y, pig.damage, false);
+            pig.state = 'idle';
+          }
+          if (pig.stateTimer <= 0) pig.state = 'idle';
+          continue;
+        }
+        if (pig.state === 'windup_spin') {
+          pig.stateTimer -= dt;
+          if (pig.stateTimer <= 0) {
+            pig.state = 'spinning'; pig.stateTimer = 0.45;
+            sound.sfxSwing();
+            state.shockwaves.push({ x: pig.x, y: pig.y - 14, r: 10, maxR: 84, color: pig.bodyColor, life: 0.32, maxLife: 0.32 });
+            if (dist(pig.x, pig.y, p.x, p.y) < 82) damagePlayer(pig.x, pig.y, pig.damage, false);
+          }
+          continue;
+        }
+        if (pig.state === 'spinning') {
+          pig.stateTimer -= dt;
+          pig.facingAngle += 22 * dt;
+          if (pig.stateTimer <= 0) pig.state = 'idle';
+          continue;
+        }
+
+        if (!safe && dp < 380) {
+          const dx = p.x - pig.x, dy = p.y - pig.y;
+          pig.facingAngle = Math.atan2(dy, dx);
+          pig.facingX = dx >= 0 ? 1 : -1;
+
+          // Trigger Special Combat Moves!
+          if (pig.specialCooldown <= 0 && dp < 270) {
+            if (pig.isFire) {
+              // Fire Pigman: Fireball Toss!
+              pig.specialCooldown = 3.2;
+              pig.swingAnim = 0.25;
+              sound.sfxFire();
+              const ang = Math.atan2(dy, dx);
+              state.projectiles.push({ x: pig.x, y: pig.y - 18, vx: Math.cos(ang) * 280, vy: Math.sin(ang) * 280, r: 9, color: '#f97316', damage: 1.0, life: 1.8 });
+            } else if (pig.isIce) {
+              // Frost Pigman: Ice Shard Toss OR Frost Spin!
+              pig.specialCooldown = 3.0;
+              if (dp < 110) {
+                pig.state = 'windup_spin'; pig.stateTimer = 0.4;
+              } else {
+                sound.sfxIce();
+                const ang = Math.atan2(dy, dx);
+                state.projectiles.push({ x: pig.x, y: pig.y - 18, vx: Math.cos(ang) * 300, vy: Math.sin(ang) * 300, r: 8, color: '#38bdf8', damage: 1.0, life: 1.7 });
+              }
+            } else if (pig.isBlue) {
+              // Blue Pig Knight: Whirlwind AOE Spin OR Jump Slam!
+              pig.specialCooldown = 3.5;
+              if (dp < 120 && Math.random() < 0.55) {
+                pig.state = 'windup_spin'; pig.stateTimer = 0.42;
+                spawnFloatingText(pig.x, pig.y - 54, '🌀 Spin!', '#38bdf8');
+              } else {
+                pig.state = 'jumping_slam'; pig.vz = 420;
+                pig.knockVx = (dx / (dp || 1)) * 180; pig.knockVy = (dy / (dp || 1)) * 180;
+                spawnFloatingText(pig.x, pig.y - 54, '💥 Slam!', '#60a5fa');
+              }
+            } else if (dp > 65 && dp < 170) {
+              // Red Pig: Lunge Strike!
+              pig.specialCooldown = 3.6;
+              pig.state = 'windup_lunge'; pig.stateTimer = 0.34;
+              spawnFloatingText(pig.x, pig.y - 52, '!', '#fde047');
+            }
+          }
+
+          if (dp > 44) {
+            const nx = pig.x + (dx / dp) * pig.speed * dt;
+            const ny = pig.y + (dy / dp) * pig.speed * dt;
+            if (isIndoor || (!inAnyVillage(nx, ny, 12) && !inCastleSafe(nx, ny, 12) && !isInRiver(nx, ny))) {
+              pig.x = nx; pig.y = ny; pig.walkCycle += dt * 8.5;
+            }
+          } else if (pig.attackCooldown <= 0) {
+            pig.swingAnim = 0.28;
+            pig.attackCooldown = pig.isBlue ? 0.9 : 1.05;
+            const blocked = damagePlayer(pig.x, pig.y, pig.damage, false);
+            if (blocked) {
+              const sh = getEquippedShield(), backD = dp || 1;
+              pig.knockVx = -(dx / backD) * sh.knockback;
+              pig.knockVy = -(dy / backD) * sh.knockback;
+            }
+          }
+        } else {
+          const dh = dist(pig.x, pig.y, pig.homeX, pig.homeY);
+          if (dh > 20) {
+            pig.x += ((pig.homeX - pig.x) / dh) * 65 * dt;
+            pig.y += ((pig.homeY - pig.y) / dh) * 65 * dt;
+            pig.facingX = pig.homeX >= pig.x ? 1 : -1;
+            pig.walkCycle += dt * 4.5;
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // OVERWORLD + ICE KINGDOM 3 OUTDOOR PUZZLES
+    // =========================================================================
+    function updateOverworld(dt, nowMs) {
+      const p = state.player;
+      for (const h of state.horses) {
+        if (h.id === p.ridingHorseId) continue;
+        h.wanderTimer -= dt;
+        if (h.wanderTimer <= 0) {
+          h.wanderTimer = 2 + Math.random() * 3.5;
+          if (Math.random() < 0.5) { h.vx = 0; h.vy = 0; }
+          else { const ang = Math.random() * Math.PI * 2; h.vx = Math.cos(ang) * 35; h.vy = Math.sin(ang) * 35; h.facingX = h.vx >= 0 ? 1 : -1; }
+        }
+        const nhx = Math.max(80, Math.min(WORLD_W - 80, h.x + h.vx * dt));
+        const nhy = Math.max(80, Math.min(WORLD_H - 80, h.y + h.vy * dt));
+        if (!isInRiver(nhx, nhy)) { h.x = nhx; h.y = nhy; }
+        if (h.vx !== 0 || h.vy !== 0) h.walkCycle += dt * 5.5;
+      }
+
+      updatePigList(state.pigs, dt, nowMs, false, WORLD_W, WORLD_H);
+
+      // Update Frozen Ancient Kingdom 3 Outdoor Puzzles!
+      const ip = state.icePuzzles;
+      // Puzzle 1: Ice Rune Sequence (West of Ice Hall)
+      if (!ip.seal1) {
+        if (ip.runeCooldown > 0) ip.runeCooldown -= dt;
+        if (ip.runeCooldown <= 0) {
+          for (const rn of ip.runes) {
+            if (!rn.lit && dist(p.x, p.y, rn.x, rn.y) < 34) {
+              ip.runeCooldown = 0.35;
+              if (rn.id === ip.runeOrder[ip.runeProgress]) {
+                rn.lit = true; ip.runeProgress++;
+                sound.sfxPuzzleChime(ip.runeProgress);
+                spawnParticles(rn.x, rn.y, '#38bdf8', 14, 110);
+                if (ip.runeProgress === ip.runeOrder.length) {
+                  ip.seal1 = true;
+                  sound.sfxBuy();
+                  showToast(`❄️ Ice Seal 1/3 Broken (Rune Sequence)! (${getIceSealCount()}/3)`);
+                  updateHud();
+                }
+              } else {
+                sound.sfxHurt(); ip.runeProgress = 0; ip.runes.forEach(x => x.lit = false);
+                spawnFloatingText(p.x, p.y - 46, 'Try order: 2 → 3 → 1!', '#38bdf8');
+              }
+            }
+          }
+        }
+      }
+
+      // Puzzle 2: Ice Block Push (East of Ice Hall)
+      if (!ip.seal2) {
+        const blk = ip.iceBlock, sw = ip.iceSwitch;
+        if (dist(p.x, p.y, blk.x, blk.y) < 34) {
+          const dx = blk.x - p.x, dy = blk.y - p.y;
+          const pushX = Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0;
+          const pushY = Math.abs(dy) >= Math.abs(dx) ? Math.sign(dy) : 0;
+          blk.x = Math.max(6320, Math.min(6720, blk.x + pushX * 155 * dt));
+          blk.y = Math.max(760, Math.min(1100, blk.y + pushY * 155 * dt));
+        }
+        if (dist(blk.x, blk.y, sw.x, sw.y) < 30) {
+          ip.seal2 = true; blk.x = sw.x; blk.y = sw.y;
+          sound.sfxBuy();
+          spawnParticles(sw.x, sw.y, '#7dd3fc', 24, 160);
+          showToast(`❄️ Ice Seal 2/3 Broken (Ice Block)! (${getIceSealCount()}/3)`);
+          updateHud();
+        }
+      }
+
+      // Puzzle 3: Paraglider Frost Crystal (South of Ice Hall)
+      if (!ip.seal3) {
+        const cr = ip.glideCrystal;
+        if (dist(p.x, p.y, cr.x, cr.y) < 48 && p.z > 24) {
+          ip.seal3 = true;
+          sound.sfxBuy();
+          spawnParticles(cr.x, cr.y - cr.z, '#e0f2fe', 28, 180);
+          showToast(`❄️ Ice Seal 3/3 Broken (Sky Glide)! (${getIceSealCount()}/3)`);
+          updateHud();
+        }
+      }
+
+      // World Food
+      for (const f of state.foods) {
+        if (!f.active) { if (nowMs >= f.respawnAt) f.active = true; continue; }
+        if (dist(p.x, p.y, f.x, f.y) < 36 && p.z < 24) {
+          f.active = false; f.respawnAt = nowMs + 45000;
+          if (p.hp < p.maxHp) {
+            const before = p.hp; p.hp = Math.min(p.maxHp, p.hp + f.type.heal);
+            sound.sfxEat(); spawnParticles(f.x, f.y, '#4ade80', 9, 85);
+            spawnFloatingText(p.x, p.y - 46, `+${Math.round((p.hp - before) * 2) / 2} ❤️ ${f.type.emoji}`, '#22c55e');
+          } else {
+            p.snacks++; sound.sfxCoin(); spawnFloatingText(p.x, p.y - 46, `+1 Snack ${f.type.emoji}`, '#f59e0b');
+          }
+          updateHud();
+        }
+      }
+    }
+
+    // =========================================================================
+    // CASTLE DUNGEON & SUPER-POWERED KING BOAR BOSS (5 ATTACKS!)
+    // =========================================================================
+    function updateDungeon(dt, nowMs) {
+      updatePigList(state.dungeonPigs, dt, nowMs, true, DUNGEON_W, DUNGEON_H);
+
+      const b = state.boss, p = state.player;
+      if (!b || !b.alive) return;
+
+      if (b.hurtFlash > 0) b.hurtFlash -= dt;
+      if (b.swingAnim > 0) b.swingAnim -= dt;
+      if (b.attackCooldown > 0) b.attackCooldown -= dt;
+      if (b.specialCooldown > 0) b.specialCooldown -= dt;
+
+      if (Math.abs(b.knockVx) > 2 || Math.abs(b.knockVy) > 2) {
+        b.x = Math.max(1900, Math.min(DUNGEON_W - 110, b.x + b.knockVx * dt));
+        b.y = Math.max(160, Math.min(DUNGEON_H - 160, b.y + b.knockVy * dt));
+        b.knockVx *= Math.pow(0.005, dt); b.knockVy *= Math.pow(0.005, dt);
+      }
+
+      const dp = dist(b.x, b.y, p.x, p.y);
+      if (dp > 680) return;
+
+      // Active Boss Special States
+      if (b.action === 'windup_aoe') {
+        b.actionTimer -= dt;
+        if (b.actionTimer <= 0) {
+          b.action = 'chase';
+          b.swingAnim = 0.45;
+          sound.sfxFire();
+          const rad = b.phase === 2 ? 230 : 195;
+          state.shockwaves.push({ x: b.x, y: b.y, r: 12, maxR: rad, color: '#ef4444', life: 0.48, maxLife: 0.48 });
+          spawnParticles(b.x, b.y, '#fb923c', 26, 200);
+          if (dist(b.x, b.y, p.x, p.y) < rad - 10) damagePlayer(b.x, b.y, 1.0, true);
+        }
+        return;
+      }
+
+      if (b.action === 'windup_charge') {
+        b.actionTimer -= dt;
+        if (b.actionTimer <= 0) {
+          b.action = 'charging'; b.actionTimer = 0.55;
+          const ang = Math.atan2(p.y - b.y, p.x - b.x);
+          const spd = b.phase === 2 ? 540 : 440;
+          b.chargeVx = Math.cos(ang) * spd; b.chargeVy = Math.sin(ang) * spd;
+          sound.sfxRoar();
+        }
+        return;
+      }
+
+      if (b.action === 'charging') {
+        b.actionTimer -= dt;
+        b.x = Math.max(1820, Math.min(DUNGEON_W - 110, b.x + b.chargeVx * dt));
+        b.y = Math.max(160, Math.min(DUNGEON_H - 160, b.y + b.chargeVy * dt));
+        if (Math.random() < 0.7) spawnParticles(b.x, b.y, '#f97316', 2, 70);
+        if (dist(b.x, b.y, p.x, p.y) < 62) damagePlayer(b.x, b.y, 1.0, false);
+        if (b.actionTimer <= 0) b.action = 'chase';
+        return;
+      }
+
+      // Normal Chase + Trigger Cycling Special Attacks!
+      const dx = p.x - b.x, dy = p.y - b.y;
+      b.facingAngle = Math.atan2(dy, dx);
+      b.facingX = dx >= 0 ? 1 : -1;
+
+      if (b.specialCooldown <= 0) {
+        const move = b.specialIndex % 4;
+        b.specialIndex++;
+        b.specialCooldown = b.phase === 2 ? 2.6 : 3.6;
+
+        if (move === 0) {
+          // 1. RAINING FIRE METEOR SHOWER!
+          sound.sfxRoar();
+          spawnFloatingText(b.x, b.y - 115, '☄️ RAINING FIRE!', '#f97316');
+          const count = b.phase === 2 ? 9 : 6;
+          for (let i = 0; i < count; i++) {
+            const mx = (i === 0) ? p.x : p.x + (Math.random() - 0.5) * 440;
+            const my = (i === 0) ? p.y : p.y + (Math.random() - 0.5) * 340;
+            state.meteors.push({
+              x: Math.max(1750, Math.min(DUNGEON_W - 120, mx)),
+              y: Math.max(160, Math.min(DUNGEON_H - 160, my)),
+              z: 360 + i * 35, r: 58, delay: 0.45 + i * 0.16
+            });
+          }
+        } else if (move === 1) {
+          // 2. VOLCANIC AOE SHOCKWAVE RING!
+          b.action = 'windup_aoe'; b.actionTimer = 0.65;
+          const rad = b.phase === 2 ? 230 : 195;
+          state.telegraphs.push({ x: b.x, y: b.y, r: rad, color: '#ef4444', life: 0.65, maxLife: 0.65 });
+          spawnFloatingText(b.x, b.y - 115, '💥 AOE SLAM! Jump!', '#ef4444');
+        } else if (move === 2) {
+          // 3. FIREBALL FAN (3-Way / 5-Way Spread!)
+          sound.sfxFire();
+          b.swingAnim = 0.35;
+          spawnFloatingText(b.x, b.y - 115, '🔥 FIREBALL FAN!', '#fb923c');
+          const baseAng = Math.atan2(dy, dx);
+          const offsets = b.phase === 2 ? [-0.45, -0.22, 0, 0.22, 0.45] : [-0.32, 0, 0.32];
+          for (const off of offsets) {
+            state.projectiles.push({
+              x: b.x, y: b.y - 36,
+              vx: Math.cos(baseAng + off) * 330, vy: Math.sin(baseAng + off) * 330,
+              r: 12, color: '#f97316', damage: 1.0, life: 2.2
+            });
+          }
+        } else {
+          // 4. ROYAL BOAR CHARGE!
+          b.action = 'windup_charge'; b.actionTimer = 0.5;
+          spawnFloatingText(b.x, b.y - 115, '⚡ ROYAL CHARGE!', '#fde047');
+        }
+        return;
+      }
+
+      if (dp > 82) {
+        const spd = b.phase === 2 ? 142 : 118;
+        b.x += (dx / dp) * spd * dt; b.y += (dy / dp) * spd * dt;
+        b.walkCycle += dt * 7.5;
+      } else if (b.attackCooldown <= 0) {
+        // 5. ROYAL STICK MELEE SMASH
+        b.swingAnim = 0.35;
+        b.attackCooldown = b.phase === 2 ? 0.85 : 1.05;
+        const blocked = damagePlayer(b.x, b.y, 1.0, false);
+        if (blocked) { b.knockVx = -(dx / (dp || 1)) * 180; b.knockVy = -(dy / (dp || 1)) * 180; }
+      }
+    }
+
+    // =========================================================================
+    // VOLCANO EVIL KEEP (Puzzles + Fire Pigmen!)
+    // =========================================================================
+    function updateVolcanoKeep(dt, nowMs) {
+      updatePigList(state.volcanoPigs, dt, nowMs, true, VOLCANO_KEEP_W, VOLCANO_KEEP_H);
+      const vk = state.volcanoKeep, p = state.player;
+
+      // Puzzle 2 inside Keep: Fire Rune Floor Sequence (right wing)
+      if (!vk.vaultUnlocked) {
+        if (vk.runeCooldown > 0) vk.runeCooldown -= dt;
+        if (vk.runeCooldown <= 0) {
+          for (const rn of vk.runes) {
+            if (!rn.lit && dist(p.x, p.y, rn.x, rn.y) < 34) {
+              vk.runeCooldown = 0.35;
+              if (rn.id === vk.runeOrder[vk.runeProgress]) {
+                rn.lit = true; vk.runeProgress++;
+                sound.sfxPuzzleChime(vk.runeProgress);
+                spawnParticles(rn.x, rn.y, '#fb923c', 14, 110);
+                if (vk.runeProgress === vk.runeOrder.length) {
+                  vk.vaultUnlocked = true;
+                  sound.sfxBuy();
+                  showToast('🔥 Fire Rune Vault Unlocked! Open the Volcano Treasure Chest!');
+                }
+              } else {
+                sound.sfxHurt(); vk.runeProgress = 0; vk.runes.forEach(x => x.lit = false);
+                spawnFloatingText(p.x, p.y - 46, 'Wrong order! Check wall: 🔥3 → 🔥1 → 🔥2', '#fb923c');
+              }
+            }
+          }
+        }
+      }
+
+      if (vk.vaultUnlocked && !vk.vaultClaimed && dist(p.x, p.y, 2220, VOLCANO_KEEP_H / 2) < 52) {
+        vk.vaultClaimed = true;
+        p.coins += 120; p.snacks += 4; p.hp = p.maxHp;
+        sound.sfxVictory();
+        spawnParticles(2220, VOLCANO_KEEP_H / 2, '#fde047', 32, 200);
+        showToast('🌋 Claimed the Volcano Keep Vault! +120 🪙, +4 🍎 & Full Heal!');
+        updateHud();
+      }
+    }
+
+    // =========================================================================
+    // FROZEN ANCIENT KINGDOM CENTRAL HALL
+    // =========================================================================
+    function updateIceHall(dt, nowMs) {
+      updatePigList(state.iceHallPigs, dt, nowMs, true, ICE_HALL_W, ICE_HALL_H);
+      const p = state.player;
+      if (!state.iceHallClaimed && dist(p.x, p.y, 1720, ICE_HALL_H / 2) < 54) {
+        state.iceHallClaimed = true;
+        p.coins += 150; p.snacks += 5; p.hp = p.maxHp;
+        sound.sfxVictory();
+        spawnParticles(1720, ICE_HALL_H / 2, '#7dd3fc', 36, 210);
+        showToast('❄️ Claimed the Ancient Frozen Crown Chest! +150 🪙, +5 🍎 & Full Heal!');
+        updateHud();
+      }
+    }
+
+    // =========================================================================
+    // TINY CHALLENGE HOUSES UPDATE
+    // =========================================================================
+    function completeTinyHouse(hs) {
+      if (hs.chestOpened) return;
+      hs.chestOpened = true;
+      const p = state.player;
+      p.coins += hs.house.rewardCoins; p.snacks += 2;
+      if (!state.completedHouses.includes(hs.house.id)) state.completedHouses.push(hs.house.id);
+      sound.sfxVictory();
+      spawnParticles(hs.chestX, hs.chestY - 12, '#fde047', 28, 190);
+      spawnFloatingText(hs.chestX, hs.chestY - 40, `+${hs.house.rewardCoins} 🪙 & +2 🍎!`, '#4ade80');
+      showToast(`🏆 Cleared ${hs.house.name}! Earned ${hs.house.rewardCoins} coins & 2 snacks!`);
+      updateHud();
+    }
+
+    function updateTinyHouse(dt) {
+      const hs = state.houseState, p = state.player;
+      if (!hs) return;
+
+      if (hs.house.kind === 'parkour1' || hs.house.kind === 'parkour2') {
+        for (const pl of hs.platforms) if (pl.moving) pl.y = pl.baseY + Math.sin(state.time * pl.spd + pl.phase) * pl.ampY;
+        if (p.z <= 1) {
+          const onPlat = hs.platforms.some(pl => p.x >= pl.x - 6 && p.x <= pl.x + pl.w + 6 && p.y >= pl.y - 6 && p.y <= pl.y + pl.h + 6);
+          if (!onPlat) {
+            sound.sfxHurt(); p.x = 130; p.y = HOUSE_H / 2; p.z = 0; p.vz = 0; p.gliding = false;
+            spawnFloatingText(p.x, p.y - 45, 'Whoops! Try again! 💫', '#f97316');
+          }
+        }
+        if (!hs.chestOpened && dist(p.x, p.y, hs.chestX, hs.chestY) < 48) completeTinyHouse(hs);
+      } else if (hs.house.kind === 'puzzle1') {
+        if (hs.stepCooldown > 0) hs.stepCooldown -= dt;
+        if (!hs.solved && hs.stepCooldown <= 0) {
+          for (const pl of hs.plates) {
+            if (dist(p.x, p.y, pl.x, pl.y) < 34 && !pl.lit) {
+              hs.stepCooldown = 0.32;
+              if (pl.id === hs.order[hs.progress]) {
+                pl.lit = true; hs.progress++; sound.sfxPuzzleChime(hs.progress);
+                spawnParticles(pl.x, pl.y, pl.color, 12, 100);
+                if (hs.progress === hs.order.length) { hs.solved = true; sound.sfxBuy(); showToast('✨ Puzzle Solved! Open the Treasure Chest!'); }
+              } else {
+                sound.sfxHurt(); hs.progress = 0; hs.plates.forEach(x => x.lit = false);
+                spawnFloatingText(p.x, p.y - 45, 'Wrong order! Check the top clues!', '#ef4444');
+              }
+            }
+          }
+        }
+        if (hs.solved && !hs.chestOpened && dist(p.x, p.y, hs.chestX, hs.chestY) < 48) completeTinyHouse(hs);
+      } else if (hs.house.kind === 'puzzle2') {
+        for (const cr of hs.crates) {
+          if (dist(p.x, p.y, cr.x, cr.y) < 34) {
+            const dx = cr.x - p.x, dy = cr.y - p.y;
+            const pushX = Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0;
+            const pushY = Math.abs(dy) >= Math.abs(dx) ? Math.sign(dy) : 0;
+            const ncx = Math.max(160, Math.min(860, cr.x + pushX * 145 * dt));
+            const ncy = Math.max(100, Math.min(HOUSE_H - 100, cr.y + pushY * 145 * dt));
+            if (!hs.crates.some(o => o !== cr && dist(ncx, ncy, o.x, o.y) < 44)) { cr.x = ncx; cr.y = ncy; }
+          }
+        }
+        if (!hs.solved && hs.switches.every(sw => hs.crates.some(cr => dist(cr.x, cr.y, sw.x, sw.y) < 30))) {
+          hs.solved = true; sound.sfxBuy(); showToast('⭐ All 3 switches lit! Grab the Treasure Chest!');
+        }
+        if (hs.solved && !hs.chestOpened && dist(p.x, p.y, hs.chestX, hs.chestY) < 48) completeTinyHouse(hs);
+      }
+    }
+
+    function updateContextPrompt() {
+      const prompt = document.getElementById('action-prompt'), p = state.player;
+      if (state.scene === 'dungeon') {
+        prompt.style.display = (p.x < 160 && Math.abs(p.y - DUNGEON_H / 2) < 95) ? 'inline-flex' : 'none';
+        prompt.textContent = '🚪 Press E or Click — Exit Castle';
+        return;
+      }
+      if (state.scene === 'volcano_keep') {
+        prompt.style.display = (p.x < 160 && Math.abs(p.y - VOLCANO_KEEP_H / 2) < 95) ? 'inline-flex' : 'none';
+        prompt.textContent = '🚪 Press E or Click — Exit Volcano Keep';
+        return;
+      }
+      if (state.scene === 'ice_hall') {
+        prompt.style.display = (p.x < 160 && Math.abs(p.y - ICE_HALL_H / 2) < 95) ? 'inline-flex' : 'none';
+        prompt.textContent = '🚪 Press E or Click — Exit Frozen Central Hall';
+        return;
+      }
+      if (state.scene === 'house' && state.houseState) {
+        if (p.x < 140 && Math.abs(p.y - HOUSE_H / 2) < 95) { prompt.style.display = 'inline-flex'; prompt.textContent = '🚪 Press E or Click — Exit House'; }
+        else if (state.houseState.resetBtn && dist(p.x, p.y, state.houseState.resetBtn.x, state.houseState.resetBtn.y) < 55) { prompt.style.display = 'inline-flex'; prompt.textContent = '🔄 Press E or Click — Reset Crates'; }
+        else prompt.style.display = 'none';
+        return;
+      }
+
+      if (isNearCastleDoor()) { prompt.style.display = 'inline-flex'; prompt.textContent = '🏰 Press E or Click — Enter Pig King\'s Castle!'; }
+      else if (isNearVolcanoDoor()) { prompt.style.display = 'inline-flex'; prompt.textContent = '🌋 Press E or Click — Enter Evil Keep of Pigmen!'; }
+      else if (isNearIceHallDoor()) {
+        prompt.style.display = 'inline-flex';
+        const c = getIceSealCount();
+        prompt.textContent = c >= 3 ? '❄️ Press E or Click — Enter Frozen Central Hall!' : `🔒 Sealed (${c}/3 Ice Puzzles solved around the Frozen Kingdom)`;
+      } else {
+        const house = findNearbyTinyHouse(), vShop = findNearbyVillageShop(), horse = !p.ridingHorseId ? findNearbyHorse() : null;
+        if (house) { prompt.style.display = 'inline-flex'; prompt.textContent = `🏠 Press E or Click — Enter ${house.name} (${house.desc})`; }
+        else if (vShop) { prompt.style.display = 'inline-flex'; prompt.textContent = `🏪 Press E or Click — Open ${vShop.name} Shop`; }
+        else if (horse) { prompt.style.display = 'inline-flex'; prompt.textContent = `🐴 Press E or Click — Ride ${horse.name}`; }
+        else if (p.ridingHorseId) { prompt.style.display = 'inline-flex'; prompt.textContent = `🐴 Press E or Click — Dismount Horse`; }
+        else if (onAnyRamp(p.x, p.y)) { prompt.style.display = 'inline-flex'; prompt.textContent = `🪂 Press Space to Launch off Ramp, then Space again to Paraglide!`; }
+        else prompt.style.display = 'none';
+      }
+    }
+
+    // =========================================================================
+    // CANVAS RENDERING
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2d');
+    const miniCanvas = document.getElementById('minimap'), mctx = miniCanvas.getContext('2d');
+    let viewW = 800, viewH = 600;
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      viewW = window.innerWidth; viewH = window.innerHeight;
+      canvas.width = Math.floor(viewW * dpr); canvas.height = Math.floor(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      render();
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function drawRoundedRect(c, x, y, w, h, r) {
+      c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+    }
+
+    function render() {
+      if (state.scene === 'dungeon') return renderDungeon();
+      if (state.scene === 'volcano_keep') return renderVolcanoKeep();
+      if (state.scene === 'ice_hall') return renderIceHall();
+      if (state.scene === 'house') return renderTinyHouse();
+      renderOverworld();
+    }
+
+    function renderOverworld() {
+      const p = state.player;
+      const camX = Math.max(0, Math.min(WORLD_W - viewW, p.x - viewW / 2));
+      const camY = Math.max(0, Math.min(WORLD_H - viewH, p.y - viewH / 2));
+
+      ctx.save();
+      ctx.clearRect(0, 0, viewW, viewH);
+      ctx.translate(-camX, -camY);
+
+      // 1. Grass & Biome Regions
+      ctx.fillStyle = '#6ec259'; ctx.fillRect(camX, camY, viewW, viewH);
+      ctx.fillStyle = 'rgba(22, 101, 52, 0.22)'; ctx.fillRect(0, 0, 2400, 1850);
+
+      // FIRE AREA: Mount Boar Volcano Biome (Southeast!)
+      const vGrad = ctx.createRadialGradient(VOLCANO.x, VOLCANO.y, 120, VOLCANO.x, VOLCANO.y, VOLCANO.radius);
+      vGrad.addColorStop(0, '#451a03');
+      vGrad.addColorStop(0.55, '#57534e');
+      vGrad.addColorStop(0.85, '#78716c');
+      vGrad.addColorStop(1, 'rgba(120, 113, 108, 0)');
+      ctx.fillStyle = vGrad;
+      ctx.beginPath(); ctx.arc(VOLCANO.x, VOLCANO.y, VOLCANO.radius, 0, Math.PI * 2); ctx.fill();
+
+      // Glowing animated lava pools around Mount Boar Volcano!
+      const lavaPulse = 0.8 + Math.sin(state.time * 4) * 0.2;
+      ctx.fillStyle = `rgba(249, 115, 22, ${lavaPulse})`;
+      ctx.beginPath(); ctx.ellipse(VOLCANO.x - 320, VOLCANO.y + 180, 120, 44, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(VOLCANO.x + 310, VOLCANO.y - 160, 115, 42, 0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.ellipse(VOLCANO.x - 320, VOLCANO.y + 180, 65, 18, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(VOLCANO.x + 310, VOLCANO.y - 160, 60, 16, 0.4, 0, Math.PI * 2); ctx.fill();
+
+      // ICE AREA: Frozen Ancient Kingdom Biome (Northeast!)
+      const iGrad = ctx.createRadialGradient(ICE_KINGDOM.x, ICE_KINGDOM.y, 180, ICE_KINGDOM.x, ICE_KINGDOM.y, ICE_KINGDOM.radius);
+      iGrad.addColorStop(0, '#e0f2fe');
+      iGrad.addColorStop(0.7, '#bae6fd');
+      iGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+      ctx.fillStyle = iGrad;
+      ctx.beginPath(); ctx.arc(ICE_KINGDOM.x, ICE_KINGDOM.y, ICE_KINGDOM.radius, 0, Math.PI * 2); ctx.fill();
+
+      // Roads
+      ctx.strokeStyle = '#d6b482'; ctx.lineWidth = 52; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(VILLAGES[0].x, VILLAGES[0].y); ctx.lineTo(CASTLE.doorX, CASTLE.doorY + 50);
+      ctx.lineTo(4380, 2450); ctx.lineTo(VILLAGES[1].x, VILLAGES[1].y);
+      ctx.moveTo(CASTLE.x, CASTLE.y); ctx.lineTo(VILLAGES[2].x, VILLAGES[2].y);
+      ctx.stroke();
+
+      // River & Bridges
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 94;
+      ctx.beginPath();
+      for (let y = 600; y <= WORLD_H - 350; y += 36) {
+        const rx = riverCenterX(y);
+        if (y === 600) ctx.moveTo(rx, y); else ctx.lineTo(rx, y);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 4;
+      for (let y = 640; y < WORLD_H - 380; y += 85) {
+        if (y < camY - 60 || y > camY + viewH + 60) continue;
+        const rx = riverCenterX(y) + Math.sin(state.time * 2.8 + y * 0.03) * 18;
+        ctx.beginPath(); ctx.moveTo(rx - 14, y); ctx.lineTo(rx + 14, y); ctx.stroke();
+      }
+
+      for (const b of BRIDGES) {
+        const bx = riverCenterX(b.y);
+        ctx.fillStyle = '#92400e'; ctx.fillRect(bx - 70, b.y - b.halfH, 140, b.halfH * 2);
+        ctx.strokeStyle = '#78350f'; ctx.lineWidth = 3;
+        for (let py = b.y - b.halfH + 10; py < b.y + b.halfH; py += 14) { ctx.beginPath(); ctx.moveTo(bx - 70, py); ctx.lineTo(bx + 70, py); ctx.stroke(); }
+        ctx.fillStyle = '#b45309'; ctx.fillRect(bx - 70, b.y - b.halfH - 5, 140, 7); ctx.fillRect(bx - 70, b.y + b.halfH - 2, 140, 7);
+      }
+
+      // Villages
+      for (const v of VILLAGES) {
+        if (v.x < camX - 320 || v.x > camX + viewW + 320 || v.y < camY - 320 || v.y > camY + viewH + 320) continue;
+        ctx.beginPath(); ctx.arc(v.x, v.y, v.radius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(254, 243, 199, 0.36)'; ctx.fill();
+        ctx.setLineDash([10, 8]); ctx.strokeStyle = 'rgba(217, 119, 6, 0.55)'; ctx.lineWidth = 3; ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(v.x, v.y, 128, 0, Math.PI * 2); ctx.fillStyle = '#e7dcc8'; ctx.fill();
+        drawCottage(v.x - 145, v.y - 82, v.roof); drawCottage(v.x + 88, v.y - 76, v.roof);
+        drawShopStall(v.shopX, v.shopY, v.name);
+      }
+
+      // Landmarks: Central Castle, Volcano Evil Keep, Frozen Ancient Kingdom Central Hall + 3 Outdoor Ice Puzzles!
+      drawCastle(CASTLE.x, CASTLE.y);
+      drawVolcanoKeepExterior(VOLCANO.keepX, VOLCANO.keepY);
+      drawIceKingdomExterior();
+
+      // Tiny Houses & Ramps
+      for (const h of TINY_HOUSES) {
+        if (h.x < camX - 180 || h.x > camX + viewW + 180 || h.y < camY - 180 || h.y > camY + viewH + 180) continue;
+        drawTinyHouseExterior(h);
+      }
+      for (const r of ramps) {
+        if (r.x < camX - 90 || r.x > camX + viewW + 90 || r.y < camY - 90 || r.y > camY + viewH + 90) continue;
+        drawRamp(r);
+      }
+
+      // Flowers & Jumpables
+      for (const fl of flowers) {
+        if (fl.x < camX - 20 || fl.x > camX + viewW + 20 || fl.y < camY - 20 || fl.y > camY + viewH + 20) continue;
+        ctx.fillStyle = fl.c; ctx.beginPath(); ctx.arc(fl.x + Math.sin(state.time * 2.5 + fl.phase) * 1.5, fl.y, fl.r, 0, Math.PI * 2); ctx.fill();
+      }
+      for (const jb of jumpables) {
+        if (jb.x < camX - 80 || jb.x > camX + viewW + 80 || jb.y < camY - 80 || jb.y > camY + viewH + 80) continue;
+        if (jb.type === 'log') {
+          ctx.fillStyle = '#78350f'; drawRoundedRect(ctx, jb.x - jb.w / 2, jb.y - jb.h / 2, jb.w, jb.h, 7); ctx.fill();
+          ctx.fillStyle = '#d97706'; ctx.beginPath(); ctx.ellipse(jb.x + jb.w / 2 - 4, jb.y, 4, jb.h / 2 - 1, 0, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = '#b45309'; ctx.fillRect(jb.x - jb.w / 2, jb.y - 4, jb.w, 6);
+          ctx.fillRect(jb.x - jb.w / 2 + 4, jb.y - 10, 6, 18); ctx.fillRect(jb.x + jb.w / 2 - 10, jb.y - 10, 6, 18);
+        }
+      }
+
+      drawSaveFlag(state.savePoint.x, state.savePoint.y);
+
+      for (const f of state.foods) {
+        if (!f.active || f.x < camX - 40 || f.x > camX + viewW + 40 || f.y < camY - 40 || f.y > camY + viewH + 40) continue;
+        ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 8, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(f.type.emoji, f.x, f.y - 4 + Math.sin(state.time * 3.8 + f.x) * 3.5);
+      }
+      drawDrops('overworld', camX, camY);
+
+      const renderables = [];
+      for (const t of trees) {
+        if (t.x < camX - 70 || t.x > camX + viewW + 70 || t.y < camY - 90 || t.y > camY + viewH + 90) continue;
+        renderables.push({ y: t.y, draw: () => drawTree(t) });
+      }
+      for (const h of state.horses) {
+        if (h.id === p.ridingHorseId || h.x < camX - 70 || h.x > camX + viewW + 70 || h.y < camY - 70 || h.y > camY + viewH + 70) continue;
+        renderables.push({ y: h.y, draw: () => drawHorse(h, 0) });
+      }
+      for (const pig of state.pigs) {
+        if (!pig.alive || pig.x < camX - 70 || pig.x > camX + viewW + 70 || pig.y < camY - 70 || pig.y > camY + viewH + 70) continue;
+        renderables.push({ y: pig.y, draw: () => drawHumanoidPig(pig) });
+      }
+      renderables.push({ y: p.gliding ? 99999 : p.y, draw: () => drawPlayer() });
+      renderables.sort((a, b) => a.y - b.y);
+      for (const item of renderables) item.draw();
+
+      for (const cl of clouds) {
+        if (cl.x < camX - 240 || cl.x > camX + viewW + 240 || cl.y < camY - 120 || cl.y > camY + viewH + 120) continue;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.beginPath();
+        ctx.ellipse(cl.x, cl.y, cl.w * 0.5, cl.h * 0.42, 0, 0, Math.PI * 2);
+        ctx.ellipse(cl.x - cl.w * 0.25, cl.y + 8, cl.w * 0.32, cl.h * 0.34, 0, 0, Math.PI * 2);
+        ctx.ellipse(cl.x + cl.w * 0.26, cl.y + 6, cl.w * 0.3, cl.h * 0.32, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      drawEffects('overworld');
+      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 12; ctx.strokeRect(18, 18, WORLD_W - 36, WORLD_H - 36);
+      ctx.restore();
+      renderMinimap();
+    }
+
+    function drawVolcanoKeepExterior(x, y) {
+      // Obsidian Evil Keep nestled inside the volcano
+      ctx.fillStyle = '#292524'; ctx.strokeStyle = '#f97316'; ctx.lineWidth = 4;
+      ctx.fillRect(x - 105, y - 95, 210, 175); ctx.strokeRect(x - 105, y - 95, 210, 175);
+
+      // Spiked volcano towers
+      for (const tx of [-110, 74]) {
+        ctx.fillStyle = '#1c1917'; ctx.fillRect(x + tx, y - 125, 36, 60); ctx.strokeRect(x + tx, y - 125, 36, 60);
+        // Fire braziers atop towers
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath(); ctx.arc(x + tx + 18, y - 132, 10 + Math.sin(state.time * 12 + tx) * 3, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Fiery Keep Gate
+      ctx.fillStyle = '#7f1d1d';
+      ctx.beginPath(); ctx.arc(x, y + 52, 28, Math.PI, 0); ctx.lineTo(x + 28, y + 80); ctx.lineTo(x - 28, y + 80); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4; ctx.stroke();
+
+      ctx.font = '900 15px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#fdba74'; ctx.strokeStyle = '#1c1917'; ctx.lineWidth = 4;
+      ctx.strokeText('🌋 EVIL KEEP OF PIGMEN (Press E)', x, y - 148);
+      ctx.fillText('🌋 EVIL KEEP OF PIGMEN (Press E)', x, y - 148);
+    }
+
+    function drawIceKingdomExterior() {
+      const x = ICE_KINGDOM.hallX, y = ICE_KINGDOM.hallY;
+      const ip = state.icePuzzles;
+      const seals = getIceSealCount();
+
+      // Grand Frozen Central Hall
+      ctx.fillStyle = '#e0f2fe'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 4;
+      ctx.fillRect(x - 110, y - 98, 220, 175); ctx.strokeRect(x - 110, y - 98, 220, 175);
+
+      // Crystalline Spires
+      for (const sx of [-112, 0, 112]) {
+        ctx.fillStyle = '#7dd3fc';
+        ctx.beginPath(); ctx.moveTo(x + sx - 20, y - 98); ctx.lineTo(x + sx, y - 146); ctx.lineTo(x + sx + 20, y - 98); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+
+      // Door (Locked Blue Ice Barrier until 3/3 seals!)
+      ctx.fillStyle = seals >= 3 ? '#0c4a6e' : '#38bdf8';
+      ctx.beginPath(); ctx.arc(x, y + 50, 28, Math.PI, 0); ctx.lineTo(x + 28, y + 78); ctx.lineTo(x - 28, y + 78); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = seals >= 3 ? '#fde047' : '#ffffff'; ctx.lineWidth = 4; ctx.stroke();
+
+      // 3 Seal Gems above door
+      [ip.seal1, ip.seal2, ip.seal3].forEach((ok, idx) => {
+        ctx.fillStyle = ok ? '#4ade80' : '#475569';
+        ctx.beginPath(); ctx.arc(x - 32 + idx * 32, y - 12, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      });
+
+      ctx.font = '900 14.5px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#e0f2fe'; ctx.strokeStyle = '#0c4a6e'; ctx.lineWidth = 4;
+      const lbl = seals >= 3 ? '❄️ FROZEN CENTRAL HALL (Press E!)' : `❄️ FROZEN CENTRAL HALL (Locked ${seals}/3 Seals)`;
+      ctx.strokeText(lbl, x, y - 156); ctx.fillText(lbl, x, y - 156);
+
+      // PUZZLE 1 (West): Ice Rune Pedestals (Order: 2 -> 3 -> 1)
+      ctx.font = '800 12px Inter, sans-serif';
+      ctx.fillStyle = '#0c4a6e';
+      ctx.fillText(ip.seal1 ? '✅ Seal 1 Unlocked!' : '❄️ Puzzle 1: Step Runes 2 → 3 → 1', 5420, 720);
+      for (const rn of ip.runes) {
+        ctx.fillStyle = rn.lit || ip.seal1 ? '#38bdf8' : '#cbd5e1';
+        ctx.beginPath(); ctx.arc(rn.x, rn.y, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = '#0c4a6e'; ctx.font = '900 16px Inter, sans-serif';
+        ctx.fillText(rn.label, rn.x, rn.y + 5);
+      }
+
+      // PUZZLE 2 (East): Ice Block Push onto Frost Star
+      ctx.font = '800 12px Inter, sans-serif'; ctx.fillStyle = '#0c4a6e';
+      ctx.fillText(ip.seal2 ? '✅ Seal 2 Unlocked!' : '❄️ Puzzle 2: Push Ice Block to ⭐', 6520, 845);
+      ctx.fillStyle = ip.seal2 ? '#4ade80' : '#fde047';
+      ctx.beginPath(); ctx.arc(ip.iceSwitch.x, ip.iceSwitch.y, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('⭐', ip.iceSwitch.x, ip.iceSwitch.y);
+
+      ctx.fillStyle = '#7dd3fc';
+      drawRoundedRect(ctx, ip.iceBlock.x - 22, ip.iceBlock.y - 22, 44, 44, 7); ctx.fill();
+      ctx.strokeStyle = '#0369a1'; ctx.lineWidth = 3; ctx.stroke();
+
+      // PUZZLE 3 (South): Floating Frost Crystal (glide from ramp at 5980, 1480!)
+      const cr = ip.glideCrystal;
+      ctx.font = '800 12px Inter, sans-serif'; ctx.fillStyle = '#0c4a6e';
+      ctx.fillText(ip.seal3 ? '✅ Seal 3 Unlocked!' : '❄️ Puzzle 3: Launch off Ramp & Glide through Crystal!', cr.x, cr.y + 42);
+      if (!ip.seal3) {
+        const bob = Math.sin(state.time * 4) * 6;
+        ctx.fillStyle = 'rgba(14,165,233,0.22)';
+        ctx.beginPath(); ctx.ellipse(cr.x, cr.y, 22, 8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cr.x, cr.y - cr.z - 22 + bob); ctx.lineTo(cr.x + 16, cr.y - cr.z + bob);
+        ctx.lineTo(cr.x, cr.y - cr.z + 22 + bob); ctx.lineTo(cr.x - 16, cr.y - cr.z + bob);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    }
+
+    function renderDungeon() {
+      const p = state.player;
+      const camX = Math.max(0, Math.min(DUNGEON_W - viewW, p.x - viewW / 2));
+      const camY = Math.max(0, Math.min(DUNGEON_H - viewH, p.y - viewH / 2));
+
+      ctx.save();
+      ctx.clearRect(0, 0, viewW, viewH);
+      ctx.fillStyle = '#1c1917'; ctx.fillRect(0, 0, viewW, viewH);
+      ctx.translate(-camX, -camY);
+
+      ctx.fillStyle = '#332d2b'; ctx.fillRect(60, 100, DUNGEON_W - 120, DUNGEON_H - 200);
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 2;
+      for (let gx = 60; gx < DUNGEON_W - 60; gx += 64) { ctx.beginPath(); ctx.moveTo(gx, 100); ctx.lineTo(gx, DUNGEON_H - 100); ctx.stroke(); }
+      for (let gy = 100; gy < DUNGEON_H - 100; gy += 64) { ctx.beginPath(); ctx.moveTo(60, gy); ctx.lineTo(DUNGEON_W - 60, gy); ctx.stroke(); }
+
+      ctx.fillStyle = '#991b1b'; ctx.fillRect(120, DUNGEON_H / 2 - 58, DUNGEON_W - 260, 116);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4; ctx.strokeRect(120, DUNGEON_H / 2 - 52, DUNGEON_W - 260, 104);
+      ctx.strokeStyle = '#57534e'; ctx.lineWidth = 18; ctx.strokeRect(60, 100, DUNGEON_W - 120, DUNGEON_H - 200);
+
+      for (let tx = 240; tx < DUNGEON_W - 160; tx += 260) { drawTorch(tx, 116); drawTorch(tx, DUNGEON_H - 116); }
+
+      ctx.fillStyle = '#78350f'; ctx.fillRect(54, DUNGEON_H / 2 - 46, 24, 92);
+      ctx.font = '800 12px Inter, sans-serif'; ctx.fillStyle = '#fef08a'; ctx.textAlign = 'left';
+      ctx.fillText('🚪 EXIT (E)', 86, DUNGEON_H / 2 + 4);
+
+      ctx.fillStyle = '#7c2d12'; drawRoundedRect(ctx, DUNGEON_W - 180, DUNGEON_H / 2 - 70, 75, 140, 14);
+      ctx.fill(); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4; ctx.stroke();
+
+      drawTelegraphsAndMeteors();
+      drawDrops('dungeon', camX, camY);
+
+      const renderables = [];
+      for (const pig of state.dungeonPigs) if (pig.alive) renderables.push({ y: pig.y, draw: () => drawHumanoidPig(pig) });
+      if (state.boss && state.boss.alive) renderables.push({ y: state.boss.y, draw: () => drawBossPig(state.boss) });
+      renderables.push({ y: p.y, draw: () => drawPlayer() });
+      renderables.sort((a, b) => a.y - b.y);
+      for (const r of renderables) r.draw();
+
+      drawEffects('dungeon');
+      ctx.restore();
+      renderMinimap();
+    }
+
+    function renderVolcanoKeep() {
+      const p = state.player, vk = state.volcanoKeep;
+      const camX = Math.max(0, Math.min(VOLCANO_KEEP_W - viewW, p.x - viewW / 2));
+      const camY = Math.max(0, Math.min(VOLCANO_KEEP_H - viewH, p.y - viewH / 2));
+
+      ctx.save();
+      ctx.clearRect(0, 0, viewW, viewH);
+      ctx.fillStyle = '#1c100c'; ctx.fillRect(0, 0, viewW, viewH);
+      ctx.translate(-camX, -camY);
+
+      // Obsidian fortress floor
+      ctx.fillStyle = '#2e221e'; ctx.fillRect(60, 100, VOLCANO_KEEP_W - 120, VOLCANO_KEEP_H - 200);
+      ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 16; ctx.strokeRect(60, 100, VOLCANO_KEEP_W - 120, VOLCANO_KEEP_H - 200);
+
+      // Lava Chasm separating West Wing & East Vault Wing!
+      ctx.fillStyle = '#f97316'; ctx.fillRect(1220, 108, 160, VOLCANO_KEEP_H - 216);
+      ctx.fillStyle = '#fde047';
+      for (let ly = 160; ly < VOLCANO_KEEP_H - 160; ly += 110) {
+        ctx.beginPath(); ctx.ellipse(1300 + Math.sin(state.time * 3 + ly) * 20, ly, 36, 14, 0, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Drawbridge (lowers when all 3 Flame Braziers are hit!)
+      if (vk.bridgeLowered) {
+        ctx.fillStyle = '#78350f'; ctx.fillRect(1210, VOLCANO_KEEP_H / 2 - 70, 180, 140);
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4; ctx.strokeRect(1210, VOLCANO_KEEP_H / 2 - 70, 180, 140);
+      } else {
+        ctx.font = '800 13px Inter, sans-serif'; ctx.fillStyle = '#fef08a'; ctx.textAlign = 'center';
+        ctx.fillText('Hit all 3 🔥 Braziers (Enter) to lower bridge!', 1020, VOLCANO_KEEP_H / 2 - 90);
+      }
+
+      // 3 Flame Braziers
+      for (const br of vk.braziers) {
+        ctx.fillStyle = '#57534e'; ctx.beginPath(); ctx.arc(br.x, br.y, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 3; ctx.stroke();
+        if (br.lit) {
+          ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(br.x, br.y - 6, 15 + Math.sin(state.time * 14) * 3, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(br.x, br.y - 6, 7, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.font = '800 11px Inter, sans-serif'; ctx.fillStyle = '#fdba74'; ctx.textAlign = 'center';
+          ctx.fillText('HIT ME 🔥', br.x, br.y - 30);
+        }
+      }
+
+      // Puzzle 2: Fire Rune Floor Sequence (East Wing)
+      ctx.font = '800 14px Inter, sans-serif'; ctx.fillStyle = '#fef08a'; ctx.textAlign = 'center';
+      ctx.fillText(vk.vaultUnlocked ? '✅ Fire Vault Unlocked!' : 'Puzzle: Step on Fire Runes in order: 🔥3 → 🔥1 → 🔥2', 1880, 170);
+      for (const rn of vk.runes) {
+        ctx.fillStyle = rn.lit || vk.vaultUnlocked ? '#f97316' : '#57534e';
+        ctx.beginPath(); ctx.arc(rn.x, rn.y, 30, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = '900 15px Inter, sans-serif'; ctx.fillText(rn.label, rn.x, rn.y + 5);
+      }
+
+      // Volcano Vault Chest
+      drawChest(2220, VOLCANO_KEEP_H / 2, vk.vaultClaimed, !vk.vaultUnlocked);
+
+      // Exit Door
+      ctx.fillStyle = '#78350f'; ctx.fillRect(54, VOLCANO_KEEP_H / 2 - 46, 24, 92);
+      ctx.font = '800 12px Inter, sans-serif'; ctx.fillStyle = '#fef08a'; ctx.textAlign = 'left';
+      ctx.fillText('🚪 EXIT (E)', 86, VOLCANO_KEEP_H / 2 + 4);
+
+      drawDrops('volcano_keep', camX, camY);
+      const renderables = [];
+      for (const pig of state.volcanoPigs) if (pig.alive) renderables.push({ y: pig.y, draw: () => drawHumanoidPig(pig) });
+      renderables.push({ y: p.y, draw: () => drawPlayer() });
+      renderables.sort((a, b) => a.y - b.y);
+      for (const r of renderables) r.draw();
+
+      drawEffects('volcano_keep');
+      ctx.restore();
+      renderMinimap();
+    }
+
+    function renderIceHall() {
+      const p = state.player;
+      const camX = Math.max(0, Math.min(ICE_HALL_W - viewW, p.x - viewW / 2));
+      const camY = Math.max(0, Math.min(ICE_HALL_H - viewH, p.y - viewH / 2));
+
+      ctx.save();
+      ctx.clearRect(0, 0, viewW, viewH);
+      ctx.fillStyle = '#082f49'; ctx.fillRect(0, 0, viewW, viewH);
+      ctx.translate(-camX, -camY);
+
+      // Crystalline Ice Floor
+      ctx.fillStyle = '#bae6fd'; ctx.fillRect(60, 100, ICE_HALL_W - 120, ICE_HALL_H - 200);
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2;
+      for (let gx = 60; gx < ICE_HALL_W - 60; gx += 80) { ctx.beginPath(); ctx.moveTo(gx, 100); ctx.lineTo(gx, ICE_HALL_H - 100); ctx.stroke(); }
+      ctx.fillStyle = '#0284c7'; ctx.fillRect(110, ICE_HALL_H / 2 - 56, ICE_HALL_W - 230, 112);
+      ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 4; ctx.strokeRect(110, ICE_HALL_H / 2 - 50, ICE_HALL_W - 230, 100);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 18; ctx.strokeRect(60, 100, ICE_HALL_W - 120, ICE_HALL_H - 200);
+
+      // Glowing Crystal Pillars
+      for (let px = 320; px < ICE_HALL_W - 220; px += 280) {
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(px, 190, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(px, ICE_HALL_H - 190, 22, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Ancient Crown Chest at far altar
+      drawChest(1720, ICE_HALL_H / 2, state.iceHallClaimed, false);
+
+      ctx.fillStyle = '#0369a1'; ctx.fillRect(54, ICE_HALL_H / 2 - 46, 24, 92);
+      ctx.font = '800 12px Inter, sans-serif'; ctx.fillStyle = '#e0f2fe'; ctx.textAlign = 'left';
+      ctx.fillText('🚪 EXIT (E)', 86, ICE_HALL_H / 2 + 4);
+
+      drawDrops('ice_hall', camX, camY);
+      const renderables = [];
+      for (const pig of state.iceHallPigs) if (pig.alive) renderables.push({ y: pig.y, draw: () => drawHumanoidPig(pig) });
+      renderables.push({ y: p.y, draw: () => drawPlayer() });
+      renderables.sort((a, b) => a.y - b.y);
+      for (const r of renderables) r.draw();
+
+      drawEffects('ice_hall');
+      ctx.restore();
+      renderMinimap();
+    }
+
+    function renderTinyHouse() {
+      const hs = state.houseState, offX = (viewW - HOUSE_W) / 2, offY = (viewH - HOUSE_H) / 2;
+      ctx.save();
+      ctx.clearRect(0, 0, viewW, viewH);
+      ctx.fillStyle = '#1e1b2e'; ctx.fillRect(0, 0, viewW, viewH);
+      ctx.translate(offX, offY);
+
+      if (hs.house.kind === 'parkour1') {
+        ctx.fillStyle = '#0ea5e9'; ctx.fillRect(0, 0, HOUSE_W, HOUSE_H);
+      } else if (hs.house.kind === 'parkour2') {
+        ctx.fillStyle = '#ea580c'; ctx.fillRect(0, 0, HOUSE_W, HOUSE_H);
+      } else {
+        ctx.fillStyle = '#f5e6c8'; ctx.fillRect(0, 0, HOUSE_W, HOUSE_H);
+      }
+      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 16; ctx.strokeRect(0, 0, HOUSE_W, HOUSE_H);
+      ctx.fillStyle = '#92400e'; ctx.fillRect(4, HOUSE_H / 2 - 42, 22, 84);
+      ctx.font = '800 12px Inter, sans-serif'; ctx.fillStyle = '#fef08a'; ctx.textAlign = 'left';
+      ctx.fillText('🚪 EXIT (E)', 34, HOUSE_H / 2 - 52);
+
+      if (hs.house.kind === 'parkour1' || hs.house.kind === 'parkour2') {
+        for (const pl of hs.platforms) {
+          ctx.fillStyle = '#a16207'; drawRoundedRect(ctx, pl.x, pl.y, pl.w, pl.h, 12); ctx.fill();
+          ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 3; ctx.stroke();
+        }
+        if (hs.ramps) for (const r of hs.ramps) drawRamp(r);
+      } else if (hs.house.kind === 'puzzle1') {
+        ctx.font = '800 15px Inter, sans-serif'; ctx.fillStyle = '#2b2520'; ctx.textAlign = 'center';
+        ctx.fillText('Step on the glowing runes in this order:', HOUSE_W / 2, 46);
+        hs.order.forEach((pid, idx) => {
+          const pl = hs.plates[pid], cx = HOUSE_W / 2 - 105 + idx * 70;
+          ctx.fillStyle = pl.color; ctx.beginPath(); ctx.arc(cx, 84, 18, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = idx < hs.progress ? '#22c55e' : '#2b2520'; ctx.lineWidth = idx < hs.progress ? 5 : 2; ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.fillText(pl.label, cx, 89);
+        });
+        for (const pl of hs.plates) {
+          ctx.fillStyle = pl.lit ? pl.color : pl.color + '66';
+          ctx.beginPath(); ctx.arc(pl.x, pl.y, 32, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = pl.lit ? '#fef08a' : '#2b2520'; ctx.lineWidth = pl.lit ? 5 : 2.5; ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.font = '900 18px Inter, sans-serif'; ctx.fillText(pl.label, pl.x, pl.y + 6);
+        }
+      } else if (hs.house.kind === 'puzzle2') {
+        for (const sw of hs.switches) {
+          const lit = hs.crates.some(cr => dist(cr.x, cr.y, sw.x, sw.y) < 30);
+          ctx.fillStyle = lit ? '#fde047' : '#d6d3d1';
+          ctx.beginPath(); ctx.arc(sw.x, sw.y, 26, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#ca8a04'; ctx.lineWidth = 3; ctx.stroke();
+          ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⭐', sw.x, sw.y);
+        }
+        for (const cr of hs.crates) {
+          ctx.fillStyle = '#b45309'; drawRoundedRect(ctx, cr.x - 22, cr.y - 22, 44, 44, 6); ctx.fill();
+          ctx.strokeStyle = '#451a03'; ctx.lineWidth = 3; ctx.stroke();
+        }
+        ctx.fillStyle = '#93c5fd'; ctx.beginPath(); ctx.arc(hs.resetBtn.x, hs.resetBtn.y, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.font = '700 11px Inter, sans-serif'; ctx.fillStyle = '#1e3a8a'; ctx.textAlign = 'center';
+        ctx.fillText('🔄 RESET (E)', hs.resetBtn.x, hs.resetBtn.y + 34);
+      }
+
+      const locked = (hs.house.kind === 'puzzle1' || hs.house.kind === 'puzzle2') && !hs.solved;
+      drawChest(hs.chestX, hs.chestY, hs.chestOpened, locked);
+      drawPlayer();
+      drawEffects('house');
+      ctx.restore();
+    }
+
+    function drawTelegraphsAndMeteors() {
+      // Ground AOE Warning Circles
+      for (const t of state.telegraphs) {
+        const pct = 1 - t.life / t.maxLife;
+        ctx.save();
+        ctx.fillStyle = `rgba(239, 68, 68, ${0.15 + pct * 0.25})`;
+        ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.beginPath(); ctx.arc(t.x, t.y, t.r * pct, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      // Raining Fire Meteors
+      for (const m of state.meteors) {
+        // Target reticle on floor
+        ctx.save();
+        ctx.fillStyle = 'rgba(249, 115, 22, 0.26)';
+        ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+        // Falling blazing meteor
+        if (m.delay <= 0) {
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath(); ctx.arc(m.x, m.y - m.z, 18, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.arc(m.x, m.y - m.z, 9, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawChest(x, y, opened, locked) {
+      ctx.save(); ctx.translate(x, y);
+      ctx.fillStyle = opened ? '#92400e' : (locked ? '#64748b' : '#d97706');
+      drawRoundedRect(ctx, -22, -16, 44, 32, 6); ctx.fill();
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(opened ? '✨' : (locked ? '🔒' : '🎁'), 0, 0);
+      ctx.restore();
+    }
+
+    function drawTorch(x, y) {
+      const flicker = Math.sin(state.time * 16 + x) * 3;
+      const grad = ctx.createRadialGradient(x, y, 4, x, y, 68 + flicker * 3);
+      grad.addColorStop(0, 'rgba(251, 146, 60, 0.45)'); grad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+      ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(x, y, 68 + flicker * 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#78350f'; ctx.fillRect(x - 3, y - 4, 6, 14);
+      ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(x, y - 7, 7 + flicker * 0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(x, y - 7, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function drawCastle(x, y) {
+      ctx.beginPath(); ctx.arc(x, y, CASTLE.safeRadius, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.45)'; ctx.fill();
+      ctx.fillStyle = '#64748b'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 4;
+      ctx.fillRect(x - 110, y - 110, 220, 195); ctx.strokeRect(x - 110, y - 110, 220, 195);
+      for (const [tx, ty] of [[-112, -116], [76, -116], [-112, 42], [76, 42]]) {
+        ctx.fillStyle = '#475569'; ctx.fillRect(x + tx, y + ty, 38, 48); ctx.strokeRect(x + tx, y + ty, 38, 48);
+        const wave = Math.sin(state.time * 6 + tx) * 4;
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(x + tx + 19, y + ty); ctx.lineTo(x + tx + 19, y + ty - 26); ctx.stroke();
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath(); ctx.moveTo(x + tx + 19, y + ty - 26); ctx.lineTo(x + tx + 40, y + ty - 20 + wave); ctx.lineTo(x + tx + 19, y + ty - 13); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = '#1e1b18';
+      ctx.beginPath(); ctx.arc(x, y + 66, 28, Math.PI, 0); ctx.lineTo(x + 28, y + 96); ctx.lineTo(x - 28, y + 96); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.font = '900 15px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 4;
+      ctx.strokeText('🏰 PIG KING\'S CASTLE (Press E)', x, y - 132); ctx.fillText('🏰 PIG KING\'S CASTLE (Press E)', x, y - 132);
+    }
+
+    function drawTinyHouseExterior(h) {
+      const done = state.completedHouses.includes(h.id);
+      for (let i = 0; i < 3; i++) {
+        const t = (state.time * 0.8 + i * 0.33) % 1;
+        ctx.fillStyle = `rgba(255,255,255,${0.55 * (1 - t)})`;
+        ctx.beginPath(); ctx.arc(h.x + 24 + Math.sin(t * 6) * 5, h.y - 44 - t * 34, 5 + t * 8, 0, Math.PI * 2); ctx.fill();
+      }
+      drawCottage(h.x - 38, h.y - 24, h.roof);
+      ctx.font = '800 12px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = done ? '#86efac' : '#fef9c3'; ctx.strokeStyle = '#2b2520'; ctx.lineWidth = 3;
+      const label = (done ? '⭐ ' : '🏠 ') + h.name;
+      ctx.strokeText(label, h.x, h.y - 64); ctx.fillText(label, h.x, h.y - 64);
+    }
+
+    function drawRamp(r) {
+      ctx.save(); ctx.translate(r.x, r.y);
+      ctx.fillStyle = '#b45309'; drawRoundedRect(ctx, -r.w / 2, -r.h / 2, r.w, r.h, 8); ctx.fill();
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3; ctx.stroke();
+      const shift = (state.time * 24) % 16;
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+      const dir = r.dirX !== 0 ? Math.sign(r.dirX) : 1;
+      for (let i = -1; i <= 1; i++) {
+        const cx = i * 14 + (shift - 8) * dir * 0.5;
+        ctx.beginPath(); ctx.moveTo(cx - 5 * dir, -10); ctx.lineTo(cx + 5 * dir, 0); ctx.lineTo(cx - 5 * dir, 10); ctx.stroke();
+      }
+      ctx.font = '800 10px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#e0f2fe'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.5;
+      ctx.strokeText('🪂 RAMP', 0, -r.h / 2 - 7); ctx.fillText('🪂 RAMP', 0, -r.h / 2 - 7);
+      ctx.restore();
+    }
+
+    function drawCottage(x, y, roofColor) {
+      ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fillRect(x + 6, y + 48, 72, 12);
+      ctx.fillStyle = '#fef3c7'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 2.5;
+      ctx.fillRect(x, y, 76, 54); ctx.strokeRect(x, y, 76, 54);
+      ctx.fillStyle = roofColor;
+      ctx.beginPath(); ctx.moveTo(x - 10, y + 4); ctx.lineTo(x + 38, y - 34); ctx.lineTo(x + 86, y + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#92400e'; ctx.fillRect(x + 14, y + 26, 18, 28);
+      ctx.fillStyle = '#7dd3fc'; ctx.fillRect(x + 44, y + 18, 18, 16); ctx.strokeRect(x + 44, y + 18, 18, 16);
+    }
+
+    function drawShopStall(x, y, villageName) {
+      ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.ellipse(x, y + 26, 56, 14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#a16207'; ctx.fillRect(x - 44, y + 4, 88, 20);
+      ctx.fillStyle = '#78350f'; ctx.fillRect(x - 42, y - 24, 6, 30); ctx.fillRect(x + 36, y - 24, 6, 30);
+      ctx.strokeStyle = '#2b2520'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(x, y - 12, 7, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = '#fde68a'; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x, y + 5); ctx.stroke();
+      for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 === 0 ? '#ef4444' : '#ffffff'; ctx.fillRect(x - 48 + i * 16, y - 34, 16, 14); }
+      ctx.strokeStyle = '#991b1b'; ctx.lineWidth = 2; ctx.strokeRect(x - 48, y - 34, 96, 14);
+      ctx.font = '800 12px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#fef9c3'; ctx.strokeStyle = '#451a03'; ctx.lineWidth = 3;
+      ctx.strokeText('🏪 ' + villageName + ' Shop', x, y - 44); ctx.fillText('🏪 ' + villageName + ' Shop', x, y - 44);
+    }
+
+    function drawSaveFlag(x, y) {
+      const wave = Math.sin(state.time * 6) * 3.5;
+      ctx.strokeStyle = '#475569'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x, y + 4); ctx.lineTo(x, y - 32); ctx.stroke();
+      ctx.fillStyle = '#3b82f6';
+      ctx.beginPath(); ctx.moveTo(x, y - 32); ctx.lineTo(x + 24, y - 24 + wave); ctx.lineTo(x, y - 16); ctx.closePath(); ctx.fill();
+      ctx.font = '700 10px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#1e3a8a';
+      ctx.fillText('SAVE', x + 10, y - 36);
+    }
+
+    function drawTree(t) {
+      if (t.biome === 'volcano') {
+        ctx.fillStyle = '#292524'; ctx.beginPath(); ctx.moveTo(t.x - 18, t.y + 6); ctx.lineTo(t.x - 4, t.y - 26); ctx.lineTo(t.x + 18, t.y + 6); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2; ctx.stroke();
+        return;
+      }
+      const sway = Math.sin(state.time * 1.8 + t.phase) * 2.5;
+      ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.ellipse(t.x, t.y + 8, t.r * 0.85, t.r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#7c4a21'; ctx.fillRect(t.x - 6, t.y - 18, 12, 26);
+      ctx.fillStyle = t.hue; ctx.beginPath(); ctx.arc(t.x + sway, t.y - 26, t.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = t.biome === 'ice' ? '#ffffff' : '#4ade80';
+      ctx.beginPath(); ctx.arc(t.x - t.r * 0.25 + sway, t.y - 32, t.r * 0.55, 0, Math.PI * 2); ctx.fill();
+      if (t.hasApples) {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(t.x + 8 + sway, t.y - 22, 4, 0, Math.PI * 2); ctx.arc(t.x - 10 + sway, t.y - 18, 4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    function drawHorse(h, zOffset) {
+      const dir = h.facingX >= 0 ? 1 : -1, legSwing = Math.sin(h.walkCycle) * 8, y = h.y - zOffset - Math.abs(Math.sin(h.walkCycle)) * 2.5;
+      ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(h.x, h.y + 10, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.translate(h.x, y); ctx.scale(dir, 1);
+      ctx.strokeStyle = h.coat; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-12, -4); ctx.lineTo(-14 - legSwing, 10); ctx.moveTo(-6, -4); ctx.lineTo(-4 + legSwing, 10);
+      ctx.moveTo(8, -4); ctx.lineTo(10 + legSwing, 10); ctx.moveTo(14, -4); ctx.lineTo(14 - legSwing, 10);
+      ctx.stroke();
+      const tailWave = Math.sin(state.time * 7 + h.x) * 3;
+      ctx.strokeStyle = h.mane; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(-18, -14); ctx.quadraticCurveTo(-29, -8 + tailWave, -26, 2 + tailWave); ctx.stroke();
+      ctx.fillStyle = h.coat; ctx.beginPath(); ctx.ellipse(0, -14, 21, 11, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(-7, -24, 14, 7);
+      ctx.beginPath(); ctx.moveTo(13, -18); ctx.lineTo(22, -33); ctx.lineTo(31, -29); ctx.lineTo(28, -22); ctx.lineTo(18, -12); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = h.mane; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(12, -21); ctx.lineTo(20, -33); ctx.stroke();
+      ctx.fillStyle = '#1e1b18'; ctx.beginPath(); ctx.arc(24, -29, 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      if (state.player.ridingHorseId !== h.id) {
+        ctx.font = '700 10.5px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#fffef8'; ctx.strokeStyle = '#3f2e21'; ctx.lineWidth = 2.5;
+        ctx.strokeText(h.name, h.x, y - 40); ctx.fillText(h.name, h.x, y - 40);
+      }
+    }
+
+    function drawHumanoidPig(pig) {
+      const dir = pig.facingX >= 0 ? 1 : -1;
+      const legSwing = Math.sin(pig.walkCycle) * 6.5;
+      const bounce = Math.abs(Math.sin(pig.walkCycle)) * 2.5;
+      const y = pig.y - pig.z - bounce;
+
+      // Telegraph ring if winding up Spin!
+      if (pig.state === 'windup_spin') {
+        ctx.strokeStyle = pig.bodyColor; ctx.lineWidth = 3; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.arc(pig.x, pig.y, 76, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      }
+
+      ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(pig.x, pig.y + 6, 15, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.translate(pig.x, y);
+
+      ctx.strokeStyle = pig.bodyColor; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-5, -10); ctx.lineTo(-6 - legSwing, 5); ctx.moveTo(5, -10); ctx.lineTo(6 + legSwing, 5); ctx.stroke();
+
+      ctx.fillStyle = pig.hurtFlash > 0 ? '#ffffff' : pig.tunic;
+      drawRoundedRect(ctx, -11, -28, 22, 20, 6); ctx.fill();
+      ctx.strokeStyle = '#1f1a17'; ctx.lineWidth = 2; ctx.stroke();
+
+      ctx.fillStyle = pig.hurtFlash > 0 ? '#ffffff' : pig.bodyColor;
+      ctx.beginPath(); ctx.arc(0, -37, 12.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      if (pig.isBlue || pig.isFire || pig.isIce) {
+        ctx.fillStyle = pig.isFire ? '#7f1d1d' : (pig.isIce ? '#0369a1' : '#1e3a8a');
+        ctx.beginPath(); ctx.arc(0, -40, 12.5, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = pig.isFire ? '#facc15' : (pig.isIce ? '#e0f2fe' : '#fef08a');
+        ctx.beginPath();
+        ctx.moveTo(-10, -44); ctx.lineTo(-16, -54); ctx.lineTo(-5, -47); ctx.closePath();
+        ctx.moveTo(10, -44); ctx.lineTo(16, -54); ctx.lineTo(5, -47); ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(-10, -45); ctx.lineTo(-14, -52); ctx.lineTo(-4, -48); ctx.closePath();
+        ctx.moveTo(10, -45); ctx.lineTo(14, -52); ctx.lineTo(4, -48); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+
+      ctx.fillStyle = pig.snoutColor; ctx.beginPath(); ctx.ellipse(dir * 3, -34, 6, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e1b18';
+      ctx.beginPath(); ctx.arc(dir * 3 - 2, -34, 1.2, 0, Math.PI * 2); ctx.arc(dir * 3 + 2, -34, 1.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-4 + dir * 2, -40, 1.8, 0, Math.PI * 2); ctx.arc(4 + dir * 2, -40, 1.8, 0, Math.PI * 2); ctx.fill();
+
+      const swingOffset = pig.state === 'spinning' ? pig.facingAngle : (pig.swingAnim > 0 ? Math.sin(pig.swingAnim * 18) * 1.2 : 0);
+      const armAng = pig.state === 'spinning' ? swingOffset : ((dir > 0 ? -0.3 : Math.PI + 0.3) + swingOffset * dir);
+      ctx.save(); ctx.translate(dir * 10, -20); ctx.rotate(armAng);
+      ctx.strokeStyle = pig.isFire ? '#f97316' : (pig.isIce ? '#7dd3fc' : (pig.isBlue ? '#475569' : '#78350f'));
+      ctx.lineWidth = pig.isBlue ? 5.5 : 4.5;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(28, 0); ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+
+      if (pig.hp < pig.maxHp) {
+        const bw = 34;
+        ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(pig.x - bw / 2, pig.y - 62 - pig.z, bw, 5);
+        ctx.fillStyle = pig.bodyColor; ctx.fillRect(pig.x - bw / 2, pig.y - 62 - pig.z, bw * Math.max(0, pig.hp / pig.maxHp), 5);
+      }
+    }
+
+    function drawBossPig(b) {
+      const dir = b.facingX >= 0 ? 1 : -1, legSwing = Math.sin(b.walkCycle) * 10, y = b.y - Math.abs(Math.sin(b.walkCycle)) * 4;
+
+      // Fiery Phase-2 Aura!
+      if (b.phase === 2) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(249, 115, 22, 0.7)'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(b.x, b.y - 40, 56 + Math.sin(state.time * 12) * 5, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(b.x, b.y + 12, 36, 14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.translate(b.x, y);
+
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-12, -16); ctx.lineTo(-14 - legSwing, 10); ctx.moveTo(12, -16); ctx.lineTo(14 + legSwing, 10); ctx.stroke();
+
+      ctx.fillStyle = '#7f1d1d';
+      ctx.beginPath(); ctx.moveTo(-24, -56); ctx.lineTo(-36, 0); ctx.lineTo(36, 0); ctx.lineTo(24, -56); ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = b.hurtFlash > 0 ? '#ffffff' : (b.phase === 2 ? '#991b1b' : '#1e3a8a');
+      drawRoundedRect(ctx, -26, -64, 52, 48, 12); ctx.fill();
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4; ctx.stroke();
+
+      ctx.fillStyle = b.hurtFlash > 0 ? '#ffffff' : '#f87171';
+      ctx.beginPath(); ctx.arc(0, -82, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1f1a17'; ctx.lineWidth = 3; ctx.stroke();
+
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(-18, -100); ctx.lineTo(-20, -120); ctx.lineTo(-8, -108); ctx.lineTo(0, -124); ctx.lineTo(8, -108); ctx.lineTo(20, -120); ctx.lineTo(18, -100);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.ellipse(dir * 6, -77, 12, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = b.phase === 2 ? '#fef08a' : '#1e1b18';
+      ctx.beginPath(); ctx.arc(-8 + dir * 4, -87, 3.5, 0, Math.PI * 2); ctx.arc(8 + dir * 4, -87, 3.5, 0, Math.PI * 2); ctx.fill();
+
+      const swingOffset = b.swingAnim > 0 ? Math.sin(b.swingAnim * 16) * 1.4 : 0;
+      const armAng = (dir > 0 ? -0.3 : Math.PI + 0.3) + swingOffset * dir;
+      ctx.save(); ctx.translate(dir * 24, -44); ctx.rotate(armAng);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(60, 0); ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+    }
+
+    function drawPlayer() {
+      const p = state.player, armor = getEquippedArmor(), stick = getEquippedStick(), shield = getEquippedShield();
+      if (p.invulnTimer > 0 && Math.floor(p.invulnTimer * 16) % 2 === 0) ctx.globalAlpha = 0.55;
+
+      let riderLift = 0;
+      if (state.scene === 'overworld' && p.ridingHorseId) {
+        const h = state.horses.find(x => x.id === p.ridingHorseId);
+        if (h) drawHorse(h, p.z);
+        riderLift = 20;
+      } else {
+        const shadowScale = Math.max(0.35, 1 - p.z / 150);
+        ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 13 * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2); ctx.fill();
+      }
+
+      const y = p.y - p.z - riderLift;
+      const moving = keys.has('ArrowLeft') || keys.has('ArrowRight') || keys.has('ArrowUp') || keys.has('ArrowDown');
+      const legSwing = (!p.ridingHorseId && !p.gliding && moving) ? Math.sin(p.walkCycle) * 9 : 0;
+      const glideSway = p.gliding ? Math.sin(state.time * 5) * 0.08 : 0;
+
+      ctx.save(); ctx.translate(p.x, y); ctx.rotate(glideSway); ctx.scale(1 - p.squash * 0.4, 1 + p.squash * 0.4);
+
+      if (p.gliding) {
+        const flap = Math.sin(state.time * 14) * 2.5;
+        ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-8, -32); ctx.lineTo(-26, -62); ctx.moveTo(8, -32); ctx.lineTo(26, -62); ctx.stroke();
+        ctx.fillStyle = '#0ea5e9';
+        ctx.beginPath(); ctx.moveTo(-34, -58 + flap); ctx.quadraticCurveTo(0, -82 - flap, 34, -58 + flap);
+        ctx.lineTo(24, -52); ctx.quadraticCurveTo(0, -64, -24, -52); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.5; ctx.stroke();
+      }
+
+      if (armor.cape) {
+        const capeWave = Math.sin(state.time * 9) * 3;
+        ctx.fillStyle = armor.cape;
+        ctx.beginPath(); ctx.moveTo(-p.facingX * 2, -28); ctx.lineTo(-p.facingX * 16 + capeWave, -5); ctx.lineTo(-p.facingX * 4, -8); ctx.closePath(); ctx.fill();
+      }
+
+      ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 3.6; ctx.lineCap = 'round';
+      if (p.gliding) { ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(-5, 2); ctx.moveTo(0, -14); ctx.lineTo(5, 4); ctx.stroke(); }
+      else if (!p.ridingHorseId) { ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(-6 - legSwing, 4); ctx.moveTo(0, -14); ctx.lineTo(6 + legSwing, 4); ctx.stroke(); }
+      else { ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(p.facingX >= 0 ? 4 : -4, -2); ctx.stroke(); }
+
+      ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(0, -14); ctx.stroke();
+      ctx.fillStyle = armor.color; drawRoundedRect(ctx, -7, -31, 14, 16, 4); ctx.fill();
+      ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 1.8; ctx.stroke();
+
+      ctx.fillStyle = '#fffef8'; ctx.beginPath(); ctx.arc(0, -43, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
+      if (armor.helmet) {
+        ctx.fillStyle = armor.helmet; ctx.beginPath(); ctx.arc(0, -45, 10.5, Math.PI, 0); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 1.8; ctx.stroke();
+      }
+
+      const eyeShift = p.facingX * 2.5;
+      ctx.fillStyle = '#1e1b18';
+      ctx.beginPath(); ctx.arc(-3 + eyeShift, -43, 1.5, 0, Math.PI * 2); ctx.arc(3 + eyeShift, -43, 1.5, 0, Math.PI * 2); ctx.fill();
+
+      if (!p.gliding) {
+        ctx.save(); ctx.translate(0, -24);
+        const swingArc = p.attackAnim > 0 ? (0.14 - p.attackAnim) * 19 * p.attackSwingDir : 0;
+        ctx.rotate(p.facingAngle + swingArc);
+        ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(13, 3); ctx.stroke();
+        if (stick.glow) { ctx.strokeStyle = stick.glow; ctx.lineWidth = 8; ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.moveTo(10, 3); ctx.lineTo(stick.range * 0.72, 3); ctx.stroke(); ctx.globalAlpha = 1; }
+        ctx.strokeStyle = stick.color; ctx.lineWidth = 4.6; ctx.beginPath(); ctx.moveTo(10, 3); ctx.lineTo(stick.range * 0.72, 3); ctx.stroke();
+        if (p.attackAnim > 0) { ctx.strokeStyle = stick.glow || '#fef08a'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.arc(0, 0, stick.range * 0.76, -0.75, 0.75); ctx.stroke(); }
+        ctx.restore();
+
+        ctx.save(); ctx.translate(0, -23);
+        if (p.isShielding) {
+          ctx.translate(Math.cos(p.facingAngle) * 18, Math.sin(p.facingAngle) * 18);
+          ctx.strokeStyle = 'rgba(147, 197, 253, 0.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
+          drawMiniShieldOnPlayer(shield, 1.15);
+        } else { ctx.translate(-p.facingX * 10, 2); drawMiniShieldOnPlayer(shield, 0.75); }
+        ctx.restore();
+      }
+
+      if (p.z > 22 && p.jumpPeakNotice > 0 && !p.gliding) {
+        ctx.font = '800 11px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#2b2520'; ctx.lineWidth = 2.5;
+        ctx.strokeText('2 ft!', 0, -62); ctx.fillText('2 ft!', 0, -62);
+      }
+      ctx.restore(); ctx.globalAlpha = 1;
+    }
+
+    function drawMiniShieldOnPlayer(s, scale) {
+      ctx.save(); ctx.scale(scale, scale);
+      ctx.fillStyle = s.color; ctx.strokeStyle = s.trim; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(10, -7); ctx.lineTo(8, 4);
+      ctx.quadraticCurveTo(0, 12, 0, 12); ctx.quadraticCurveTo(0, 12, -8, 4); ctx.lineTo(-10, -7);
+      ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+
+    function drawDrops(sceneName, camX, camY) {
+      for (const d of state.drops) {
+        if (d.scene !== sceneName || d.x < camX - 40 || d.x > camX + viewW + 40 || d.y < camY - 40 || d.y > camY + viewH + 40) continue;
+        ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(d.x, d.y + 8, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(d.kind === 'coins' ? '🪙' : d.foodType.emoji, d.x, d.y - 4 + Math.sin(d.bob) * 4);
+      }
+    }
+
+    function drawEffects(sceneName) {
+      for (const pr of state.projectiles) {
+        ctx.fillStyle = pr.color; ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r * 0.45, 0, Math.PI * 2); ctx.fill();
+      }
+      for (const sw of state.shockwaves) {
+        ctx.save(); ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
+        ctx.strokeStyle = sw.color; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+      for (const pt of state.particles) {
+        if (pt.scene !== sceneName) continue;
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      for (const ft of state.floatingTexts) {
+        if (ft.scene !== sceneName) continue;
+        ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+        ctx.font = '900 15px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.lineWidth = 3.5; ctx.strokeStyle = '#1f1a17'; ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function renderMinimap() {
+      const mw = miniCanvas.width, mh = miniCanvas.height;
+      if (state.scene !== 'overworld') {
+        const w = state.scene === 'dungeon' ? DUNGEON_W : (state.scene === 'volcano_keep' ? VOLCANO_KEEP_W : ICE_HALL_W);
+        const h = state.scene === 'dungeon' ? DUNGEON_H : (state.scene === 'volcano_keep' ? VOLCANO_KEEP_H : ICE_HALL_H);
+        const sx = mw / w, sy = mh / h;
+        mctx.fillStyle = state.scene === 'ice_hall' ? '#0c4a6e' : (state.scene === 'volcano_keep' ? '#2e160d' : '#292524');
+        mctx.fillRect(0, 0, mw, mh);
+        for (const pig of getActivePigList()) {
+          if (!pig.alive) continue;
+          mctx.fillStyle = pig.bodyColor;
+          mctx.beginPath(); mctx.arc(pig.x * sx, pig.y * sy, 2.3, 0, Math.PI * 2); mctx.fill();
+        }
+        if (state.scene === 'dungeon' && state.boss && state.boss.alive) {
+          mctx.fillStyle = '#facc15'; mctx.beginPath(); mctx.arc(state.boss.x * sx, state.boss.y * sy, 5, 0, Math.PI * 2); mctx.fill();
+        }
+        mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.arc(state.player.x * sx, state.player.y * sy, 3.5, 0, Math.PI * 2); mctx.fill();
+        return;
+      }
+
+      const sx = mw / WORLD_W, sy = mh / WORLD_H;
+      mctx.fillStyle = '#5fb34c'; mctx.fillRect(0, 0, mw, mh);
+
+      // Volcano region on minimap (SE)
+      mctx.fillStyle = '#57534e'; mctx.beginPath(); mctx.arc(VOLCANO.x * sx, VOLCANO.y * sy, VOLCANO.radius * sx, 0, Math.PI * 2); mctx.fill();
+      mctx.fillStyle = '#f97316'; mctx.fillRect(VOLCANO.keepX * sx - 4, VOLCANO.keepY * sy - 4, 8, 8);
+
+      // Ice Kingdom region on minimap (NE)
+      mctx.fillStyle = '#bae6fd'; mctx.beginPath(); mctx.arc(ICE_KINGDOM.x * sx, ICE_KINGDOM.y * sy, ICE_KINGDOM.radius * sx, 0, Math.PI * 2); mctx.fill();
+      mctx.fillStyle = '#0284c7'; mctx.fillRect(ICE_KINGDOM.hallX * sx - 4, ICE_KINGDOM.hallY * sy - 4, 8, 8);
+
+      // River
+      mctx.strokeStyle = '#38bdf8'; mctx.lineWidth = 3;
+      mctx.beginPath();
+      for (let y = 600; y <= WORLD_H - 350; y += 160) {
+        const rx = riverCenterX(y) * sx;
+        if (y === 600) mctx.moveTo(rx, y * sy); else mctx.lineTo(rx, y * sy);
+      }
+      mctx.stroke();
+
+      // Villages
+      for (const v of VILLAGES) {
+        mctx.fillStyle = '#fef08a'; mctx.beginPath(); mctx.arc(v.x * sx, v.y * sy, 5, 0, Math.PI * 2); mctx.fill();
+        mctx.fillStyle = '#16a34a'; mctx.fillRect(v.x * sx - 2.5, v.y * sy - 2.5, 5, 5);
+      }
+      for (const h of TINY_HOUSES) {
+        mctx.fillStyle = state.completedHouses.includes(h.id) ? '#4ade80' : '#fb923c';
+        mctx.fillRect(h.x * sx - 2.2, h.y * sy - 2.2, 4.4, 4.4);
+      }
+      // Central Castle
+      mctx.fillStyle = '#a855f7'; mctx.fillRect(CASTLE.x * sx - 4.5, CASTLE.y * sy - 4.5, 9, 9);
+      mctx.strokeStyle = '#facc15'; mctx.lineWidth = 1.5; mctx.strokeRect(CASTLE.x * sx - 4.5, CASTLE.y * sy - 4.5, 9, 9);
+
+      mctx.fillStyle = '#3b82f6'; mctx.fillRect(state.savePoint.x * sx - 2, state.savePoint.y * sy - 4, 4, 6);
+
+      for (const pig of state.pigs) {
+        if (!pig.alive) continue;
+        mctx.fillStyle = pig.bodyColor;
+        mctx.fillRect(pig.x * sx - 1.1, pig.y * sy - 1.1, 2.2, 2.2);
+      }
+      mctx.fillStyle = '#ffffff'; mctx.strokeStyle = '#1e1b18'; mctx.lineWidth = 1.5;
+      mctx.beginPath(); mctx.arc(state.player.x * sx, state.player.y * sy, 3.6, 0, Math.PI * 2); mctx.fill(); mctx.stroke();
+    }
+
+    // =========================================================================
+    // BUTTONS & TOUCH BINDINGS
+    // =========================================================================
+    function startNewOrContinue(loadSave) {
+      sound.init(); state.started = true;
+      document.getElementById('title-overlay').classList.add('hidden');
+      if (loadSave) {
+        const snap = loadSavedSnapshot();
+        if (snap) { applySnapshot(snap); showToast('💾 Welcome back to ' + state.savePoint.zoneName + '!'); }
+      } else {
+        saveGame(true);
+        showToast('🌟 Adventure started! Explore the Volcano Keep (SE), Frozen Kingdom (NE), and Central Castle!');
+      }
+      updateHud();
+    }
+
+    document.getElementById('btn-start-new').addEventListener('click', () => startNewOrContinue(false));
+    document.getElementById('btn-continue-save').addEventListener('click', () => startNewOrContinue(true));
+    document.getElementById('btn-respawn').addEventListener('click', respawnAtSave);
+    document.getElementById('btn-victory-restart').addEventListener('click', restartFullGame);
+    document.getElementById('btn-save').addEventListener('click', () => { sound.init(); saveGame(false); });
+    document.getElementById('btn-eat').addEventListener('click', () => { sound.init(); eatSnack(); });
+    document.getElementById('btn-shop').addEventListener('click', () => {
+      sound.init();
+      const v = state.scene === 'overworld' ? inAnyVillage(state.player.x, state.player.y) : null;
+      if (v) openShop(v);
+      else showToast('🏪 Head to Oakwood, Sunbrook, or Silvercrest Village (green squares on map) to shop!');
+    });
+    document.getElementById('btn-close-shop').addEventListener('click', closeAllModals);
+    document.getElementById('btn-help').addEventListener('click', () => document.getElementById('help-overlay').classList.remove('hidden'));
+    document.getElementById('btn-close-help').addEventListener('click', closeAllModals);
+    document.getElementById('action-prompt').addEventListener('click', () => { sound.init(); tryInteract(); });
+
+    document.getElementById('btn-music').addEventListener('click', (e) => {
+      sound.init();
+      const on = sound.toggleMute();
+      e.currentTarget.textContent = on ? '🎵 Music: On' : '🔇 Music: Off';
+    });
+
+    const touchControls = document.getElementById('touch-controls');
+    if ('ontouchstart' in window || window.innerWidth < 760) touchControls.classList.add('visible');
+    document.getElementById('btn-touch-toggle').addEventListener('click', () => touchControls.classList.toggle('visible'));
+
+    document.querySelectorAll('.pad-btn').forEach(btn => {
+      const k = btn.dataset.key;
+      const down = (ev) => { ev.preventDefault(); sound.init(); keys.add(k); btn.classList.add('active'); };
+      const up   = (ev) => { ev.preventDefault(); keys.delete(k); btn.classList.remove('active'); };
+      btn.addEventListener('pointerdown', down); btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointerleave', up); btn.addEventListener('pointercancel', up);
+    });
+
+    document.getElementById('pad-attack').addEventListener('pointerdown', (e) => { e.preventDefault(); sound.init(); tryAttack(); });
+    document.getElementById('pad-jump').addEventListener('pointerdown', (e) => { e.preventDefault(); sound.init(); tryJumpOrGlide(); });
+    document.getElementById('pad-interact').addEventListener('pointerdown', (e) => { e.preventDefault(); sound.init(); tryInteract(); });
+
+    const padShield = document.getElementById('pad-shield');
+    const shieldOn  = (e) => { e.preventDefault(); sound.init(); keys.add('ShiftLeft'); padShield.classList.add('active'); };
+    const shieldOff = (e) => { e.preventDefault(); keys.delete('ShiftLeft'); padShield.classList.remove('active'); };
+    padShield.addEventListener('pointerdown', shieldOn); padShield.addEventListener('pointerup', shieldOff);
+    padShield.addEventListener('pointerleave', shieldOff); padShield.addEventListener('pointercancel', shieldOff);
+
+    // =========================================================================
+    // MAIN GAME LOOP
+    // =========================================================================
+    let rafId = null;
+    function gameLoop(ts) {
+      if (!state.lastTime) state.lastTime = ts;
+      const dt = Math.min(0.05, (ts - state.lastTime) / 1000);
+      state.lastTime = ts;
+      update(dt);
+      render();
+      rafId = requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = () => {
+      resizeCanvas();
+      updateHud();
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(gameLoop);
+    };
+  })();
+  </script>
+</body>
+</html>
