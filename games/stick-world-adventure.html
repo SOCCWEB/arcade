@@ -637,10 +637,10 @@
             Explore a massive open world with heroic adventure music! Brave the <strong>Volcano Evil Keep</strong> (SE) with fortress puzzles, unlock the <strong>Frozen Ancient Kingdom's Central Hall</strong> (NE) via 3 ice puzzles, conquer <strong>Tiny Houses</strong>, glide off <strong>Ramps</strong>, and battle the super-powered <strong>King Boar</strong> in the Central Castle!
           </p>
           <div class="controls-grid">
-            <div class="ctrl-item"><span class="kbd">← ↑ ↓ →</span> Move or steer paraglider</div>
+            <div class="ctrl-item"><span class="kbd">← ↑ ↓ → / WASD</span> Move &amp; face in all 4 directions</div>
             <div class="ctrl-item"><span class="kbd">Space</span> Jump 2 ft / Tap mid-air to Paraglide!</div>
             <div class="ctrl-item"><span class="kbd">Shift</span> Hold to block sticks, spins &amp; fireballs</div>
-            <div class="ctrl-item"><span class="kbd">Enter</span> Fast stick attack (1ms recharge!)</div>
+            <div class="ctrl-item"><span class="kbd">Enter</span> Fast 4-way stick attack (1ms recharge!)</div>
             <div class="ctrl-item"><span class="kbd">E</span> Enter Castle, Volcano Keep, Ice Hall, Houses, Shop, Horse</div>
             <div class="ctrl-item"><span class="kbd">F</span> Eat snack &nbsp;|&nbsp; <span class="kbd">V</span> Save flag</div>
           </div>
@@ -686,10 +686,10 @@
         </div>
         <div class="modal-body">
           <div class="controls-grid">
-            <div class="ctrl-item"><span class="kbd">← ↑ ↓ →</span> Walk, gallop, or glide</div>
+            <div class="ctrl-item"><span class="kbd">← ↑ ↓ → / WASD</span> Walk, gallop, or glide in all 4 directions</div>
             <div class="ctrl-item"><span class="kbd">Space</span> Jump 2 ft; press in mid-air to Paraglide!</div>
             <div class="ctrl-item"><span class="kbd">Shift</span> Hold to block sticks, spins &amp; fireballs</div>
-            <div class="ctrl-item"><span class="kbd">Enter</span> Fast stick attack (1ms recharge)</div>
+            <div class="ctrl-item"><span class="kbd">Enter</span> Fast 4-way stick attack (1ms recharge)</div>
             <div class="ctrl-item"><span class="kbd">E</span> Enter Castle / Keep / Ice Hall / Houses / Shop / Horse</div>
             <div class="ctrl-item"><span class="kbd">F</span> Eat a healing snack from your bag</div>
             <div class="ctrl-item"><span class="kbd">V</span> Save your game &amp; respawn flag here</div>
@@ -829,16 +829,60 @@
       doorY: 3985
     };
 
-    // ICE AREA: Frozen Ancient Kingdom & Sealed Central Hall (Northeast)
+    // ICE AREA: Large Ruined Frozen Town & Sealed Central Keep (Northeast)
     const ICE_KINGDOM = {
       x: 5980,
       y: 960,
-      radius: 860,
+      radius: 1120,
       hallX: 5980,
       hallY: 920,
       doorX: 5980,
       doorY: 1045
     };
+
+    // Ruined Frozen Town structures surrounding the Ice Keep (carefully spaced around all 3 puzzles & ramps)
+    const ICE_TOWN_RUINS = [
+      // Northwest Quarter
+      { id: 'ruin_nw_tower',    kind: 'tower',    x: 5760, y: 420,  w: 84,  h: 116, solidR: 42, tilt: -0.05 },
+      { id: 'ruin_nw_house1',   kind: 'house',    x: 5280, y: 410,  w: 118, h: 78,  solidR: 46, roofBreak: 'left' },
+      { id: 'ruin_nw_house2',   kind: 'house',    x: 5510, y: 310,  w: 112, h: 74,  solidR: 44, roofBreak: 'right' },
+      { id: 'ruin_nw_house3',   kind: 'house',    x: 5150, y: 650,  w: 106, h: 74,  solidR: 42, roofBreak: 'center' },
+      { id: 'ruin_nw_well',     kind: 'well',     x: 5560, y: 500,  w: 44,  h: 44,  solidR: 20 },
+      // Northeast Quarter
+      { id: 'ruin_ne_manor',    kind: 'manor',    x: 6260, y: 350,  w: 150, h: 92,  solidR: 54, roofBreak: 'center' },
+      { id: 'ruin_ne_house1',   kind: 'house',    x: 6560, y: 400,  w: 116, h: 78,  solidR: 46, roofBreak: 'right' },
+      { id: 'ruin_ne_house2',   kind: 'house',    x: 6810, y: 560,  w: 112, h: 76,  solidR: 44, roofBreak: 'left' },
+      { id: 'ruin_ne_fountain', kind: 'fountain', x: 6410, y: 530,  w: 62,  h: 54,  solidR: 26 },
+      { id: 'ruin_n_obelisk',   kind: 'obelisk',  x: 5980, y: 310,  w: 44,  h: 82,  solidR: 22 },
+      // Southwest Quarter
+      { id: 'ruin_sw_house1',   kind: 'house',    x: 5230, y: 1380, w: 118, h: 80,  solidR: 46, roofBreak: 'right' },
+      { id: 'ruin_sw_house2',   kind: 'house',    x: 5500, y: 1580, w: 124, h: 82,  solidR: 48, roofBreak: 'left' },
+      { id: 'ruin_sw_manor',    kind: 'manor',    x: 5730, y: 1500, w: 126, h: 82,  solidR: 48, roofBreak: 'left' },
+      { id: 'ruin_sw_fountain', kind: 'fountain', x: 5460, y: 1390, w: 62,  h: 54,  solidR: 26 },
+      { id: 'ruin_sw_stall',    kind: 'stall',    x: 5720, y: 1255, w: 68,  h: 48,  solidR: 22 },
+      // Southeast Quarter
+      { id: 'ruin_se_house1',   kind: 'house',    x: 6790, y: 1250, w: 118, h: 80,  solidR: 46, roofBreak: 'left' },
+      { id: 'ruin_se_house2',   kind: 'house',    x: 6480, y: 1580, w: 124, h: 82,  solidR: 48, roofBreak: 'right' },
+      { id: 'ruin_se_manor',    kind: 'manor',    x: 6240, y: 1500, w: 126, h: 82,  solidR: 48, roofBreak: 'right' },
+      { id: 'ruin_se_well',     kind: 'well',     x: 6690, y: 1420, w: 44,  h: 44,  solidR: 20 },
+      { id: 'ruin_e_stall1',    kind: 'stall',    x: 6360, y: 710,  w: 68,  h: 48,  solidR: 22 },
+      { id: 'ruin_e_stall2',    kind: 'stall',    x: 6660, y: 1145, w: 68,  h: 48,  solidR: 22 }
+    ];
+
+    // Walk-through ruined frozen archways marking the town entrances
+    const ICE_TOWN_GATES = [
+      { x: 5980, y: 1700, orient: 'h', label: 'FROZEN TOWN GATE' },
+      { x: 5060, y: 920,  orient: 'v', label: '' },
+      { x: 6890, y: 920,  orient: 'v', label: '' }
+    ];
+
+    // Decorative frost lamp posts, fallen pillars & rubble piles (non-blocking)
+    const ICE_TOWN_LAMPS = [
+      [5870, 1140], [6090, 1140], [5870, 1340], [6090, 1340], [5870, 1580], [6090, 1580],
+      [5640, 845],  [5640, 995],  [5230, 845],  [5230, 995],
+      [6260, 845],  [6260, 995],  [6740, 845],  [6740, 995],
+      [5880, 620],  [6080, 620],  [5880, 420],  [6080, 420]
+    ];
 
     // 4 Tiny Challenge Houses
     const TINY_HOUSES = [
@@ -1076,7 +1120,7 @@
       const ty = 90 + rand() * (WORLD_H - 180);
       if (inAnyVillage(tx, ty, 50) || inCastleSafe(tx, ty, 75) || nearAnyHouse(tx, ty, 130)) continue;
       if (dist(tx, ty, VOLCANO.keepX, VOLCANO.keepY) < 280) continue;
-      if (dist(tx, ty, ICE_KINGDOM.hallX, ICE_KINGDOM.hallY) < 380) continue;
+      if (dist(tx, ty, ICE_KINGDOM.hallX, ICE_KINGDOM.hallY) < 920) continue;
       if (isInRiver(tx, ty) || Math.abs(tx - riverCenterX(ty)) < 85) continue;
       if (ramps.some(r => dist(tx, ty, r.x, r.y) < 95)) continue;
       const isIce = inIceArea(tx, ty);
@@ -1164,13 +1208,14 @@
 
       player: {
         x: 1350, y: 2520, z: 0, vz: 0, gliding: false,
-        facingX: 1, facingY: 0, facingAngle: 0,
+        facingX: 1, facingY: 0, facingAngle: 0, facingDir: 'right',
         hp: 5.0, maxHp: 5.0, coins: 25, stickTier: 0,
         ownedShields: ['wood_buckler'], equippedShield: 'wood_buckler',
         ownedArmors: ['tunic'], equippedArmor: 'tunic',
         snacks: 2, ridingHorseId: null, isShielding: false,
-        lastAttackMs: 0, attackAnim: 0, attackSwingDir: 1,
-        invulnTimer: 0, walkCycle: 0, squash: 0, jumpPeakNotice: 0, dustTimer: 0
+        lastAttackMs: 0, attackAnim: 0, attackDuration: 0.22, attackSwingDir: 1, attackDir: 'right',
+        invulnTimer: 0, walkCycle: 0, isMoving: false,
+        lungeX: 0, lungeY: 0, squash: 0, jumpPeakNotice: 0, dustTimer: 0
       },
       savePoint: { x: 1350, y: 2520, zoneName: 'Oakwood Village', snapshot: null },
       horses: [],
@@ -1203,7 +1248,7 @@
         { id: 'h9',  name: 'Breeze',    x: 2250, y: 1450, coat: '#d97706', mane: '#fef3c7' },
         { id: 'h10', name: 'Frosty',    x: 5150, y: 1320, coat: '#e2e8f0', mane: '#38bdf8' }
       ];
-      return specs.map(h => ({ ...h, facingX: 1, walkCycle: 0, wanderTimer: 2 + rand() * 3, vx: 0, vy: 0 }));
+      return specs.map(h => ({ ...h, facingX: 1, facingDir: 'right', walkCycle: 0, wanderTimer: 2 + rand() * 3, vx: 0, vy: 0 }));
     }
 
     // Stronger Pigs with Elemental Variants & Combat Moves!
@@ -1290,19 +1335,20 @@
       spots.forEach(([x, y, v], idx) => dpigs.push(makePig('dpig_' + idx, x, y, v)));
       state.dungeonPigs = dpigs;
 
-      // SUPER-POWERED KING BOAR BOSS (160 HP, 2 Phases, 5 Distinct Attacks!)
+      // SUPER-POWERED KING BOAR BOSS (480 HP [3x!], Enraged at 1/3 HP, Full-Room Raining Fire!)
       state.boss = {
         name: 'King Boar',
         x: 2480, y: 600, homeX: 2480, homeY: 600,
-        hp: 160, maxHp: 160, damage: 1.0, alive: true,
+        hp: 480, maxHp: 480, damage: 1.0, alive: true,
+        engaged: false,
         phase: 1,
         facingX: -1, facingAngle: Math.PI,
         attackCooldown: 1.2,
-        specialCooldown: 2.6,
+        specialCooldown: 2.4,
         specialIndex: 0,
         action: 'chase', // 'chase' | 'windup_aoe' | 'windup_charge' | 'charging' | 'casting_rain'
         actionTimer: 0,
-        chargeVx: 0, chargeVy: 0,
+        chargeVx: 0, chargeVy: 0, chargeDropTimer: 0,
         swingAnim: 0, hurtFlash: 0, walkCycle: 0, knockVx: 0, knockVy: 0
       };
 
@@ -1488,7 +1534,7 @@
       const v = inAnyVillage(x, y);
       if (v) return v.name + ' (Safe)';
       if (inVolcanoArea(x, y)) return '🌋 Mount Boar Volcano';
-      if (inIceArea(x, y)) return '❄️ Frozen Ancient Kingdom';
+      if (inIceArea(x, y)) return '❄️ Frozen Ruined Town';
       if (inCastleSafe(x, y, 40)) return 'Castle Courtyard';
       if (x < 2400 && y < 1800) return 'Whispering Woods';
       if (y > 3300) return 'Southern Wilds';
@@ -1572,9 +1618,54 @@
     if (loadSavedSnapshot()) document.getElementById('btn-continue-save').style.display = 'inline-flex';
 
     // =========================================================================
-    // INPUT HANDLING
+    // INPUT HANDLING & 4-DIRECTION HELPERS
     // =========================================================================
     const keys = new Set();
+    const moveDirOrder = [];
+
+    function keyToMoveDir(code) {
+      if (code === 'ArrowUp' || code === 'KeyW') return 'up';
+      if (code === 'ArrowDown' || code === 'KeyS') return 'down';
+      if (code === 'ArrowLeft' || code === 'KeyA') return 'left';
+      if (code === 'ArrowRight' || code === 'KeyD') return 'right';
+      return null;
+    }
+
+    function pushMoveDir(dir) {
+      if (!dir) return;
+      const idx = moveDirOrder.indexOf(dir);
+      if (idx !== -1) moveDirOrder.splice(idx, 1);
+      moveDirOrder.push(dir);
+    }
+
+    function removeMoveDir(dir) {
+      if (!dir) return;
+      const idx = moveDirOrder.indexOf(dir);
+      if (idx !== -1) moveDirOrder.splice(idx, 1);
+    }
+
+    function dirToVec(dir) {
+      if (dir === 'up') return { x: 0, y: -1 };
+      if (dir === 'down') return { x: 0, y: 1 };
+      if (dir === 'left') return { x: -1, y: 0 };
+      return { x: 1, y: 0 };
+    }
+
+    function dirToAngle(dir) {
+      if (dir === 'up') return -Math.PI / 2;
+      if (dir === 'down') return Math.PI / 2;
+      if (dir === 'left') return Math.PI;
+      return 0;
+    }
+
+    function setPlayerFacingDir(dir) {
+      const p = state.player;
+      const v = dirToVec(dir);
+      p.facingDir = dir;
+      p.facingX = v.x;
+      p.facingY = v.y;
+      p.facingAngle = dirToAngle(dir);
+    }
 
     window.addEventListener('keydown', (e) => {
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', ' '].includes(e.key) || e.code === 'Space') e.preventDefault();
@@ -1586,6 +1677,8 @@
 
       const isRepeat = keys.has(e.code);
       keys.add(e.code); keys.add(e.key);
+      const mdir = keyToMoveDir(e.code);
+      if (mdir && !isRepeat) pushMoveDir(mdir);
 
       if (e.code === 'Space' && !isRepeat) tryJumpOrGlide();
       else if (e.key === 'Enter' || e.code === 'Enter') tryAttack();
@@ -1594,8 +1687,19 @@
       else if ((e.key === 'v' || e.key === 'V') && !isRepeat) saveGame();
     });
 
-    window.addEventListener('keyup', (e) => { keys.delete(e.code); keys.delete(e.key); });
-    window.addEventListener('blur', () => { keys.clear(); });
+    window.addEventListener('keyup', (e) => {
+      keys.delete(e.code); keys.delete(e.key);
+      const mdir = keyToMoveDir(e.code);
+      if (mdir) {
+        const stillHeld =
+          (mdir === 'up' && (keys.has('ArrowUp') || keys.has('KeyW'))) ||
+          (mdir === 'down' && (keys.has('ArrowDown') || keys.has('KeyS'))) ||
+          (mdir === 'left' && (keys.has('ArrowLeft') || keys.has('KeyA'))) ||
+          (mdir === 'right' && (keys.has('ArrowRight') || keys.has('KeyD')));
+        if (!stillHeld) removeMoveDir(mdir);
+      }
+    });
+    window.addEventListener('blur', () => { keys.clear(); moveDirOrder.length = 0; });
 
     // =========================================================================
     // PLAYER ACTIONS
@@ -1650,21 +1754,33 @@
       const p = state.player;
       if (now - p.lastAttackMs < ATTACK_COOLDOWN_MS) return; // 1 ms recharge!
       p.lastAttackMs = now;
-      p.attackAnim = 0.14;
+      p.attackDuration = 0.22;
+      p.attackAnim = p.attackDuration;
+      p.attackDir = p.facingDir || 'right';
       p.attackSwingDir *= -1;
       sound.sfxSwing();
+
+      const attackAngle = dirToAngle(p.attackDir);
+      const dv = dirToVec(p.attackDir);
+      p.lungeX = dv.x * 8;
+      p.lungeY = dv.y * 8;
 
       const stick = getEquippedStick();
       const reach = stick.range + (p.ridingHorseId ? 14 : 0);
 
+      // Subtle directional slash sparks in the exact attack direction
+      const sparkX = p.x + dv.x * Math.min(34, reach * 0.52);
+      const sparkY = p.y - p.z - 22 + dv.y * Math.min(28, reach * 0.45);
+      spawnParticles(sparkX, sparkY, stick.glow || '#fef08a', 4, 75);
+
       for (const pig of getActivePigList()) {
         if (!pig.alive) continue;
         const dx = pig.x - p.x, dy = pig.y - p.y, d = Math.hypot(dx, dy);
-        if (d <= reach + 22) {
+        if (d <= reach + 24) {
           const ang = Math.atan2(dy, dx);
-          let diff = Math.abs(ang - p.facingAngle);
+          let diff = Math.abs(ang - attackAngle);
           if (diff > Math.PI) diff = Math.PI * 2 - diff;
-          if (diff < 1.4 || d < 36) damagePig(pig, stick.damage, dx, dy, d || 1);
+          if (diff < 1.45 || d < 36) damagePig(pig, stick.damage, dx, dy, d || 1);
         }
       }
 
@@ -1673,14 +1789,19 @@
         const vk = state.volcanoKeep;
         for (const br of vk.braziers) {
           if (!br.lit && dist(p.x, p.y, br.x, br.y) < reach + 28) {
-            br.lit = true;
-            sound.sfxFire();
-            spawnParticles(br.x, br.y - 16, '#fb923c', 18, 140);
-            spawnFloatingText(br.x, br.y - 40, '🔥 Brazier Lit!', '#fde047');
-            if (vk.braziers.every(b => b.lit) && !vk.bridgeLowered) {
-              vk.bridgeLowered = true;
-              sound.sfxBuy();
-              showToast('🌋 All 3 Braziers lit! The Lava Drawbridge has lowered!');
+            const ang = Math.atan2(br.y - p.y, br.x - p.x);
+            let diff = Math.abs(ang - attackAngle);
+            if (diff > Math.PI) diff = Math.PI * 2 - diff;
+            if (diff < 1.55 || dist(p.x, p.y, br.x, br.y) < 42) {
+              br.lit = true;
+              sound.sfxFire();
+              spawnParticles(br.x, br.y - 16, '#fb923c', 18, 140);
+              spawnFloatingText(br.x, br.y - 40, '🔥 Brazier Lit!', '#fde047');
+              if (vk.braziers.every(b => b.lit) && !vk.bridgeLowered) {
+                vk.bridgeLowered = true;
+                sound.sfxBuy();
+                showToast('🌋 All 3 Braziers lit! The Lava Drawbridge has lowered!');
+              }
             }
           }
         }
@@ -1689,7 +1810,12 @@
       if (state.scene === 'dungeon' && state.boss && state.boss.alive) {
         const b = state.boss;
         const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy);
-        if (d <= reach + 52) damageBoss(stick.damage, dx, dy, d || 1);
+        if (d <= reach + 56) {
+          const ang = Math.atan2(dy, dx);
+          let diff = Math.abs(ang - attackAngle);
+          if (diff > Math.PI) diff = Math.PI * 2 - diff;
+          if (diff < 1.65 || d < 60) damageBoss(stick.damage, dx, dy, d || 1);
+        }
       }
     }
 
@@ -1721,6 +1847,7 @@
 
     function damageBoss(dmg, dx, dy, d) {
       const b = state.boss;
+      b.engaged = true;
       b.hp -= dmg;
       b.hurtFlash = 0.15;
       b.knockVx = (dx / d) * 85;
@@ -1729,11 +1856,17 @@
       spawnParticles(b.x, b.y - 36, '#fbbf24', 10, 140);
       spawnFloatingText(b.x, b.y - 88, '-' + dmg, '#fde047');
 
-      if (b.phase === 1 && b.hp <= b.maxHp * 0.5 && b.hp > 0) {
+      if (b.phase === 1 && b.hp <= b.maxHp / 3 && b.hp > 0) {
         b.phase = 2;
+        b.damage = 1.5;
+        b.specialCooldown = Math.min(b.specialCooldown, 0.8);
         sound.sfxRoar();
-        state.shockwaves.push({ x: b.x, y: b.y, r: 10, maxR: 220, color: '#ef4444', life: 0.55, maxLife: 0.55 });
-        showToast('🔥 KING BOAR ENRAGED! Watch out for faster Raining Fire & AOE attacks!');
+        state.shockwaves.push({ x: b.x, y: b.y, r: 10, maxR: 320, color: '#ef4444', life: 0.65, maxLife: 0.65 });
+        state.shockwaves.push({ x: b.x, y: b.y, r: 10, maxR: 220, color: '#facc15', life: 0.48, maxLife: 0.48 });
+        spawnParticles(b.x, b.y - 40, '#ef4444', 36, 240);
+        spawnParticles(b.x, b.y - 40, '#fde047', 24, 190);
+        spawnFloatingText(b.x, b.y - 125, '🔥 ENRAGED! 🔥', '#ef4444');
+        showToast('🔥 KING BOAR ENRAGED (1/3 HP)! Attacks are now faster, larger, and deadlier!');
       }
       if (b.hp <= 0) { b.hp = 0; b.alive = false; triggerVictory(); }
     }
@@ -1767,7 +1900,8 @@
       p.invulnTimer = 0.85;
       sound.sfxHurt();
       spawnParticles(p.x, p.y - 20, '#ef4444', 12, 130);
-      spawnFloatingText(p.x, p.y - 52, amountHearts >= 1 ? '-1 ❤️' : '-½ ❤️', '#ef4444');
+      const dmgTxt = amountHearts === 0.5 ? '-½ ❤️' : (amountHearts === 1.5 ? '-1½ ❤️' : `-${amountHearts} ❤️`);
+      spawnFloatingText(p.x, p.y - 52, dmgTxt, '#ef4444');
       updateHud();
 
       if (p.hp <= 0) triggerDeath();
@@ -1792,6 +1926,7 @@
       document.getElementById('boss-bar-wrap').classList.remove('visible');
       p.x = state.savePoint.x; p.y = state.savePoint.y;
       p.z = 0; p.vz = 0; p.gliding = false; p.ridingHorseId = null;
+      p.lungeX = 0; p.lungeY = 0; p.attackAnim = 0; p.isMoving = false;
       p.hp = p.maxHp; // Full hearts restored, ALL gear & coins kept!
       p.invulnTimer = 1.6;
       sound.sfxSave();
@@ -1829,6 +1964,8 @@
 
       const p = state.player;
       p.x = 1350; p.y = 2520; p.z = 0; p.vz = 0; p.gliding = false;
+      setPlayerFacingDir('right'); p.attackDir = 'right'; p.attackAnim = 0;
+      p.lungeX = 0; p.lungeY = 0; p.isMoving = false;
       p.hp = 5.0; p.maxHp = 5.0; p.coins = 25; p.stickTier = 0;
       p.ownedShields = ['wood_buckler']; p.equippedShield = 'wood_buckler';
       p.ownedArmors = ['tunic']; p.equippedArmor = 'tunic';
@@ -2109,7 +2246,7 @@
 
       // Boss Bar
       const bossWrap = document.getElementById('boss-bar-wrap');
-      if (state.scene === 'dungeon' && state.boss && state.boss.alive && state.player.x > 1600) {
+      if (state.scene === 'dungeon' && state.boss && state.boss.alive && (state.boss.engaged || state.player.x > 1600)) {
         bossWrap.classList.add('visible');
         document.getElementById('boss-bar-fill').style.width = `${Math.max(0, (state.boss.hp / state.boss.maxHp) * 100)}%`;
         const phaseTxt = state.boss.phase === 2 ? ' 🔥 ENRAGED' : '';
@@ -2158,46 +2295,72 @@
       p.isShielding = (keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('Shift')) && !p.gliding;
 
       let mx = 0, my = 0;
-      if (keys.has('ArrowLeft')) mx -= 1;
-      if (keys.has('ArrowRight')) mx += 1;
-      if (keys.has('ArrowUp')) my -= 1;
-      if (keys.has('ArrowDown')) my += 1;
+      if (keys.has('ArrowLeft') || keys.has('KeyA')) mx -= 1;
+      if (keys.has('ArrowRight') || keys.has('KeyD')) mx += 1;
+      if (keys.has('ArrowUp') || keys.has('KeyW')) my -= 1;
+      if (keys.has('ArrowDown') || keys.has('KeyS')) my += 1;
 
-      if (mx !== 0 || my !== 0) {
+      p.isMoving = (mx !== 0 || my !== 0);
+
+      if (p.isMoving) {
+        // Determine crisp 4-way facing direction: cardinal snaps directly;
+        // diagonal prioritizes the most recently pressed active direction.
+        let newDir = p.facingDir || 'right';
+        if (mx !== 0 && my === 0) newDir = mx < 0 ? 'left' : 'right';
+        else if (my !== 0 && mx === 0) newDir = my < 0 ? 'up' : 'down';
+        else {
+          for (let i = moveDirOrder.length - 1; i >= 0; i--) {
+            const cand = moveDirOrder[i];
+            if ((cand === 'left' && mx < 0) || (cand === 'right' && mx > 0) ||
+                (cand === 'up' && my < 0) || (cand === 'down' && my > 0)) {
+              newDir = cand;
+              break;
+            }
+          }
+        }
+        setPlayerFacingDir(newDir);
+
         const len = Math.hypot(mx, my);
         mx /= len; my /= len;
-        p.facingX = mx; p.facingY = my; p.facingAngle = Math.atan2(my, mx);
+
+        const canPlayerOccupy = (tx, ty) => {
+          if (state.scene === 'overworld') {
+            if (isInRiver(tx, ty) && p.z <= 16) return false;
+            if (p.z < 10) {
+              for (const jb of jumpables) {
+                if (Math.abs(tx - jb.x) < jb.w * 0.5 + 10 && Math.abs(ty - jb.y) < jb.h * 0.5 + 10) return false;
+              }
+            }
+            // Tall keeps & ruined town structures block at all heights so gliding can never enter & get trapped inside!
+            if (dist(tx, ty, CASTLE.x, CASTLE.y - 20) < 118) return false;
+            if (dist(tx, ty, VOLCANO.keepX, VOLCANO.keepY - 10) < 106) return false;
+            if (dist(tx, ty, ICE_KINGDOM.hallX, ICE_KINGDOM.hallY - 10) < 106) return false;
+            for (const rn of ICE_TOWN_RUINS) {
+              if (dist(tx, ty, rn.x, rn.y - 4) < rn.solidR) return false;
+            }
+          } else if (state.scene === 'dungeon') {
+            if (ty < 110 || ty > DUNGEON_H - 110 || tx < 70 || tx > DUNGEON_W - 80) return false;
+          } else if (state.scene === 'volcano_keep') {
+            if (ty < 105 || ty > VOLCANO_KEEP_H - 105 || tx < 70 || tx > VOLCANO_KEEP_W - 80) return false;
+            if (tx > 1210 && tx < 1390) {
+              const onBridge = state.volcanoKeep.bridgeLowered && Math.abs(ty - VOLCANO_KEEP_H / 2) < 75;
+              if (!onBridge && p.z < 14) return false;
+            }
+          } else if (state.scene === 'ice_hall') {
+            if (ty < 105 || ty > ICE_HALL_H - 105 || tx < 70 || tx > ICE_HALL_W - 80) return false;
+          }
+          return true;
+        };
 
         const baseSpeed = p.gliding ? 330 : (p.ridingHorseId ? 360 : (p.isShielding ? 130 : 225));
         const nx = Math.max(46, Math.min(boundsW - 46, p.x + mx * baseSpeed * dt));
         const ny = Math.max(46, Math.min(boundsH - 46, p.y + my * baseSpeed * dt));
 
-        let canMove = true;
-        if (state.scene === 'overworld') {
-          if (isInRiver(nx, ny) && p.z <= 16) canMove = false;
-          if (canMove && p.z < 10) {
-            for (const jb of jumpables) {
-              if (Math.abs(nx - jb.x) < jb.w * 0.5 + 10 && Math.abs(ny - jb.y) < jb.h * 0.5 + 10) { canMove = false; break; }
-            }
-          }
-          if (canMove && p.z < 45 && dist(nx, ny, CASTLE.x, CASTLE.y - 20) < 118) canMove = false;
-          if (canMove && p.z < 45 && dist(nx, ny, VOLCANO.keepX, VOLCANO.keepY - 10) < 105) canMove = false;
-          if (canMove && p.z < 45 && dist(nx, ny, ICE_KINGDOM.hallX, ICE_KINGDOM.hallY - 10) < 105) canMove = false;
-        } else if (state.scene === 'dungeon') {
-          if (ny < 110 || ny > DUNGEON_H - 110 || nx < 70 || nx > DUNGEON_W - 80) canMove = false;
-        } else if (state.scene === 'volcano_keep') {
-          if (ny < 105 || ny > VOLCANO_KEEP_H - 105 || nx < 70 || nx > VOLCANO_KEEP_W - 80) canMove = false;
-          // Lava chasm at x = 1220..1380 until drawbridge lowered (or unless gliding high!)
-          if (canMove && nx > 1210 && nx < 1390) {
-            const onBridge = state.volcanoKeep.bridgeLowered && Math.abs(ny - VOLCANO_KEEP_H / 2) < 75;
-            if (!onBridge && p.z < 14) canMove = false;
-          }
-        } else if (state.scene === 'ice_hall') {
-          if (ny < 105 || ny > ICE_HALL_H - 105 || nx < 70 || nx > ICE_HALL_W - 80) canMove = false;
-        }
+        if (canPlayerOccupy(nx, ny)) { p.x = nx; p.y = ny; }
+        else if (mx !== 0 && canPlayerOccupy(nx, p.y)) { p.x = nx; }
+        else if (my !== 0 && canPlayerOccupy(p.x, ny)) { p.y = ny; }
 
-        if (canMove) { p.x = nx; p.y = ny; }
-        p.walkCycle += dt * (p.ridingHorseId ? 15 : 11);
+        p.walkCycle += dt * (p.ridingHorseId ? 15 : 11.5);
 
         p.dustTimer -= dt;
         if (p.z <= 1 && p.dustTimer <= 0) {
@@ -2207,9 +2370,43 @@
         }
       }
 
+      // Safety push-out resolver: guarantees the player can NEVER get stuck inside Ice Keep, Castle, Volcano Keep, or ruined buildings!
+      if (state.scene === 'overworld') {
+        const pushOutCircle = (cx, cy, rad) => {
+          const dx = p.x - cx, dy = p.y - cy;
+          const d = Math.hypot(dx, dy);
+          if (d < rad) {
+            if (d < 0.01) { p.x = cx; p.y = cy + rad + 2; }
+            else { p.x = cx + (dx / d) * (rad + 2); p.y = cy + (dy / d) * (rad + 2); }
+          }
+        };
+        pushOutCircle(CASTLE.x, CASTLE.y - 20, 118);
+        pushOutCircle(VOLCANO.keepX, VOLCANO.keepY - 10, 106);
+        pushOutCircle(ICE_KINGDOM.hallX, ICE_KINGDOM.hallY - 10, 106);
+        for (const rn of ICE_TOWN_RUINS) {
+          pushOutCircle(rn.x, rn.y - 4, rn.solidR);
+        }
+        if (p.z < 10) {
+          for (const jb of jumpables) {
+            const halfW = jb.w * 0.5 + 10, halfH = jb.h * 0.5 + 10;
+            const dx = p.x - jb.x, dy = p.y - jb.y;
+            if (Math.abs(dx) < halfW && Math.abs(dy) < halfH) {
+              if (halfW - Math.abs(dx) < halfH - Math.abs(dy)) p.x = jb.x + (dx >= 0 ? halfW + 1 : -halfW - 1);
+              else p.y = jb.y + (dy >= 0 ? halfH + 1 : -halfH - 1);
+            }
+          }
+        }
+      }
+
       if (state.scene === 'overworld' && p.ridingHorseId) {
         const h = state.horses.find(x => x.id === p.ridingHorseId);
-        if (h) { h.x = p.x; h.y = p.y; h.facingX = p.facingX >= 0 ? 1 : -1; if (mx !== 0 || my !== 0) h.walkCycle += dt * 15; }
+        if (h) {
+          h.x = p.x; h.y = p.y;
+          h.facingDir = p.facingDir;
+          if (p.facingDir === 'left') h.facingX = -1;
+          else if (p.facingDir === 'right') h.facingX = 1;
+          if (p.isMoving) h.walkCycle += dt * 15;
+        }
       }
 
       if (p.z > 0 || p.vz !== 0) {
@@ -2229,8 +2426,10 @@
       }
 
       if (Math.abs(p.squash) > 0.005) p.squash *= Math.pow(0.001, dt); else p.squash = 0;
+      if (Math.abs(p.lungeX) > 0.15) p.lungeX *= Math.pow(0.0005, dt); else p.lungeX = 0;
+      if (Math.abs(p.lungeY) > 0.15) p.lungeY *= Math.pow(0.0005, dt); else p.lungeY = 0;
       if (p.jumpPeakNotice > 0) p.jumpPeakNotice -= dt;
-      if (p.attackAnim > 0) p.attackAnim -= dt;
+      if (p.attackAnim > 0) p.attackAnim = Math.max(0, p.attackAnim - dt);
       if (p.invulnTimer > 0) p.invulnTimer -= dt;
 
       if (state.scene === 'overworld') updateOverworld(dt, nowMs);
@@ -2303,13 +2502,13 @@
         const m = state.meteors[i];
         m.delay -= dt;
         if (m.delay <= 0) {
-          m.z -= 760 * dt;
+          m.z -= (m.speed || 780) * dt;
           if (m.z <= 0) {
             sound.sfxFire();
-            state.shockwaves.push({ x: m.x, y: m.y, r: 8, maxR: m.r, color: '#f97316', life: 0.32, maxLife: 0.32 });
-            spawnParticles(m.x, m.y, '#fb923c', 16, 150);
+            state.shockwaves.push({ x: m.x, y: m.y, r: 8, maxR: m.r, color: m.enraged ? '#ef4444' : '#f97316', life: 0.34, maxLife: 0.34 });
+            spawnParticles(m.x, m.y, m.enraged ? '#ef4444' : '#fb923c', m.enraged ? 20 : 14, m.enraged ? 185 : 150);
             if (dist(p.x, p.y, m.x, m.y) < m.r) {
-              damagePlayer(m.x, m.y, 1.0, true);
+              damagePlayer(m.x, m.y, m.damage || 1.0, true);
             }
             state.meteors.splice(i, 1);
           }
@@ -2494,7 +2693,12 @@
         if (h.wanderTimer <= 0) {
           h.wanderTimer = 2 + Math.random() * 3.5;
           if (Math.random() < 0.5) { h.vx = 0; h.vy = 0; }
-          else { const ang = Math.random() * Math.PI * 2; h.vx = Math.cos(ang) * 35; h.vy = Math.sin(ang) * 35; h.facingX = h.vx >= 0 ? 1 : -1; }
+          else {
+            const ang = Math.random() * Math.PI * 2;
+            h.vx = Math.cos(ang) * 35; h.vy = Math.sin(ang) * 35;
+            h.facingX = h.vx >= 0 ? 1 : -1;
+            h.facingDir = Math.abs(h.vx) >= Math.abs(h.vy) ? (h.vx >= 0 ? 'right' : 'left') : (h.vy >= 0 ? 'down' : 'up');
+          }
         }
         const nhx = Math.max(80, Math.min(WORLD_W - 80, h.x + h.vx * dt));
         const nhy = Math.max(80, Math.min(WORLD_H - 80, h.y + h.vy * dt));
@@ -2595,25 +2799,41 @@
       if (b.specialCooldown > 0) b.specialCooldown -= dt;
 
       if (Math.abs(b.knockVx) > 2 || Math.abs(b.knockVy) > 2) {
-        b.x = Math.max(1900, Math.min(DUNGEON_W - 110, b.x + b.knockVx * dt));
+        b.x = Math.max(240, Math.min(DUNGEON_W - 110, b.x + b.knockVx * dt));
         b.y = Math.max(160, Math.min(DUNGEON_H - 160, b.y + b.knockVy * dt));
         b.knockVx *= Math.pow(0.005, dt); b.knockVy *= Math.pow(0.005, dt);
       }
 
       const dp = dist(b.x, b.y, p.x, p.y);
-      if (dp > 680) return;
+      if (dp <= 720) b.engaged = true;
+      if (!b.engaged) return;
+
+      const isEnraged = b.phase === 2;
+      const bossDmg = isEnraged ? 1.5 : 1.0;
 
       // Active Boss Special States
       if (b.action === 'windup_aoe') {
         b.actionTimer -= dt;
         if (b.actionTimer <= 0) {
           b.action = 'chase';
-          b.swingAnim = 0.45;
+          b.swingAnim = 0.48;
           sound.sfxFire();
-          const rad = b.phase === 2 ? 230 : 195;
-          state.shockwaves.push({ x: b.x, y: b.y, r: 12, maxR: rad, color: '#ef4444', life: 0.48, maxLife: 0.48 });
-          spawnParticles(b.x, b.y, '#fb923c', 26, 200);
-          if (dist(b.x, b.y, p.x, p.y) < rad - 10) damagePlayer(b.x, b.y, 1.0, true);
+          const rad = isEnraged ? 310 : 195;
+          state.shockwaves.push({ x: b.x, y: b.y, r: 12, maxR: rad, color: isEnraged ? '#dc2626' : '#ef4444', life: 0.52, maxLife: 0.52 });
+          if (isEnraged) {
+            state.shockwaves.push({ x: b.x, y: b.y, r: 12, maxR: rad * 0.72, color: '#facc15', life: 0.4, maxLife: 0.4 });
+            // Enraged AOE Slam also blasts an 8-way fiery ring!
+            for (let k = 0; k < 8; k++) {
+              const ringAng = (k / 8) * Math.PI * 2 + state.time;
+              state.projectiles.push({
+                x: b.x, y: b.y - 30,
+                vx: Math.cos(ringAng) * 390, vy: Math.sin(ringAng) * 390,
+                r: 15, color: '#ef4444', damage: bossDmg, life: 2.3
+              });
+            }
+          }
+          spawnParticles(b.x, b.y, isEnraged ? '#ef4444' : '#fb923c', isEnraged ? 38 : 26, isEnraged ? 250 : 200);
+          if (dist(b.x, b.y, p.x, p.y) < rad - 10) damagePlayer(b.x, b.y, bossDmg, true);
         }
         return;
       }
@@ -2621,9 +2841,11 @@
       if (b.action === 'windup_charge') {
         b.actionTimer -= dt;
         if (b.actionTimer <= 0) {
-          b.action = 'charging'; b.actionTimer = 0.55;
+          b.action = 'charging';
+          b.actionTimer = isEnraged ? 0.68 : 0.55;
+          b.chargeDropTimer = 0.14;
           const ang = Math.atan2(p.y - b.y, p.x - b.x);
-          const spd = b.phase === 2 ? 540 : 440;
+          const spd = isEnraged ? 660 : 440;
           b.chargeVx = Math.cos(ang) * spd; b.chargeVy = Math.sin(ang) * spd;
           sound.sfxRoar();
         }
@@ -2632,10 +2854,19 @@
 
       if (b.action === 'charging') {
         b.actionTimer -= dt;
-        b.x = Math.max(1820, Math.min(DUNGEON_W - 110, b.x + b.chargeVx * dt));
+        b.x = Math.max(240, Math.min(DUNGEON_W - 110, b.x + b.chargeVx * dt));
         b.y = Math.max(160, Math.min(DUNGEON_H - 160, b.y + b.chargeVy * dt));
-        if (Math.random() < 0.7) spawnParticles(b.x, b.y, '#f97316', 2, 70);
-        if (dist(b.x, b.y, p.x, p.y) < 62) damagePlayer(b.x, b.y, 1.0, false);
+        if (Math.random() < (isEnraged ? 0.9 : 0.7)) spawnParticles(b.x, b.y, isEnraged ? '#ef4444' : '#f97316', isEnraged ? 3 : 2, 95);
+        if (isEnraged) {
+          b.chargeDropTimer -= dt;
+          if (b.chargeDropTimer <= 0) {
+            b.chargeDropTimer = 0.2;
+            state.meteors.push({
+              x: b.x, y: b.y, z: 320, r: 74, delay: 0.28, speed: 980, damage: bossDmg, enraged: true
+            });
+          }
+        }
+        if (dist(b.x, b.y, p.x, p.y) < (isEnraged ? 78 : 62)) damagePlayer(b.x, b.y, bossDmg, false);
         if (b.actionTimer <= 0) b.action = 'chase';
         return;
       }
@@ -2648,59 +2879,92 @@
       if (b.specialCooldown <= 0) {
         const move = b.specialIndex % 4;
         b.specialIndex++;
-        b.specialCooldown = b.phase === 2 ? 2.6 : 3.6;
+        b.specialCooldown = isEnraged ? 1.65 : 3.4;
 
         if (move === 0) {
-          // 1. RAINING FIRE METEOR SHOWER!
+          // 1. FULL-ROOM RAINING FIRE METEOR SHOWER! (Affects the ENTIRE dungeon hall!)
           sound.sfxRoar();
-          spawnFloatingText(b.x, b.y - 115, '☄️ RAINING FIRE!', '#f97316');
-          const count = b.phase === 2 ? 9 : 6;
-          for (let i = 0; i < count; i++) {
-            const mx = (i === 0) ? p.x : p.x + (Math.random() - 0.5) * 440;
-            const my = (i === 0) ? p.y : p.y + (Math.random() - 0.5) * 340;
+          spawnFloatingText(b.x, b.y - 122, isEnraged ? '☄️ MEGA FIRESTORM!' : '☄️ RAINING FIRE!', isEnraged ? '#ef4444' : '#f97316');
+          const cols = isEnraged ? 9 : 7;
+          const rows = isEnraged ? 4 : 3;
+          const minX = 140, maxX = DUNGEON_W - 140;
+          const minY = 160, maxY = DUNGEON_H - 160;
+          const cellW = (maxX - minX) / cols;
+          const cellH = (maxY - minY) / rows;
+          let idx = 0;
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const mx = minX + (c + 0.18 + Math.random() * 0.64) * cellW;
+              const my = minY + (r + 0.18 + Math.random() * 0.64) * cellH;
+              state.meteors.push({
+                x: mx, y: my,
+                z: 360 + (idx % 6) * 32,
+                r: isEnraged ? 82 : 62,
+                delay: (isEnraged ? 0.3 : 0.45) + Math.random() * (isEnraged ? 1.35 : 1.55),
+                speed: isEnraged ? 1040 : 780,
+                damage: bossDmg,
+                enraged: isEnraged
+              });
+              idx++;
+            }
+          }
+          // Plus targeted fireballs aimed near the player so standing still is never safe!
+          const aimedCount = isEnraged ? 3 : 2;
+          for (let a = 0; a < aimedCount; a++) {
+            const ax = Math.max(minX, Math.min(maxX, p.x + (a === 0 ? 0 : (Math.random() - 0.5) * 260)));
+            const ay = Math.max(minY, Math.min(maxY, p.y + (a === 0 ? 0 : (Math.random() - 0.5) * 220)));
             state.meteors.push({
-              x: Math.max(1750, Math.min(DUNGEON_W - 120, mx)),
-              y: Math.max(160, Math.min(DUNGEON_H - 160, my)),
-              z: 360 + i * 35, r: 58, delay: 0.45 + i * 0.16
+              x: ax, y: ay,
+              z: 380 + a * 40,
+              r: isEnraged ? 84 : 64,
+              delay: (isEnraged ? 0.32 : 0.48) + a * 0.28,
+              speed: isEnraged ? 1060 : 800,
+              damage: bossDmg,
+              enraged: isEnraged
             });
           }
         } else if (move === 1) {
           // 2. VOLCANIC AOE SHOCKWAVE RING!
-          b.action = 'windup_aoe'; b.actionTimer = 0.65;
-          const rad = b.phase === 2 ? 230 : 195;
-          state.telegraphs.push({ x: b.x, y: b.y, r: rad, color: '#ef4444', life: 0.65, maxLife: 0.65 });
-          spawnFloatingText(b.x, b.y - 115, '💥 AOE SLAM! Jump!', '#ef4444');
+          const windup = isEnraged ? 0.5 : 0.68;
+          b.action = 'windup_aoe'; b.actionTimer = windup;
+          const rad = isEnraged ? 310 : 195;
+          state.telegraphs.push({ x: b.x, y: b.y, r: rad, color: isEnraged ? '#dc2626' : '#ef4444', life: windup, maxLife: windup });
+          spawnFloatingText(b.x, b.y - 122, isEnraged ? '💥 MEGA AOE SLAM! Jump!' : '💥 AOE SLAM! Jump!', '#ef4444');
         } else if (move === 2) {
-          // 3. FIREBALL FAN (3-Way / 5-Way Spread!)
+          // 3. FIREBALL FAN (3-Way Normal / 7-Way Giant Fast Enraged Spread!)
           sound.sfxFire();
-          b.swingAnim = 0.35;
-          spawnFloatingText(b.x, b.y - 115, '🔥 FIREBALL FAN!', '#fb923c');
+          b.swingAnim = 0.38;
+          spawnFloatingText(b.x, b.y - 122, isEnraged ? '🔥 INFERNO BARRAGE!' : '🔥 FIREBALL FAN!', '#fb923c');
           const baseAng = Math.atan2(dy, dx);
-          const offsets = b.phase === 2 ? [-0.45, -0.22, 0, 0.22, 0.45] : [-0.32, 0, 0.32];
+          const offsets = isEnraged ? [-0.66, -0.44, -0.22, 0, 0.22, 0.44, 0.66] : [-0.32, 0, 0.32];
+          const fbSpeed = isEnraged ? 445 : 330;
+          const fbRadius = isEnraged ? 18 : 12;
           for (const off of offsets) {
             state.projectiles.push({
               x: b.x, y: b.y - 36,
-              vx: Math.cos(baseAng + off) * 330, vy: Math.sin(baseAng + off) * 330,
-              r: 12, color: '#f97316', damage: 1.0, life: 2.2
+              vx: Math.cos(baseAng + off) * fbSpeed, vy: Math.sin(baseAng + off) * fbSpeed,
+              r: fbRadius, color: isEnraged ? '#ef4444' : '#f97316', damage: bossDmg, life: isEnraged ? 2.8 : 2.2
             });
           }
         } else {
           // 4. ROYAL BOAR CHARGE!
-          b.action = 'windup_charge'; b.actionTimer = 0.5;
-          spawnFloatingText(b.x, b.y - 115, '⚡ ROYAL CHARGE!', '#fde047');
+          b.action = 'windup_charge'; b.actionTimer = isEnraged ? 0.36 : 0.5;
+          spawnFloatingText(b.x, b.y - 122, isEnraged ? '⚡ FURY CHARGE!' : '⚡ ROYAL CHARGE!', '#fde047');
         }
         return;
       }
 
-      if (dp > 82) {
-        const spd = b.phase === 2 ? 142 : 118;
-        b.x += (dx / dp) * spd * dt; b.y += (dy / dp) * spd * dt;
-        b.walkCycle += dt * 7.5;
+      const meleeRange = isEnraged ? 98 : 82;
+      if (dp > meleeRange) {
+        const spd = isEnraged ? 188 : 118;
+        b.x = Math.max(240, Math.min(DUNGEON_W - 110, b.x + (dx / dp) * spd * dt));
+        b.y = Math.max(160, Math.min(DUNGEON_H - 160, b.y + (dy / dp) * spd * dt));
+        b.walkCycle += dt * (isEnraged ? 11.5 : 7.5);
       } else if (b.attackCooldown <= 0) {
         // 5. ROYAL STICK MELEE SMASH
-        b.swingAnim = 0.35;
-        b.attackCooldown = b.phase === 2 ? 0.85 : 1.05;
-        const blocked = damagePlayer(b.x, b.y, 1.0, false);
+        b.swingAnim = 0.38;
+        b.attackCooldown = isEnraged ? 0.6 : 1.05;
+        const blocked = damagePlayer(b.x, b.y, bossDmg, false);
         if (blocked) { b.knockVx = -(dx / (dp || 1)) * 180; b.knockVy = -(dy / (dp || 1)) * 180; }
       }
     }
@@ -2981,9 +3245,10 @@
         drawShopStall(v.shopX, v.shopY, v.name);
       }
 
-      // Landmarks: Central Castle, Volcano Evil Keep, Frozen Ancient Kingdom Central Hall + 3 Outdoor Ice Puzzles!
+      // Landmarks: Central Castle, Volcano Evil Keep, Ruined Frozen Town + Central Keep + 3 Outdoor Ice Puzzles!
       drawCastle(CASTLE.x, CASTLE.y);
       drawVolcanoKeepExterior(VOLCANO.keepX, VOLCANO.keepY);
+      drawIceKingdomGround(camX, camY);
       drawIceKingdomExterior();
 
       // Tiny Houses & Ramps
@@ -3023,6 +3288,14 @@
       drawDrops('overworld', camX, camY);
 
       const renderables = [];
+      for (const rn of ICE_TOWN_RUINS) {
+        if (rn.x < camX - 180 || rn.x > camX + viewW + 180 || rn.y < camY - 180 || rn.y > camY + viewH + 180) continue;
+        renderables.push({ y: rn.y + 18, draw: () => drawIceTownRuin(rn) });
+      }
+      for (const gt of ICE_TOWN_GATES) {
+        if (gt.x < camX - 180 || gt.x > camX + viewW + 180 || gt.y < camY - 180 || gt.y > camY + viewH + 180) continue;
+        renderables.push({ y: gt.y + 8, draw: () => drawIceTownGate(gt) });
+      }
       for (const t of trees) {
         if (t.x < camX - 70 || t.x > camX + viewW + 70 || t.y < camY - 90 || t.y > camY + viewH + 90) continue;
         renderables.push({ y: t.y, draw: () => drawTree(t) });
@@ -3077,6 +3350,263 @@
       ctx.fillStyle = '#fdba74'; ctx.strokeStyle = '#1c1917'; ctx.lineWidth = 4;
       ctx.strokeText('🌋 EVIL KEEP OF PIGMEN (Press E)', x, y - 148);
       ctx.fillText('🌋 EVIL KEEP OF PIGMEN (Press E)', x, y - 148);
+    }
+
+    function drawIceKingdomGround(camX, camY) {
+      // Viewport cull whole ruined frozen town if far offscreen
+      if (ICE_KINGDOM.x < camX - ICE_KINGDOM.radius - 120 || ICE_KINGDOM.x > camX + viewW + ICE_KINGDOM.radius + 120 ||
+          ICE_KINGDOM.y < camY - ICE_KINGDOM.radius - 120 || ICE_KINGDOM.y > camY + viewH + ICE_KINGDOM.radius + 120) return;
+
+      const hx = ICE_KINGDOM.hallX, hy = ICE_KINGDOM.hallY;
+      ctx.save();
+
+      // 1. Cracked Ruined Town Street Network (Cobblestone & Frost-Covered Avenues)
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      // Dark stone road border
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
+      ctx.lineWidth = 76;
+      ctx.beginPath();
+      // Main Cross Avenues (North, South, West, East)
+      ctx.moveTo(hx, 260); ctx.lineTo(hx, 1840);
+      ctx.moveTo(5020, hy); ctx.lineTo(6930, hy);
+      // Outer Ring Boulevard around the Ruined Town
+      ctx.moveTo(5360, 480); ctx.lineTo(6620, 480);
+      ctx.lineTo(6620, 1410); ctx.lineTo(5360, 1410); ctx.closePath();
+      ctx.stroke();
+
+      // Inner icy cobblestone fill
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.52)';
+      ctx.lineWidth = 60;
+      ctx.stroke();
+
+      // Snowdrifts & cracked stone paving lines along the main streets
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([14, 18]);
+      ctx.beginPath();
+      ctx.moveTo(hx, 280); ctx.lineTo(hx, 1820);
+      ctx.moveTo(5040, hy); ctx.lineTo(6910, hy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 2. Grand Frost-Stone Central Plaza around the Ice Keep
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.46)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(hx, hy, 250, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(hx, hy, 185, 0, Math.PI * 2); ctx.stroke();
+
+      // West Rune Square & East Market Courtyard plazas
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.38)';
+      ctx.beginPath(); ctx.arc(5420, 910, 175, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(6520, 920, 210, 0, Math.PI * 2); ctx.fill();
+
+      // 3. Crumbling Perimeter Town Wall Segments (decorative broken outer walls)
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 14;
+      const wallSegs = [
+        [5040, 260, 5860, 220], [6100, 220, 6910, 260],
+        [5040, 260, 5020, 810], [5020, 1030, 5060, 1660],
+        [6910, 260, 6940, 810], [6940, 1030, 6900, 1660],
+        [5060, 1660, 5830, 1700], [6130, 1700, 6900, 1660]
+      ];
+      for (const [x1, y1, x2, y2] of wallSegs) {
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 16;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 6;
+        ctx.setLineDash([42, 22]);
+        ctx.beginPath(); ctx.moveTo(x1, y1 - 3); ctx.lineTo(x2, y2 - 3); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // 4. Scattered Frozen Masonry Rubble & Broken Ice Lamp Posts lining the Avenues
+      for (const [lx, ly] of ICE_TOWN_LAMPS) {
+        if (lx < camX - 60 || lx > camX + viewW + 60 || ly < camY - 60 || ly > camY + viewH + 60) continue;
+        // Shadow
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+        ctx.beginPath(); ctx.ellipse(lx + 4, ly + 4, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+        // Crooked frost-covered lamp post
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(lx, ly + 2); ctx.lineTo(lx + 2, ly - 26); ctx.stroke();
+        // Faint icy lantern crystal glow
+        const glow = 0.55 + Math.sin(state.time * 3.5 + lx) * 0.25;
+        ctx.fillStyle = `rgba(125, 211, 252, ${glow})`;
+        ctx.beginPath(); ctx.arc(lx + 2, ly - 28, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath(); ctx.arc(lx + 2, ly - 28, 3, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 5. Gentle Drifting Snowflakes across the Frozen Ruined Town
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      for (let i = 0; i < 42; i++) {
+        const sx = hx - 980 + ((i * 197 + state.time * (18 + (i % 4) * 7)) % 1960);
+        const sy = hy - 780 + ((i * 131 + state.time * (26 + (i % 3) * 8)) % 1620);
+        if (sx < camX - 10 || sx > camX + viewW + 10 || sy < camY - 10 || sy > camY + viewH + 10) continue;
+        ctx.beginPath(); ctx.arc(sx, sy, 1.8 + (i % 3) * 0.7, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawIceTownRuin(rn) {
+      const { x, y, w, h, kind } = rn;
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Ground shadow & snowdrift base
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.2)';
+      ctx.beginPath(); ctx.ellipse(4, 12, w * 0.52, h * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+
+      if (kind === 'house' || kind === 'manor') {
+        const hw = w / 2, hh = h / 2;
+        // Cracked stone walls
+        ctx.fillStyle = kind === 'manor' ? '#cbd5e1' : '#dbeafe';
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-hw, 14);
+        ctx.lineTo(-hw, -hh + 6);
+        // Jagged broken roofline depending on roofBreak
+        if (rn.roofBreak === 'left') {
+          ctx.lineTo(-hw + 22, -hh - 6); ctx.lineTo(-10, -hh + 14); ctx.lineTo(14, -hh - 12); ctx.lineTo(hw, -hh + 2);
+        } else if (rn.roofBreak === 'right') {
+          ctx.lineTo(-hw + 16, -hh - 10); ctx.lineTo(6, -hh - 6); ctx.lineTo(24, -hh + 12); ctx.lineTo(hw, -hh + 4);
+        } else {
+          ctx.lineTo(-hw + 18, -hh - 12); ctx.lineTo(-14, -hh + 12); ctx.lineTo(14, -hh + 10); ctx.lineTo(hw - 16, -hh - 12); ctx.lineTo(hw, -hh + 2);
+        }
+        ctx.lineTo(hw, 14);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Partially collapsed snow-covered roof slabs
+        ctx.fillStyle = '#0369a1';
+        if (rn.roofBreak !== 'left') {
+          ctx.beginPath(); ctx.moveTo(-hw - 6, -hh + 4); ctx.lineTo(-12, -hh - 26); ctx.lineTo(8, -hh - 8); ctx.lineTo(-hw + 4, -hh + 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        if (rn.roofBreak !== 'right') {
+          ctx.beginPath(); ctx.moveTo(hw + 6, -hh + 4); ctx.lineTo(12, -hh - 26); ctx.lineTo(-6, -hh - 8); ctx.lineTo(hw - 4, -hh + 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        // Snow cap & icicles hanging along eaves
+        ctx.fillStyle = '#f0f9ff';
+        for (let ix = -hw + 8; ix <= hw - 8; ix += 18) {
+          ctx.beginPath(); ctx.moveTo(ix - 4, -hh + 6); ctx.lineTo(ix, -hh + 18 + (Math.abs(ix) % 7)); ctx.lineTo(ix + 4, -hh + 6); ctx.closePath(); ctx.fill();
+        }
+
+        // Dark shattered doorway & frosted windows
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-10, -10, 20, 24);
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2; ctx.strokeRect(-10, -10, 20, 24);
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(-hw + 14, -14, 16, 14);
+        ctx.fillRect(hw - 30, -14, 16, 14);
+        ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(-hw + 14, -14); ctx.lineTo(-hw + 30, 0); ctx.moveTo(hw - 14, -14); ctx.lineTo(hw - 30, 0); ctx.stroke();
+
+        if (kind === 'manor') {
+          // Shattered rose window & frozen crest
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(0, -hh + 14, 11, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2; ctx.stroke();
+        }
+
+        // Fallen rubble bricks at foundation
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(-hw - 10, 8, 12, 7); ctx.fillRect(hw + 2, 10, 10, 6);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath(); ctx.ellipse(-hw + 12, 14, 18, 6, 0, 0, Math.PI * 2); ctx.ellipse(hw - 14, 14, 20, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+      } else if (kind === 'tower') {
+        // Shattered Frozen Bell / Clock Tower Ruin
+        ctx.rotate(rn.tilt || 0);
+        ctx.fillStyle = '#cbd5e1'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-34, 16); ctx.lineTo(-28, -86); ctx.lineTo(-10, -96); ctx.lineTo(4, -80); ctx.lineTo(26, -92); ctx.lineTo(34, 16);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Broken icy spire remnant
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.moveTo(-26, -86); ctx.lineTo(-14, -126); ctx.lineTo(2, -84); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Frozen clock face
+        ctx.fillStyle = '#f0f9ff'; ctx.beginPath(); ctx.arc(0, -52, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#0c4a6e'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(0, -52); ctx.lineTo(0, -61); ctx.moveTo(0, -52); ctx.lineTo(8, -48); ctx.stroke();
+        // Arch doorway
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(0, 0, 12, Math.PI, 0); ctx.lineTo(12, 16); ctx.lineTo(-12, 16); ctx.closePath(); ctx.fill();
+
+      } else if (kind === 'fountain') {
+        // Frozen Town Fountain with crystalline ice jet
+        ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(0, 2, 32, 20, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.beginPath(); ctx.ellipse(0, 0, 24, 14, 0, 0, Math.PI * 2); ctx.fill();
+        // Frozen pillar & ice crystals spraying out
+        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(-6, -24, 12, 24); ctx.strokeRect(-6, -24, 12, 24);
+        ctx.fillStyle = '#bae6fd'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-12, -22); ctx.lineTo(0, -40); ctx.lineTo(12, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      } else if (kind === 'well') {
+        // Frozen Wishing Well
+        ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(0, 2, 20, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.ellipse(0, 0, 14, 8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(-15, -24); ctx.moveTo(15, 0); ctx.lineTo(15, -20); ctx.stroke();
+        ctx.fillStyle = '#0369a1';
+        ctx.beginPath(); ctx.moveTo(-22, -22); ctx.lineTo(-2, -36); ctx.lineTo(18, -20); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      } else if (kind === 'stall') {
+        // Frost-Covered Ruined Market Stall
+        ctx.fillStyle = '#64748b'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.5;
+        ctx.fillRect(-28, -4, 56, 18); ctx.strokeRect(-28, -4, 56, 18);
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(-24, -4); ctx.lineTo(-24, -28); ctx.moveTo(24, -4); ctx.lineTo(24, -24); ctx.stroke();
+        // Torn frozen awning
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath(); ctx.moveTo(-32, -26); ctx.lineTo(0, -34); ctx.lineTo(30, -22); ctx.lineTo(22, -14); ctx.lineTo(-26, -16); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e0f2fe'; ctx.fillRect(-24, -28, 36, 5);
+
+      } else if (kind === 'obelisk') {
+        // Ancient Frost Obelisk
+        ctx.fillStyle = '#7dd3fc'; ctx.strokeStyle = '#0c4a6e'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-16, 12); ctx.lineTo(-10, -56); ctx.lineTo(0, -74); ctx.lineTo(10, -56); ctx.lineTo(16, 12); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath(); ctx.arc(0, -34, 5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawIceTownGate(gt) {
+      ctx.save();
+      ctx.translate(gt.x, gt.y);
+      ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
+      if (gt.orient === 'h') {
+        // Wide walk-through broken stone archway spanning the South Avenue
+        ctx.fillRect(-74, -56, 22, 68); ctx.strokeRect(-74, -56, 22, 68);
+        ctx.fillRect(52, -56, 22, 68); ctx.strokeRect(52, -56, 22, 68);
+        // Broken top arch lintel with snow & icicles
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(-78, -56); ctx.lineTo(-10, -72); ctx.lineTo(-4, -52); ctx.lineTo(-78, -42); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(78, -56); ctx.lineTo(12, -68); ctx.lineTo(8, -48); ctx.lineTo(78, -42); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.beginPath(); ctx.moveTo(-68, -56); ctx.lineTo(-63, -78); ctx.lineTo(-56, -56); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(56, -56); ctx.lineTo(63, -78); ctx.lineTo(70, -56); ctx.closePath(); ctx.fill();
+        if (gt.label) {
+          ctx.font = '900 12px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillStyle = '#e0f2fe'; ctx.strokeStyle = '#0c4a6e'; ctx.lineWidth = 3.5;
+          ctx.strokeText('❄️ ' + gt.label + ' ❄️', 0, -84); ctx.fillText('❄️ ' + gt.label + ' ❄️', 0, -84);
+        }
+      } else {
+        // Vertical road side pillars
+        ctx.fillRect(-14, -76, 28, 28); ctx.strokeRect(-14, -76, 28, 28);
+        ctx.fillRect(-14, 48, 28, 28); ctx.strokeRect(-14, 48, 28, 28);
+        ctx.fillStyle = '#7dd3fc';
+        ctx.beginPath(); ctx.moveTo(-10, -76); ctx.lineTo(0, -96); ctx.lineTo(10, -76); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-10, 48); ctx.lineTo(0, 28); ctx.lineTo(10, 48); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
     }
 
     function drawIceKingdomExterior() {
@@ -3392,15 +3922,18 @@
       for (const m of state.meteors) {
         // Target reticle on floor
         ctx.save();
-        ctx.fillStyle = 'rgba(249, 115, 22, 0.26)';
+        ctx.fillStyle = m.enraged ? 'rgba(220, 38, 38, 0.32)' : 'rgba(249, 115, 22, 0.26)';
         ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
-        // Falling blazing meteor
+        ctx.strokeStyle = m.enraged ? '#ef4444' : '#f97316';
+        ctx.lineWidth = m.enraged ? 3.5 : 2.5;
+        ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+        // Falling blazing meteor scaled proportionally to blast radius!
         if (m.delay <= 0) {
-          ctx.fillStyle = '#f97316';
-          ctx.beginPath(); ctx.arc(m.x, m.y - m.z, 18, 0, Math.PI * 2); ctx.fill();
+          const ballR = Math.max(18, m.r * 0.34);
+          ctx.fillStyle = m.enraged ? '#dc2626' : '#f97316';
+          ctx.beginPath(); ctx.arc(m.x, m.y - m.z, ballR, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#fef08a';
-          ctx.beginPath(); ctx.arc(m.x, m.y - m.z, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(m.x, m.y - m.z, ballR * 0.52, 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
       }
@@ -3531,27 +4064,88 @@
     }
 
     function drawHorse(h, zOffset) {
-      const dir = h.facingX >= 0 ? 1 : -1, legSwing = Math.sin(h.walkCycle) * 8, y = h.y - zOffset - Math.abs(Math.sin(h.walkCycle)) * 2.5;
-      ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(h.x, h.y + 10, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.save(); ctx.translate(h.x, y); ctx.scale(dir, 1);
-      ctx.strokeStyle = h.coat; ctx.lineWidth = 5; ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-12, -4); ctx.lineTo(-14 - legSwing, 10); ctx.moveTo(-6, -4); ctx.lineTo(-4 + legSwing, 10);
-      ctx.moveTo(8, -4); ctx.lineTo(10 + legSwing, 10); ctx.moveTo(14, -4); ctx.lineTo(14 - legSwing, 10);
-      ctx.stroke();
+      const fdir = h.facingDir || (h.facingX >= 0 ? 'right' : 'left');
+      const moving = (state.player.ridingHorseId === h.id) ? state.player.isMoving : (h.vx !== 0 || h.vy !== 0);
+      const cycle = moving ? h.walkCycle : 0;
+      const bounce = moving ? Math.abs(Math.sin(cycle)) * 2.5 : 0;
+      const y = h.y - zOffset - bounce;
       const tailWave = Math.sin(state.time * 7 + h.x) * 3;
-      ctx.strokeStyle = h.mane; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(-18, -14); ctx.quadraticCurveTo(-29, -8 + tailWave, -26, 2 + tailWave); ctx.stroke();
-      ctx.fillStyle = h.coat; ctx.beginPath(); ctx.ellipse(0, -14, 21, 11, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#dc2626'; ctx.fillRect(-7, -24, 14, 7);
-      ctx.beginPath(); ctx.moveTo(13, -18); ctx.lineTo(22, -33); ctx.lineTo(31, -29); ctx.lineTo(28, -22); ctx.lineTo(18, -12); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = h.mane; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(12, -21); ctx.lineTo(20, -33); ctx.stroke();
-      ctx.fillStyle = '#1e1b18'; ctx.beginPath(); ctx.arc(24, -29, 1.8, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = 'rgba(0,0,0,0.2)';
+      ctx.beginPath();
+      if (fdir === 'up' || fdir === 'down') ctx.ellipse(h.x, h.y + 10, 15, 11, 0, 0, Math.PI * 2);
+      else ctx.ellipse(h.x, h.y + 10, 24, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(h.x, y);
+
+      if (fdir === 'down') {
+        // Front-facing horse walking toward camera
+        const lStep = moving ? Math.sin(cycle) * 5.5 : 0;
+        const rStep = moving ? -Math.sin(cycle) * 5.5 : 0;
+        ctx.strokeStyle = h.coat; ctx.lineWidth = 5; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-8, -6); ctx.lineTo(-9, 10 - Math.max(0, lStep));
+        ctx.moveTo(8, -6); ctx.lineTo(9, 10 - Math.max(0, rStep));
+        ctx.stroke();
+        // Body & Saddle
+        ctx.fillStyle = h.coat; ctx.beginPath(); ctx.ellipse(0, -14, 13, 12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(-8, -24, 16, 6);
+        // Neck, Mane & Head facing front
+        ctx.fillStyle = h.mane; ctx.beginPath(); ctx.ellipse(0, -30, 5, 9, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = h.coat;
+        ctx.beginPath(); ctx.moveTo(-6, -36); ctx.lineTo(-9, -42); ctx.lineTo(-2, -37); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(6, -36); ctx.lineTo(9, -42); ctx.lineTo(2, -37); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, -28, 7.5, 10.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1e1b18';
+        ctx.beginPath(); ctx.arc(-3.5, -31, 1.6, 0, Math.PI * 2); ctx.arc(3.5, -31, 1.6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(-2, -22, 1.1, 0, Math.PI * 2); ctx.arc(2, -22, 1.1, 0, Math.PI * 2); ctx.fill();
+      } else if (fdir === 'up') {
+        // Back-facing horse walking away from camera
+        const lStep = moving ? Math.sin(cycle) * 5.5 : 0;
+        const rStep = moving ? -Math.sin(cycle) * 5.5 : 0;
+        // Ears & Mane peeking over neck
+        ctx.fillStyle = h.coat;
+        ctx.beginPath(); ctx.moveTo(-5, -33); ctx.lineTo(-8, -41); ctx.lineTo(-1, -35); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(5, -33); ctx.lineTo(8, -41); ctx.lineTo(1, -35); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = h.mane; ctx.fillRect(-3, -36, 6, 14);
+        // Hind legs
+        ctx.strokeStyle = h.coat; ctx.lineWidth = 5; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-8, -6); ctx.lineTo(-9, 10 - Math.max(0, lStep));
+        ctx.moveTo(8, -6); ctx.lineTo(9, 10 - Math.max(0, rStep));
+        ctx.stroke();
+        // Rump & Saddle
+        ctx.fillStyle = h.coat; ctx.beginPath(); ctx.ellipse(0, -14, 13.5, 11.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(-8, -24, 16, 6);
+        // Swishing tail drawn on back side
+        ctx.strokeStyle = h.mane; ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.moveTo(0, -14); ctx.quadraticCurveTo(tailWave, -4, tailWave * 1.4, 7); ctx.stroke();
+      } else {
+        // Side-facing horse (left or right)
+        const dir = fdir === 'right' ? 1 : -1;
+        const legSwing = moving ? Math.sin(cycle) * 8 : 0;
+        ctx.scale(dir, 1);
+        ctx.strokeStyle = h.coat; ctx.lineWidth = 5; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-12, -4); ctx.lineTo(-14 - legSwing, 10); ctx.moveTo(-6, -4); ctx.lineTo(-4 + legSwing, 10);
+        ctx.moveTo(8, -4); ctx.lineTo(10 + legSwing, 10); ctx.moveTo(14, -4); ctx.lineTo(14 - legSwing, 10);
+        ctx.stroke();
+        ctx.strokeStyle = h.mane; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(-18, -14); ctx.quadraticCurveTo(-29, -8 + tailWave, -26, 2 + tailWave); ctx.stroke();
+        ctx.fillStyle = h.coat; ctx.beginPath(); ctx.ellipse(0, -14, 21, 11, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(-7, -24, 14, 7);
+        ctx.beginPath(); ctx.moveTo(13, -18); ctx.lineTo(22, -33); ctx.lineTo(31, -29); ctx.lineTo(28, -22); ctx.lineTo(18, -12); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = h.mane; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(12, -21); ctx.lineTo(20, -33); ctx.stroke();
+        ctx.fillStyle = '#1e1b18'; ctx.beginPath(); ctx.arc(24, -29, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.restore();
+
       if (state.player.ridingHorseId !== h.id) {
         ctx.font = '700 10.5px Inter, sans-serif'; ctx.textAlign = 'center';
         ctx.fillStyle = '#fffef8'; ctx.strokeStyle = '#3f2e21'; ctx.lineWidth = 2.5;
-        ctx.strokeText(h.name, h.x, y - 40); ctx.fillText(h.name, h.x, y - 40);
+        ctx.strokeText(h.name, h.x, y - 44); ctx.fillText(h.name, h.x, y - 44);
       }
     }
 
@@ -3618,29 +4212,35 @@
 
     function drawBossPig(b) {
       const dir = b.facingX >= 0 ? 1 : -1, legSwing = Math.sin(b.walkCycle) * 10, y = b.y - Math.abs(Math.sin(b.walkCycle)) * 4;
+      const isEnraged = b.phase === 2;
 
-      // Fiery Phase-2 Aura!
-      if (b.phase === 2) {
+      // Fiery Phase-2 Enraged Aura!
+      if (isEnraged) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(249, 115, 22, 0.7)'; ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.arc(b.x, b.y - 40, 56 + Math.sin(state.time * 12) * 5, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)'; ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.arc(b.x, b.y - 44, 72 + Math.sin(state.time * 16) * 7, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(b.x, b.y - 44, 58 + Math.cos(state.time * 14) * 5, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
 
-      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(b.x, b.y + 12, 36, 14, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.save(); ctx.translate(b.x, y);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath(); ctx.ellipse(b.x, b.y + 12, isEnraged ? 44 : 36, isEnraged ? 17 : 14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.translate(b.x, y);
+      if (isEnraged) ctx.scale(1.16, 1.16);
 
       ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 10; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(-12, -16); ctx.lineTo(-14 - legSwing, 10); ctx.moveTo(12, -16); ctx.lineTo(14 + legSwing, 10); ctx.stroke();
 
-      ctx.fillStyle = '#7f1d1d';
+      ctx.fillStyle = isEnraged ? '#450a0a' : '#7f1d1d';
       ctx.beginPath(); ctx.moveTo(-24, -56); ctx.lineTo(-36, 0); ctx.lineTo(36, 0); ctx.lineTo(24, -56); ctx.closePath(); ctx.fill();
 
-      ctx.fillStyle = b.hurtFlash > 0 ? '#ffffff' : (b.phase === 2 ? '#991b1b' : '#1e3a8a');
+      ctx.fillStyle = b.hurtFlash > 0 ? '#ffffff' : (isEnraged ? '#991b1b' : '#1e3a8a');
       drawRoundedRect(ctx, -26, -64, 52, 48, 12); ctx.fill();
-      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.strokeStyle = isEnraged ? '#fde047' : '#fbbf24'; ctx.lineWidth = 4; ctx.stroke();
 
-      ctx.fillStyle = b.hurtFlash > 0 ? '#ffffff' : '#f87171';
+      ctx.fillStyle = b.hurtFlash > 0 ? '#ffffff' : (isEnraged ? '#ef4444' : '#f87171');
       ctx.beginPath(); ctx.arc(0, -82, 24, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#1f1a17'; ctx.lineWidth = 3; ctx.stroke();
 
@@ -3650,21 +4250,154 @@
       ctx.closePath(); ctx.fill(); ctx.stroke();
 
       ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.ellipse(dir * 6, -77, 12, 8, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = b.phase === 2 ? '#fef08a' : '#1e1b18';
-      ctx.beginPath(); ctx.arc(-8 + dir * 4, -87, 3.5, 0, Math.PI * 2); ctx.arc(8 + dir * 4, -87, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = isEnraged ? '#fef08a' : '#1e1b18';
+      ctx.beginPath(); ctx.arc(-8 + dir * 4, -87, isEnraged ? 4.4 : 3.5, 0, Math.PI * 2); ctx.arc(8 + dir * 4, -87, isEnraged ? 4.4 : 3.5, 0, Math.PI * 2); ctx.fill();
+      if (isEnraged) {
+        // Fierce angry brows
+        ctx.strokeStyle = '#1f1a17'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-14 + dir * 4, -95); ctx.lineTo(-3 + dir * 4, -90);
+        ctx.moveTo(14 + dir * 4, -95); ctx.lineTo(3 + dir * 4, -90);
+        ctx.stroke();
+      }
 
       const swingOffset = b.swingAnim > 0 ? Math.sin(b.swingAnim * 16) * 1.4 : 0;
       const armAng = (dir > 0 ? -0.3 : Math.PI + 0.3) + swingOffset * dir;
       ctx.save(); ctx.translate(dir * 24, -44); ctx.rotate(armAng);
-      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 9;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(60, 0); ctx.stroke();
+      ctx.strokeStyle = isEnraged ? '#f97316' : '#fbbf24'; ctx.lineWidth = isEnraged ? 11 : 9;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(isEnraged ? 72 : 60, 0); ctx.stroke();
       ctx.restore();
+      ctx.restore();
+    }
+
+    function drawPlayerWeapon(stick, hx, hy, tx, ty, isAttacking) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      if (stick.glow) {
+        ctx.save();
+        ctx.strokeStyle = stick.glow;
+        ctx.lineWidth = isAttacking ? 10 : 8;
+        ctx.globalAlpha *= isAttacking ? 0.6 : 0.42;
+        ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.strokeStyle = '#1e1b18';
+      ctx.lineWidth = 6.4;
+      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
+      ctx.strokeStyle = stick.color;
+      ctx.lineWidth = 4.2;
+      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
+      if (isAttacking) {
+        ctx.fillStyle = stick.glow || '#fef08a';
+        ctx.beginPath(); ctx.arc(tx, ty, 3.4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawPlayerSlashVfx(dir, progress, swingDir, stick) {
+      const fade = Math.max(0, 1 - progress);
+      if (fade <= 0.02) return;
+      const radius = Math.max(36, stick.range * 0.78);
+      const col = stick.glow || '#fef08a';
+
+      ctx.save();
+      ctx.lineCap = 'round';
+
+      if (dir === 'right' || dir === 'left') {
+        const side = dir === 'right' ? 1 : -1;
+        ctx.translate(side * 6, -24);
+        ctx.scale(side, 1);
+        const sweepStart = swingDir > 0 ? -1.3 : 1.3;
+        const sweepEnd = swingDir > 0 ? 1.25 : -1.25;
+        const curAng = sweepStart + (sweepEnd - sweepStart) * Math.min(1, progress * 1.35);
+        const tailAng = sweepStart + (curAng - sweepStart) * Math.max(0, progress * 0.85 - 0.15);
+        const a1 = Math.min(tailAng, curAng), a2 = Math.max(tailAng, curAng);
+
+        ctx.globalAlpha *= fade * 0.55;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 11 * fade + 3;
+        ctx.beginPath(); ctx.arc(0, 0, radius, a1, a2); ctx.stroke();
+
+        ctx.globalAlpha = Math.min(1, fade * 0.95);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4 * fade + 1.5;
+        ctx.beginPath(); ctx.arc(0, 0, radius - 2, a1, a2); ctx.stroke();
+      } else if (dir === 'down') {
+        // Wide perspective-flattened crescent sweeping across the front/south
+        ctx.translate(0, -16);
+        const sweepStart = swingDir > 0 ? Math.PI * 0.88 : Math.PI * 0.12;
+        const sweepEnd = swingDir > 0 ? Math.PI * 0.12 : Math.PI * 0.88;
+        const curAng = sweepStart + (sweepEnd - sweepStart) * Math.min(1, progress * 1.35);
+        const tailAng = sweepStart + (curAng - sweepStart) * Math.max(0, progress * 0.85 - 0.15);
+        const a1 = Math.min(tailAng, curAng), a2 = Math.max(tailAng, curAng);
+
+        ctx.save();
+        ctx.scale(1.12, 0.72);
+        ctx.globalAlpha *= fade * 0.6;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 13 * fade + 3;
+        ctx.beginPath(); ctx.arc(0, 8, radius, a1, a2); ctx.stroke();
+
+        ctx.globalAlpha = Math.min(1, fade * 0.95);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4.5 * fade + 1.5;
+        ctx.beginPath(); ctx.arc(0, 8, radius - 2, a1, a2); ctx.stroke();
+        ctx.restore();
+      } else if (dir === 'up') {
+        // Wide perspective-flattened crescent sweeping overhead/north
+        ctx.translate(0, -28);
+        const sweepStart = swingDir > 0 ? -Math.PI * 0.88 : -Math.PI * 0.12;
+        const sweepEnd = swingDir > 0 ? -Math.PI * 0.12 : -Math.PI * 0.88;
+        const curAng = sweepStart + (sweepEnd - sweepStart) * Math.min(1, progress * 1.35);
+        const tailAng = sweepStart + (curAng - sweepStart) * Math.max(0, progress * 0.85 - 0.15);
+        const a1 = Math.min(tailAng, curAng), a2 = Math.max(tailAng, curAng);
+
+        ctx.save();
+        ctx.scale(1.12, 0.74);
+        ctx.globalAlpha *= fade * 0.6;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 13 * fade + 3;
+        ctx.beginPath(); ctx.arc(0, -4, radius, a1, a2); ctx.stroke();
+
+        ctx.globalAlpha = Math.min(1, fade * 0.95);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4.5 * fade + 1.5;
+        ctx.beginPath(); ctx.arc(0, -4, radius - 2, a1, a2); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function drawPlayerShieldLayer(shield, dir, isShielding) {
+      ctx.save();
+      if (isShielding) {
+        let sx = 0, sy = -22;
+        if (dir === 'right') { sx = 17; sy = -23; }
+        else if (dir === 'left') { sx = -17; sy = -23; }
+        else if (dir === 'down') { sx = 0; sy = -14; }
+        else if (dir === 'up') { sx = 0; sy = -36; }
+        ctx.translate(sx, sy);
+        ctx.strokeStyle = 'rgba(147, 197, 253, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 16, 0, Math.PI * 2);
+        ctx.stroke();
+        drawMiniShieldOnPlayer(shield, 1.15);
+      } else {
+        if (dir === 'right') ctx.translate(-9, -21);
+        else if (dir === 'left') ctx.translate(9, -21);
+        else if (dir === 'down') ctx.translate(-11, -21);
+        else ctx.translate(-9, -23);
+        drawMiniShieldOnPlayer(shield, 0.72);
+      }
       ctx.restore();
     }
 
     function drawPlayer() {
       const p = state.player, armor = getEquippedArmor(), stick = getEquippedStick(), shield = getEquippedShield();
-      if (p.invulnTimer > 0 && Math.floor(p.invulnTimer * 16) % 2 === 0) ctx.globalAlpha = 0.55;
+      const baseAlpha = (p.invulnTimer > 0 && Math.floor(p.invulnTimer * 16) % 2 === 0) ? 0.55 : 1;
+      ctx.save();
+      ctx.globalAlpha = baseAlpha;
 
       let riderLift = 0;
       if (state.scene === 'overworld' && p.ridingHorseId) {
@@ -3673,16 +4406,37 @@
         riderLift = 20;
       } else {
         const shadowScale = Math.max(0.35, 1 - p.z / 150);
-        ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 13 * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath();
+        ctx.ellipse(p.x + p.lungeX * 0.45, p.y + 6 + p.lungeY * 0.45, 13 * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      const y = p.y - p.z - riderLift;
-      const moving = keys.has('ArrowLeft') || keys.has('ArrowRight') || keys.has('ArrowUp') || keys.has('ArrowDown');
-      const legSwing = (!p.ridingHorseId && !p.gliding && moving) ? Math.sin(p.walkCycle) * 9 : 0;
+      const isAttacking = p.attackAnim > 0 && !p.gliding;
+      const dir = isAttacking ? (p.attackDir || p.facingDir || 'right') : (p.facingDir || 'right');
+      const dur = p.attackDuration || 0.22;
+      const rawT = isAttacking ? Math.max(0, Math.min(1, 1 - p.attackAnim / dur)) : 0;
+      // Snappy ease-out swing curve
+      const atkEase = 1 - Math.pow(1 - rawT, 2.4);
+      const strikePulse = isAttacking ? Math.sin(rawT * Math.PI) : 0;
+
+      const moving = p.isMoving && !p.ridingHorseId && !p.gliding;
+      const walkSin = moving ? Math.sin(p.walkCycle) : 0;
+      const walkCos = moving ? Math.cos(p.walkCycle) : 0;
+      const stepBob = moving ? Math.abs(walkSin) * 3.4 : (p.ridingHorseId && p.isMoving ? Math.abs(Math.sin(p.walkCycle)) * 2.5 : 0);
+
+      const y = p.y - p.z - riderLift - stepBob + p.lungeY;
+      const x = p.x + p.lungeX;
       const glideSway = p.gliding ? Math.sin(state.time * 5) * 0.08 : 0;
+      const capeWave = Math.sin(state.time * 9 + (moving ? p.walkCycle * 0.4 : 0)) * (moving ? 4.5 : 2.5);
+      const stickLen = Math.max(26, stick.range * 0.68);
 
-      ctx.save(); ctx.translate(p.x, y); ctx.rotate(glideSway); ctx.scale(1 - p.squash * 0.4, 1 + p.squash * 0.4);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(glideSway);
+      ctx.scale(1 - p.squash * 0.4, 1 + p.squash * 0.4);
 
+      // Paraglider canopy above hero
       if (p.gliding) {
         const flap = Math.sin(state.time * 14) * 2.5;
         ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2;
@@ -3693,47 +4447,399 @@
         ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.5; ctx.stroke();
       }
 
-      if (armor.cape) {
-        const capeWave = Math.sin(state.time * 9) * 3;
-        ctx.fillStyle = armor.cape;
-        ctx.beginPath(); ctx.moveTo(-p.facingX * 2, -28); ctx.lineTo(-p.facingX * 16 + capeWave, -5); ctx.lineTo(-p.facingX * 4, -8); ctx.closePath(); ctx.fill();
-      }
+      // =====================================================================
+      // DEDICATED 4-DIRECTION RENDERING: RIGHT / LEFT / DOWN / UP
+      // =====================================================================
+      if (dir === 'right' || dir === 'left') {
+        const side = dir === 'right' ? 1 : -1;
+        const bodyLean = (moving ? side * 0.075 : 0) + (isAttacking ? side * 0.16 * strikePulse : 0);
 
-      ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 3.6; ctx.lineCap = 'round';
-      if (p.gliding) { ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(-5, 2); ctx.moveTo(0, -14); ctx.lineTo(5, 4); ctx.stroke(); }
-      else if (!p.ridingHorseId) { ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(-6 - legSwing, 4); ctx.moveTo(0, -14); ctx.lineTo(6 + legSwing, 4); ctx.stroke(); }
-      else { ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(p.facingX >= 0 ? 4 : -4, -2); ctx.stroke(); }
+        ctx.save();
+        ctx.rotate(bodyLean);
 
-      ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(0, -14); ctx.stroke();
-      ctx.fillStyle = armor.color; drawRoundedRect(ctx, -7, -31, 14, 16, 4); ctx.fill();
-      ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 1.8; ctx.stroke();
+        // 1. Cape trailing behind hero
+        if (armor.cape) {
+          ctx.fillStyle = armor.cape;
+          ctx.beginPath();
+          ctx.moveTo(-side * 2, -29);
+          ctx.quadraticCurveTo(-side * (14 + (moving ? 5 : 0)) + capeWave * 0.5, -18, -side * (16 + (moving ? 6 : 0)) + capeWave, -5);
+          ctx.lineTo(-side * 4, -8);
+          ctx.closePath();
+          ctx.fill();
+        }
 
-      ctx.fillStyle = '#fffef8'; ctx.beginPath(); ctx.arc(0, -43, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
-      if (armor.helmet) {
-        ctx.fillStyle = armor.helmet; ctx.beginPath(); ctx.arc(0, -45, 10.5, Math.PI, 0); ctx.closePath(); ctx.fill();
+        // 2. Back-arm (off-hand pumping opposite to stride, or bracing during attack)
+        if (!p.gliding) {
+          ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+          const backArmSwing = isAttacking ? -side * 10 * strikePulse : -walkSin * 8 * side;
+          ctx.beginPath();
+          ctx.moveTo(-side * 2, -26);
+          ctx.lineTo(-side * 6 + backArmSwing * 0.6, -18);
+          ctx.lineTo(-side * 5 + backArmSwing, -13 + Math.abs(backArmSwing) * 0.25);
+          ctx.stroke();
+        }
+
+        // 3. Shield behind back when not shielding (side view)
+        if (!p.gliding && !p.isShielding) {
+          drawPlayerShieldLayer(shield, dir, false);
+        }
+
+        // 4. Articulated 2-segment stick legs (side profile stride & attack brace)
+        ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 3.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        if (p.gliding) {
+          ctx.beginPath();
+          ctx.moveTo(0, -14); ctx.lineTo(-side * 6, -3); ctx.lineTo(-side * 10, 4);
+          ctx.moveTo(0, -14); ctx.lineTo(-side * 2, -2); ctx.lineTo(-side * 5, 5);
+          ctx.stroke();
+        } else if (p.ridingHorseId) {
+          ctx.beginPath();
+          ctx.moveTo(0, -14); ctx.lineTo(side * 5, -7); ctx.lineTo(side * 3, 0);
+          ctx.stroke();
+        } else if (isAttacking) {
+          // Wide forward combat lunge stance
+          ctx.beginPath();
+          ctx.moveTo(0, -14); ctx.lineTo(side * 7, -6); ctx.lineTo(side * 10, 4);
+          ctx.moveTo(0, -14); ctx.lineTo(-side * 7, -5); ctx.lineTo(-side * 11, 4);
+          ctx.stroke();
+        } else if (moving) {
+          const backLift = Math.max(0, -walkCos) * 4.5;
+          const frontLift = Math.max(0, walkCos) * 4.5;
+          // Back leg
+          ctx.beginPath();
+          ctx.moveTo(0, -14);
+          ctx.lineTo(-walkSin * 6 + side * 2, -5 - backLift * 0.5);
+          ctx.lineTo(-walkSin * 11, 4 - backLift);
+          ctx.stroke();
+          // Front leg
+          ctx.beginPath();
+          ctx.moveTo(0, -14);
+          ctx.lineTo(walkSin * 6 + side * 2, -5 - frontLift * 0.5);
+          ctx.lineTo(walkSin * 11, 4 - frontLift);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(0, -14); ctx.lineTo(-4, 4);
+          ctx.moveTo(0, -14); ctx.lineTo(4, 4);
+          ctx.stroke();
+        }
+
+        // 5. Torso & Armor (side profile)
+        ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(0, -14); ctx.stroke();
+        ctx.fillStyle = armor.color;
+        drawRoundedRect(ctx, -6, -31, 12, 16, 4); ctx.fill();
         ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 1.8; ctx.stroke();
-      }
 
-      const eyeShift = p.facingX * 2.5;
-      ctx.fillStyle = '#1e1b18';
-      ctx.beginPath(); ctx.arc(-3 + eyeShift, -43, 1.5, 0, Math.PI * 2); ctx.arc(3 + eyeShift, -43, 1.5, 0, Math.PI * 2); ctx.fill();
+        // 6. Head, Helmet & Side-Profile Eyes
+        ctx.fillStyle = '#fffef8';
+        ctx.beginPath(); ctx.arc(0, -43, 9.5, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 3; ctx.stroke();
+        if (armor.helmet) {
+          ctx.fillStyle = armor.helmet;
+          ctx.beginPath(); ctx.arc(0, -45, 10.5, Math.PI, 0); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 1.8; ctx.stroke();
+          // Side visor accent
+          ctx.fillStyle = armor.helmet;
+          ctx.beginPath(); ctx.moveTo(side * 8, -45); ctx.lineTo(side * 12.5, -43.5); ctx.lineTo(side * 8, -42); ctx.closePath(); ctx.fill();
+        }
+        // Eyes shifted toward facing side
+        ctx.fillStyle = '#1e1b18';
+        ctx.beginPath();
+        ctx.arc(side * 2.2, -43.2, 1.5, 0, Math.PI * 2);
+        ctx.arc(side * 6.2, -43.2, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+        if (isAttacking) {
+          // Determined attack brow & battle shout mouth
+          ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(side * 0.5, -46.2); ctx.lineTo(side * 7.2, -45.2);
+          ctx.stroke();
+          ctx.beginPath(); ctx.arc(side * 4.5, -39, 1.6, 0, Math.PI * 2); ctx.fill();
+        }
 
-      if (!p.gliding) {
-        ctx.save(); ctx.translate(0, -24);
-        const swingArc = p.attackAnim > 0 ? (0.14 - p.attackAnim) * 19 * p.attackSwingDir : 0;
-        ctx.rotate(p.facingAngle + swingArc);
-        ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(13, 3); ctx.stroke();
-        if (stick.glow) { ctx.strokeStyle = stick.glow; ctx.lineWidth = 8; ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.moveTo(10, 3); ctx.lineTo(stick.range * 0.72, 3); ctx.stroke(); ctx.globalAlpha = 1; }
-        ctx.strokeStyle = stick.color; ctx.lineWidth = 4.6; ctx.beginPath(); ctx.moveTo(10, 3); ctx.lineTo(stick.range * 0.72, 3); ctx.stroke();
-        if (p.attackAnim > 0) { ctx.strokeStyle = stick.glow || '#fef08a'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.arc(0, 0, stick.range * 0.76, -0.75, 0.75); ctx.stroke(); }
+        // 7. Weapon Arm & Dedicated Left/Right Side-Slash Animation
+        if (!p.gliding) {
+          const shoulderX = side * 2, shoulderY = -25;
+          let armAng;
+          if (isAttacking) {
+            // Alternating downward cleave and rising uppercut slash
+            const startAng = p.attackSwingDir > 0 ? -1.45 : 1.35;
+            const endAng = p.attackSwingDir > 0 ? 1.25 : -1.35;
+            const localAng = startAng + (endAng - startAng) * atkEase;
+            armAng = side > 0 ? localAng : (Math.PI - localAng);
+          } else {
+            const idleBob = moving ? walkSin * 0.25 : Math.sin(state.time * 3.5) * 0.06;
+            const restAng = 0.22 + idleBob;
+            armAng = side > 0 ? restAng : (Math.PI - restAng);
+          }
+          const reachArm = isAttacking ? 14 : 12;
+          const hx = shoulderX + Math.cos(armAng) * reachArm;
+          const hy = shoulderY + Math.sin(armAng) * reachArm;
+          const tx = hx + Math.cos(armAng) * stickLen;
+          const ty = hy + Math.sin(armAng) * stickLen;
+
+          ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(shoulderX, shoulderY); ctx.lineTo(hx, hy); ctx.stroke();
+          drawPlayerWeapon(stick, hx, hy, tx, ty, isAttacking);
+
+          if (isAttacking) drawPlayerSlashVfx(dir, rawT, p.attackSwingDir, stick);
+          if (p.isShielding) drawPlayerShieldLayer(shield, dir, true);
+        }
         ctx.restore();
 
-        ctx.save(); ctx.translate(0, -23);
-        if (p.isShielding) {
-          ctx.translate(Math.cos(p.facingAngle) * 18, Math.sin(p.facingAngle) * 18);
-          ctx.strokeStyle = 'rgba(147, 197, 253, 0.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
-          drawMiniShieldOnPlayer(shield, 1.15);
-        } else { ctx.translate(-p.facingX * 10, 2); drawMiniShieldOnPlayer(shield, 0.75); }
+      } else if (dir === 'down') {
+        // ===================================================================
+        // FRONT VIEW (WALKING / ATTACKING DOWN TOWARD CAMERA)
+        // ===================================================================
+        const hipSway = moving ? walkSin * 2.2 : 0;
+        const atkTilt = isAttacking ? p.attackSwingDir * 0.1 * strikePulse : 0;
+
+        ctx.save();
+        ctx.rotate(atkTilt);
+
+        // 1. Cape peeking symmetrically behind both shoulders
+        if (armor.cape) {
+          ctx.fillStyle = armor.cape;
+          ctx.beginPath();
+          ctx.moveTo(-9, -29);
+          ctx.lineTo(-13 + capeWave * 0.45, -6);
+          ctx.quadraticCurveTo(capeWave * 0.3, -2, 13 + capeWave * 0.45, -6);
+          ctx.lineTo(9, -29);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // 2. Front-facing stepping legs (alternating knee lifts toward camera)
+        ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 3.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        if (p.gliding) {
+          ctx.beginPath();
+          ctx.moveTo(-3, -14); ctx.lineTo(-7, 2);
+          ctx.moveTo(3, -14); ctx.lineTo(7, 2);
+          ctx.stroke();
+        } else if (p.ridingHorseId) {
+          ctx.beginPath();
+          ctx.moveTo(-4, -14); ctx.lineTo(-10, -3);
+          ctx.moveTo(4, -14); ctx.lineTo(10, -3);
+          ctx.stroke();
+        } else if (isAttacking) {
+          // Wide front battle stance with bent knees
+          ctx.beginPath();
+          ctx.moveTo(-3, -14); ctx.lineTo(-9, -5); ctx.lineTo(-10, 5);
+          ctx.moveTo(3, -14); ctx.lineTo(9, -5); ctx.lineTo(10, 5);
+          ctx.stroke();
+        } else if (moving) {
+          const leftLift = Math.max(0, walkSin) * 7.5;
+          const rightLift = Math.max(0, -walkSin) * 7.5;
+          ctx.beginPath();
+          ctx.moveTo(-3 + hipSway * 0.3, -14);
+          ctx.lineTo(-5.5, -5 - leftLift * 0.45);
+          ctx.lineTo(-5, 5 - leftLift);
+          ctx.moveTo(3 + hipSway * 0.3, -14);
+          ctx.lineTo(5.5, -5 - rightLift * 0.45);
+          ctx.lineTo(5, 5 - rightLift);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(-3, -14); ctx.lineTo(-5, 5);
+          ctx.moveTo(3, -14); ctx.lineTo(5, 5);
+          ctx.stroke();
+        }
+
+        // 3. Front Torso & Broad Tunic/Armor
+        ctx.beginPath(); ctx.moveTo(hipSway * 0.3, -34); ctx.lineTo(hipSway * 0.3, -14); ctx.stroke();
+        ctx.fillStyle = armor.color;
+        drawRoundedRect(ctx, -8 + hipSway * 0.3, -31, 16, 16, 4); ctx.fill();
+        ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 1.8; ctx.stroke();
+        // Front belt line
+        ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-7 + hipSway * 0.3, -19); ctx.lineTo(7 + hipSway * 0.3, -19); ctx.stroke();
+
+        // 4. Off-hand left arm (swings forward/back during walk, braces wide on attack)
+        if (!p.gliding) {
+          ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+          const offHandX = isAttacking ? -15 : (-11 - walkSin * 1.5);
+          const offHandY = isAttacking ? (-24 - strikePulse * 4) : (-15 - walkSin * 4);
+          ctx.beginPath(); ctx.moveTo(-7 + hipSway * 0.3, -27); ctx.lineTo(offHandX, offHandY); ctx.stroke();
+          if (!p.isShielding) drawPlayerShieldLayer(shield, 'down', false);
+        }
+
+        // 5. Front-Facing Head, Centered Eyes & Helmet
+        ctx.fillStyle = '#fffef8';
+        ctx.beginPath(); ctx.arc(hipSway * 0.2, -43, 9.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 3; ctx.stroke();
+        if (armor.helmet) {
+          ctx.fillStyle = armor.helmet;
+          ctx.beginPath(); ctx.arc(hipSway * 0.2, -45, 10.5, Math.PI, 0); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 1.8; ctx.stroke();
+          // Centered helmet gem/crest
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.arc(hipSway * 0.2, -50, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+        // Symmetrical front eyes
+        ctx.fillStyle = '#1e1b18';
+        ctx.beginPath();
+        ctx.arc(-3.4 + hipSway * 0.2, -43, 1.6, 0, Math.PI * 2);
+        ctx.arc(3.4 + hipSway * 0.2, -43, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+        if (isAttacking) {
+          // Battle eyebrows & determined mouth
+          ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(-5.8 + hipSway * 0.2, -46.2); ctx.lineTo(-1.4 + hipSway * 0.2, -45);
+          ctx.moveTo(5.8 + hipSway * 0.2, -46.2); ctx.lineTo(1.4 + hipSway * 0.2, -45);
+          ctx.stroke();
+          ctx.beginPath(); ctx.arc(hipSway * 0.2, -38.8, 1.7, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // 6. Weapon Arm & Dedicated Downward Front Cross-Slash Animation (drawn in front)
+        if (!p.gliding) {
+          const shX = 7 + hipSway * 0.3, shY = -26;
+          if (isAttacking) {
+            // Sweeps dramatically left-to-right (or right-to-left) straight across the front!
+            const startAng = p.attackSwingDir > 0 ? Math.PI * 0.92 : Math.PI * 0.08;
+            const endAng = p.attackSwingDir > 0 ? Math.PI * 0.08 : Math.PI * 0.92;
+            const sweepAng = startAng + (endAng - startAng) * atkEase;
+            const hx = Math.cos(sweepAng) * 14;
+            const hy = -20 + Math.sin(sweepAng) * 11;
+            const tx = hx + Math.cos(sweepAng) * (stickLen * 1.05);
+            const ty = hy + Math.sin(sweepAng) * (stickLen * 0.78);
+
+            drawPlayerSlashVfx('down', rawT, p.attackSwingDir, stick);
+            ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(hx, hy); ctx.stroke();
+            drawPlayerWeapon(stick, hx, hy, tx, ty, true);
+          } else {
+            const hx = 11 + walkSin * 1.5;
+            const hy = -15 + walkSin * 4;
+            const tx = hx + 7;
+            const ty = hy + stickLen * 0.62;
+            ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(hx, hy); ctx.stroke();
+            drawPlayerWeapon(stick, hx, hy, tx, ty, false);
+          }
+
+          if (p.isShielding) drawPlayerShieldLayer(shield, 'down', true);
+        }
+        ctx.restore();
+
+      } else {
+        // ===================================================================
+        // BACK VIEW (WALKING / ATTACKING UP AWAY FROM CAMERA)
+        // ===================================================================
+        const hipSway = moving ? -walkSin * 2.2 : 0;
+        const atkTilt = isAttacking ? -p.attackSwingDir * 0.1 * strikePulse : 0;
+
+        ctx.save();
+        ctx.rotate(atkTilt);
+
+        // 1. Northward Shield & Upward Weapon Strike render BEHIND torso/head for true 2.5D depth!
+        if (!p.gliding) {
+          if (p.isShielding) drawPlayerShieldLayer(shield, 'up', true);
+
+          const shX = 7 + hipSway * 0.3, shY = -26;
+          if (isAttacking) {
+            const startAng = p.attackSwingDir > 0 ? -Math.PI * 0.92 : -Math.PI * 0.08;
+            const endAng = p.attackSwingDir > 0 ? -Math.PI * 0.08 : -Math.PI * 0.92;
+            const sweepAng = startAng + (endAng - startAng) * atkEase;
+            const hx = Math.cos(sweepAng) * 14;
+            const hy = -28 + Math.sin(sweepAng) * 12;
+            const tx = hx + Math.cos(sweepAng) * (stickLen * 1.05);
+            const ty = hy + Math.sin(sweepAng) * (stickLen * 0.82);
+
+            drawPlayerSlashVfx('up', rawT, p.attackSwingDir, stick);
+            ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(hx, hy); ctx.stroke();
+            drawPlayerWeapon(stick, hx, hy, tx, ty, true);
+          } else {
+            // Held stick angled up-right while walking away
+            const hx = 11 - walkSin * 1.5;
+            const hy = -17 - walkSin * 4;
+            const tx = hx + 9;
+            const ty = hy - stickLen * 0.65;
+            ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(hx, hy); ctx.stroke();
+            drawPlayerWeapon(stick, hx, hy, tx, ty, false);
+          }
+
+          // Off-hand arm on left side
+          ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+          const offX = isAttacking ? -15 : (-11 + walkSin * 1.5);
+          const offY = isAttacking ? (-26 - strikePulse * 4) : (-16 + walkSin * 4);
+          ctx.beginPath(); ctx.moveTo(-7 + hipSway * 0.3, -27); ctx.lineTo(offX, offY); ctx.stroke();
+        }
+
+        // 2. Back-view Legs (alternating heels kicking up as hero walks north)
+        ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 3.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        if (p.gliding) {
+          ctx.beginPath();
+          ctx.moveTo(-3, -14); ctx.lineTo(-7, 2);
+          ctx.moveTo(3, -14); ctx.lineTo(7, 2);
+          ctx.stroke();
+        } else if (p.ridingHorseId) {
+          ctx.beginPath();
+          ctx.moveTo(-4, -14); ctx.lineTo(-10, -3);
+          ctx.moveTo(4, -14); ctx.lineTo(10, -3);
+          ctx.stroke();
+        } else if (isAttacking) {
+          // Braced forward stance leaning north into the strike
+          ctx.beginPath();
+          ctx.moveTo(-3, -14); ctx.lineTo(-9, -6); ctx.lineTo(-10, 4);
+          ctx.moveTo(3, -14); ctx.lineTo(9, -6); ctx.lineTo(10, 4);
+          ctx.stroke();
+        } else if (moving) {
+          const leftHeel = Math.max(0, walkSin) * 7.5;
+          const rightHeel = Math.max(0, -walkSin) * 7.5;
+          ctx.beginPath();
+          ctx.moveTo(-3 + hipSway * 0.3, -14);
+          ctx.lineTo(-5, -5 - leftHeel * 0.35);
+          ctx.lineTo(-4.5, 4 - leftHeel);
+          ctx.moveTo(3 + hipSway * 0.3, -14);
+          ctx.lineTo(5, -5 - rightHeel * 0.35);
+          ctx.lineTo(4.5, 4 - rightHeel);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(-3, -14); ctx.lineTo(-5, 4);
+          ctx.moveTo(3, -14); ctx.lineTo(5, 4);
+          ctx.stroke();
+        }
+
+        // 3. Back Torso & Armor
+        ctx.beginPath(); ctx.moveTo(hipSway * 0.3, -34); ctx.lineTo(hipSway * 0.3, -14); ctx.stroke();
+        ctx.fillStyle = armor.color;
+        drawRoundedRect(ctx, -8 + hipSway * 0.3, -31, 16, 16, 4); ctx.fill();
+        ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 1.8; ctx.stroke();
+
+        // 4. Cape draped OVER the back (since we see hero from behind!)
+        if (armor.cape) {
+          ctx.fillStyle = armor.cape;
+          ctx.beginPath();
+          ctx.moveTo(-8 + hipSway * 0.3, -30);
+          ctx.lineTo(-11 + capeWave * 0.6, -7 - (isAttacking ? strikePulse * 4 : 0));
+          ctx.quadraticCurveTo(capeWave * 0.4, -3 - (isAttacking ? strikePulse * 3 : 0), 11 + capeWave * 0.6, -7 - (isAttacking ? strikePulse * 4 : 0));
+          ctx.lineTo(8 + hipSway * 0.3, -30);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1.2; ctx.stroke();
+        }
+
+        // Shield slung on back when not actively shielding
+        if (!p.gliding && !p.isShielding) {
+          drawPlayerShieldLayer(shield, 'up', false);
+        }
+
+        // 5. Back of Head & Helmet (no eyes visible!)
+        ctx.fillStyle = '#fffef8';
+        ctx.beginPath(); ctx.arc(hipSway * 0.2, -43, 9.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 3; ctx.stroke();
+        if (armor.helmet) {
+          ctx.fillStyle = armor.helmet;
+          ctx.beginPath(); ctx.arc(hipSway * 0.2, -44, 10.5, Math.PI * 0.92, Math.PI * 0.08, false); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#1e1b18'; ctx.lineWidth = 1.8; ctx.stroke();
+        } else {
+          // Subtle back-of-head hair tuft / contour so back view is unmistakable even without helmet
+          ctx.strokeStyle = '#d6d3d1'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(hipSway * 0.2, -43, 6.2, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+        }
         ctx.restore();
       }
 
@@ -3742,7 +4848,8 @@
         ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#2b2520'; ctx.lineWidth = 2.5;
         ctx.strokeText('2 ft!', 0, -62); ctx.fillText('2 ft!', 0, -62);
       }
-      ctx.restore(); ctx.globalAlpha = 1;
+      ctx.restore();
+      ctx.restore();
     }
 
     function drawMiniShieldOnPlayer(s, scale) {
@@ -3814,8 +4921,12 @@
       mctx.fillStyle = '#57534e'; mctx.beginPath(); mctx.arc(VOLCANO.x * sx, VOLCANO.y * sy, VOLCANO.radius * sx, 0, Math.PI * 2); mctx.fill();
       mctx.fillStyle = '#f97316'; mctx.fillRect(VOLCANO.keepX * sx - 4, VOLCANO.keepY * sy - 4, 8, 8);
 
-      // Ice Kingdom region on minimap (NE)
+      // Ice Kingdom Ruined Frozen Town on minimap (NE)
       mctx.fillStyle = '#bae6fd'; mctx.beginPath(); mctx.arc(ICE_KINGDOM.x * sx, ICE_KINGDOM.y * sy, ICE_KINGDOM.radius * sx, 0, Math.PI * 2); mctx.fill();
+      mctx.fillStyle = '#64748b';
+      for (const rn of ICE_TOWN_RUINS) {
+        mctx.fillRect(rn.x * sx - 1.5, rn.y * sy - 1.5, 3, 3);
+      }
       mctx.fillStyle = '#0284c7'; mctx.fillRect(ICE_KINGDOM.hallX * sx - 4, ICE_KINGDOM.hallY * sy - 4, 8, 8);
 
       // River
@@ -3896,8 +5007,9 @@
 
     document.querySelectorAll('.pad-btn').forEach(btn => {
       const k = btn.dataset.key;
-      const down = (ev) => { ev.preventDefault(); sound.init(); keys.add(k); btn.classList.add('active'); };
-      const up   = (ev) => { ev.preventDefault(); keys.delete(k); btn.classList.remove('active'); };
+      const mdir = keyToMoveDir(k);
+      const down = (ev) => { ev.preventDefault(); sound.init(); keys.add(k); if (mdir) pushMoveDir(mdir); btn.classList.add('active'); };
+      const up   = (ev) => { ev.preventDefault(); keys.delete(k); if (mdir) removeMoveDir(mdir); btn.classList.remove('active'); };
       btn.addEventListener('pointerdown', down); btn.addEventListener('pointerup', up);
       btn.addEventListener('pointerleave', up); btn.addEventListener('pointercancel', up);
     });

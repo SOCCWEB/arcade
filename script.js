@@ -23,7 +23,7 @@ const games = [
   {number:17,title:'Laser Eyes Craft',creator:'',laptop:true,mobile:true,art:'⚡',color:'#4b9be0',href:'games/laser-eyes-craft.html',addedAt:'2026-12-07'},
   {number:18,title:'Pitch Juke 3D',creator:'',laptop:true,mobile:true,art:'🥅',color:'#38a89d',href:'games/pitch-juke-3d.html',addedAt:'2026-12-07'},
   {number:19,title:'Shopping Spree!',creator:'',laptop:true,mobile:true,art:'🛍️',color:'#f0a34a',href:'games/shopping-spree.html',addedAt:'2026-12-07'},
-  {number:20,title:'Stick World Adventure',creator:'',laptop:true,mobile:true,art:'🗺️',color:'#70b85a',href:'games/stick-world-adventure.html',addedAt:'2026-12-07'},
+  {number:20,title:'Stick World Adventure',creator:'',laptop:true,mobile:true,art:'🗺️',color:'#70b85a',href:'games/stick-world-adventure.html',addedAt:'2026-12-07',updatedAt:'2026-12-10'},
   {number:21,title:'Stickman Action Fight',creator:'',laptop:true,mobile:true,art:'⚔️',color:'#8d6be8',href:'games/stickman-action-fight.html',addedAt:'2026-12-07'},
   {number:22,title:'Sister Fun Day',creator:'',laptop:true,mobile:true,art:'💖',color:'#ec6fa6',href:'games/sister-fun-day.html',addedAt:'2026-12-07'},
   {number:23,title:'Skyline Flow 2088',creator:'Mr. Chris',laptop:true,mobile:false,art:'🏙️',color:'#ff6b2b',href:'games/skyline-flow-2088.html',addedAt:'2026-12-07'},
