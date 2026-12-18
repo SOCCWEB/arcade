@@ -94,19 +94,6 @@
       box-shadow: 1px 1px 0px #0a0a0a;
     }
 
-    /* Pulsing mic button when listening */
-    @keyframes pulse-ring {
-      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(10, 10, 10, 0.7); }
-      70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(10, 10, 10, 0); }
-      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(10, 10, 10, 0); }
-    }
-
-    .listening-pulse {
-      animation: pulse-ring 1.2s infinite;
-      background: #0a0a0a !important;
-      color: #ffffff !important;
-    }
-
     /* Custom cursor reticle */
     #cursor-reticle {
       position: fixed;
@@ -234,19 +221,10 @@
     </div>
   </div>
 
-  <!-- Bottom HUD: Voice/Chat with Helper Robot + Controls Legend -->
+  <!-- Bottom HUD: Chat with Helper Robot + Controls Legend -->
   <div id="hud-bottom" class="fixed bottom-3 left-3 right-3 z-30 flex flex-col items-center gap-2 pointer-events-none hidden">
-    <!-- Voice / Text Assistant Bar -->
+    <!-- Text Assistant Bar -->
     <div class="bw-card rounded-xl px-2.5 py-2 flex items-center gap-2 w-full max-w-md pointer-events-auto">
-      <button id="mic-btn" class="bw-btn-light rounded-lg px-3 py-2 flex items-center gap-1.5 text-xs font-mono-tech font-bold shrink-0" title="Ask Helper Bot (Shortcut: M or V)">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-          <line x1="12" y1="19" x2="12" y2="23"></line>
-          <line x1="8" y1="23" x2="16" y2="23"></line>
-        </svg>
-        <span id="mic-label">ASK (M)</span>
-      </button>
       <input
         id="bot-input"
         type="text"
@@ -264,7 +242,6 @@
       <span><strong>R-CLICK / E:</strong> Hook</span>
       <span><strong>SPACE:</strong> Jump (x2)</span>
       <span><strong>A / D:</strong> Move</span>
-      <span><strong>M:</strong> Talk to Bot</span>
     </div>
   </div>
 
@@ -290,7 +267,7 @@
         PARKOUR JUMP
       </h1>
       <p class="text-sm sm:text-base text-neutral-700 mb-5 leading-relaxed">
-        Run forever across a futuristic black-and-white skyline. Control your <strong>Grapple Gun</strong> and <strong>Mechanical Hook</strong> with the cursor, and talk to your floating <strong>Helper Robot</strong> using your mic!
+        Run forever across a futuristic black-and-white skyline. Control your <strong>Grapple Gun</strong> and <strong>Mechanical Hook</strong> with the cursor, and chat with your floating <strong>Helper Robot</strong> anytime!
       </p>
 
       <!-- Mini Controls Grid -->
@@ -912,9 +889,6 @@
       }
       if (e.code === 'KeyQ') fireLeftGrapple();
       if (e.code === 'KeyE') fireRightHook();
-      if (e.code === 'KeyM' || e.code === 'KeyV') {
-        if (gameStarted) startVoiceRecognition();
-      }
     });
 
     window.addEventListener('keyup', (e) => {
@@ -943,21 +917,18 @@
       hudTop.classList.remove('hidden');
       hudBottom.classList.remove('hidden');
       cursorReticle.classList.remove('hidden');
-      showBotMessage("Let's go, runner! Left-click to Grapple, Right-click to Hook, or press M to ask me anything!");
+      showBotMessage("Let's go, runner! Left-click to Grapple, Right-click to Hook, or ask me anything below!");
     });
 
     // =========================================================================
-    // 7. HELPER ROBOT VOICE & Q&A SYSTEM (Web Speech API)
+    // 7. HELPER ROBOT Q&A SYSTEM
     // =========================================================================
     const botBubble = document.getElementById('bot-speech-bubble');
     const botSpeechText = document.getElementById('bot-speech-text');
-    const micBtn = document.getElementById('mic-btn');
-    const micLabel = document.getElementById('mic-label');
     const botInput = document.getElementById('bot-input');
     const botSendBtn = document.getElementById('bot-send-btn');
 
     let botBubbleTimeout = null;
-    let isListening = false;
 
     function speakText(text) {
       if (!('speechSynthesis' in window) || sfx.muted) return;
@@ -1019,7 +990,7 @@
       if (q.includes('grapple') || q.includes('hook') || q.includes('arm')) {
         return "Your left arm is a Grapple Gun and your right arm is a Mechanical Hook. Point your cursor at any floating node and click!";
       }
-      return `Great question! I heard "${rawQuery}". Keep running—you are at ${dist} meters and doing amazing!`;
+      return `Great question! You asked "${rawQuery}". Keep running—you are at ${dist} meters and doing amazing!`;
     }
 
     function handleBotQuestion(question) {
@@ -1029,57 +1000,6 @@
       showBotMessage(reply, true);
     }
 
-    // Speech Recognition setup
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
-
-    if (SpeechRec) {
-      recognition = new SpeechRec();
-      recognition.lang = 'en-US';
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-
-      recognition.onstart = () => {
-        isListening = true;
-        micBtn.classList.add('listening-pulse');
-        micLabel.textContent = 'LISTENING...';
-      };
-
-      recognition.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
-        handleBotQuestion(transcript);
-      };
-
-      recognition.onerror = () => {
-        showBotMessage("I couldn't hear that clearly! You can also type your question in the box next to the mic button.", false);
-      };
-
-      recognition.onend = () => {
-        isListening = false;
-        micBtn.classList.remove('listening-pulse');
-        micLabel.textContent = 'ASK (M)';
-      };
-    }
-
-    function startVoiceRecognition() {
-      sfx.init();
-      if (!recognition) {
-        showBotMessage("Voice mic isn't supported in this browser, so type your question in the box and hit Send!", false);
-        botInput.focus();
-        return;
-      }
-      if (isListening) {
-        recognition.stop();
-        return;
-      }
-      try {
-        recognition.start();
-      } catch (_) {
-        // Already active
-      }
-    }
-
-    micBtn.addEventListener('click', startVoiceRecognition);
     botSendBtn.addEventListener('click', () => {
       sfx.init();
       handleBotQuestion(botInput.value);
