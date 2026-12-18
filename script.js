@@ -27,21 +27,28 @@ const games = [
   {number:21,title:'Stickman Action Fight',creator:'',laptop:true,mobile:true,art:'⚔️',color:'#8d6be8',href:'games/stickman-action-fight.html',addedAt:'2026-12-07'},
   {number:22,title:'Sister Fun Day',creator:'',laptop:true,mobile:true,art:'💖',color:'#ec6fa6',href:'games/sister-fun-day.html',addedAt:'2026-12-07'},
   {number:23,title:'Skyline Flow 2088',creator:'Mr. Chris',laptop:true,mobile:false,art:'🏙️',color:'#ff6b2b',href:'games/skyline-flow-2088.html',addedAt:'2026-12-07'},
-  ...Array.from({length:22},(_,i)=>({number:i+24,title:`Game slot ${String(i+24).padStart(2,'0')}`,creator:'SOCC Creator',laptop:true,mobile:true}))
+  {number:24,title:'Balloon Splash!',creator:'',laptop:true,mobile:true,art:'🎈',color:'#38bdf8',href:'games/balloon-splash.html',addedAt:'2026-12-18'},
+  {number:25,title:'Blob Jump 3D',creator:'',laptop:true,mobile:true,art:'🫧',color:'#2dd4bf',href:'games/blob-jump-3d.html',addedAt:'2026-12-18'},
+  {number:26,title:'Parkour Jump 3D',creator:'',laptop:true,mobile:false,art:'🤖',color:'#64748b',href:'games/parkour-jump-3d.html',addedAt:'2026-12-18'},
+  {number:27,title:'Snow Paradise 3D',creator:'',laptop:true,mobile:true,art:'🏂',color:'#60a5fa',href:'games/snow-paradise-3d.html',addedAt:'2026-12-18'},
+  {number:28,title:'Space Simulator',creator:'',laptop:true,mobile:true,art:'🚀',color:'#6366f1',href:'games/space-simulator.html',addedAt:'2026-12-18'},
+  {number:29,title:'Steal Christmas 3D',creator:'',laptop:true,mobile:true,art:'🎄',color:'#dc4c4c',href:'games/steal-christmas-3d-maze-game.html',addedAt:'2026-12-18'},
+  {number:30,title:'Summer Time Splash!',creator:'',laptop:true,mobile:true,art:'💦',color:'#fb923c',href:'games/summer-time-splash.html',addedAt:'2026-12-18'},
+  ...Array.from({length:15},(_,i)=>({number:i+31,title:`Game slot ${String(i+31).padStart(2,'0')}`,creator:'SOCC Creator',laptop:true,mobile:true}))
 ];
 const newest = [
+  {number:24,icon:'🎈',title:'Balloon Splash!',art:'🎈',color:'#38bdf8',href:'games/balloon-splash.html'},
+  {number:25,icon:'🫧',title:'Blob Jump 3D',art:'🫧',color:'#2dd4bf',href:'games/blob-jump-3d.html'},
+  {number:26,icon:'🤖',title:'Parkour Jump 3D',art:'🤖',color:'#64748b',href:'games/parkour-jump-3d.html'},
+  {number:27,icon:'🏂',title:'Snow Paradise 3D',art:'🏂',color:'#60a5fa',href:'games/snow-paradise-3d.html'},
+  {number:28,icon:'🚀',title:'Space Simulator',art:'🚀',color:'#6366f1',href:'games/space-simulator.html'},
+  {number:29,icon:'🎄',title:'Steal Christmas 3D',art:'🎄',color:'#dc4c4c',href:'games/steal-christmas-3d-maze-game.html'},
+  {number:30,icon:'💦',title:'Summer Time Splash!',art:'💦',color:'#fb923c',href:'games/summer-time-splash.html'},
   {number:23,icon:'🏙️',title:'Skyline Flow 2088',art:'🏙️',color:'#ff6b2b',href:'games/skyline-flow-2088.html'},
   {number:22,icon:'💖',title:'Sister Fun Day',art:'💖',color:'#ec6fa6',href:'games/sister-fun-day.html'},
   {number:14,icon:'⚽',title:"Ari's Soccer World 3D",art:'⚽',color:'#49b66b',href:'games/aris-soccer-world-3d.html'},
   {number:15,icon:'🐉',title:'Dragon Kingdom',art:'🐉',color:'#d95b5b',href:'games/dragon-kingdom.html'},
-  {number:16,icon:'🤸‍♀️',title:'Gymnastics Fame!',art:'🤸‍♀️',color:'#e06db0',href:'games/gymnastics-fame.html'},
-  {number:17,icon:'⚡',title:'Laser Eyes Craft',art:'⚡',color:'#4b9be0',href:'games/laser-eyes-craft.html'},
-  {number:18,icon:'🥅',title:'Pitch Juke 3D',art:'🥅',color:'#38a89d',href:'games/pitch-juke-3d.html'},
-  {number:19,icon:'🛍️',title:'Shopping Spree!',art:'🛍️',color:'#f0a34a',href:'games/shopping-spree.html'},
-  {number:20,icon:'🗺️',title:'Stick World Adventure',art:'🗺️',color:'#70b85a',href:'games/stick-world-adventure.html'},
-  {number:21,icon:'⚔️',title:'Stickman Action Fight',art:'⚔️',color:'#8d6be8',href:'games/stickman-action-fight.html'},
-  {number:10,icon:'🍍',title:'Pineapple Head',art:'🍍',color:'#e5b83e',href:'games/pineapple-head.html'},
-  {number:1,icon:'🛹',title:'Endless Skater',art:'🛹',color:'#a9d94d',href:'games/endless-skater.html'}
+  {number:16,icon:'🤸‍♀️',title:'Gymnastics Fame!',art:'🤸‍♀️',color:'#e06db0',href:'games/gymnastics-fame.html'}
 ];
 const gameGrid=document.querySelector('#games-grid');
 const filter=document.querySelector('#support-filter');

@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Steal Christmas - 3D Maze Game</title>
+  <!-- Load Three.js from CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Load Fredoka & Nunito fonts for cheerful kid-friendly typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(180deg, #1b3b6f 0%, #2c5e9e 100%);
+      color: #ffffff;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* 3D Canvas Container */
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Top HUD Bar */
+    #hud {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 1080px;
+      z-index: 20;
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(15, 36, 68, 0.85);
+      backdrop-filter: blur(8px);
+      border: 3px solid rgba(255, 255, 255, 0.35);
+      border-radius: 22px;
+      padding: 10px 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-radius: 16px;
+      padding: 6px 12px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .hud-pill.presents { background: rgba(230, 57, 70, 0.35); border-color: #ff8fa3; }
+    .hud-pill.money { background: rgba(255, 195, 0, 0.28); border-color: #ffd166; color: #fff3b0; }
+    .hud-pill.level { background: rgba(42, 157, 143, 0.35); border-color: #70e000; }
+    .hud-pill.hearts { background: rgba(255, 107, 107, 0.25); border-color: #ffadad; letter-spacing: 2px; }
+
+    .hud-btn {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 16px;
+      padding: 8px 14px;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.28);
+    }
+
+    .hud-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.28);
+    }
+
+    .btn-mute {
+      background: linear-gradient(180deg, #4cc9f0, #3a86ff);
+      border: 2px solid #a2d2ff;
+    }
+
+    .btn-end {
+      background: linear-gradient(180deg, #ff9f1c, #e76f51);
+      border: 2px solid #ffd166;
+    }
+
+    /* Floating Feedback (+$10!, +1 Gift!) */
+    #floating-feedback {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 25;
+      overflow: hidden;
+    }
+
+    .float-text {
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      transform: translate(-50%, -50%);
+      font-family: 'Fredoka', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      text-shadow: 0 3px 0 rgba(0,0,0,0.45), 0 0 12px rgba(255,255,255,0.5);
+      animation: floatUp 1.1s ease-out forwards;
+      white-space: nowrap;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, 0) scale(0.7); }
+      20% { opacity: 1; transform: translate(-50%, -20px) scale(1.15); }
+      100% { opacity: 0; transform: translate(-50%, -90px) scale(0.95); }
+    }
+
+    /* Toast Notification (Grinch Snatch, etc.) */
+    #toast {
+      position: fixed;
+      top: 90px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      z-index: 30;
+      background: linear-gradient(135deg, #2d6a4f, #40916c);
+      border: 3px solid #b7e4c7;
+      border-radius: 20px;
+      padding: 12px 22px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #fff;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* On-Screen Touch D-Pad */
+    #dpad {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 22;
+      display: none;
+      grid-template-columns: repeat(3, 58px);
+      grid-template-rows: repeat(3, 58px);
+      gap: 6px;
+      opacity: 0.9;
+    }
+
+    .dpad-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      border: 3px solid rgba(255, 255, 255, 0.55);
+      background: rgba(20, 48, 92, 0.72);
+      color: #fff;
+      font-size: 1.6rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 5px 0 rgba(0,0,0,0.35);
+      backdrop-filter: blur(4px);
+    }
+
+    .dpad-btn:active, .dpad-btn.pressed {
+      background: rgba(230, 57, 70, 0.85);
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.35);
+    }
+
+    /* Fullscreen Overlays (Start, Level Complete, Present Opening) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at top, rgba(30, 70, 130, 0.85), rgba(10, 22, 48, 0.94));
+      backdrop-filter: blur(6px);
+      overflow-y: auto;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .card {
+      background: linear-gradient(180deg, #ffffff 0%, #f0f7ff 100%);
+      color: #1d3557;
+      border-radius: 32px;
+      border: 6px solid #e63946;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 0 0 4px #ffd166;
+      padding: 28px 32px;
+      max-width: 680px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .card-wide {
+      max-width: 880px;
+    }
+
+    .game-title {
+      font-size: clamp(2.2rem, 6vw, 3.6rem);
+      color: #d62828;
+      text-shadow: 0 4px 0 #ffd166, 0 6px 12px rgba(0,0,0,0.18);
+      margin-bottom: 6px;
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      font-size: 1.15rem;
+      color: #2a9d8f;
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+
+    .instructions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin: 18px 0 24px;
+      text-align: left;
+    }
+
+    .inst-item {
+      background: #ffffff;
+      border: 3px solid #cde4ff;
+      border-radius: 20px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 4px 10px rgba(29, 53, 87, 0.08);
+    }
+
+    .inst-icon {
+      font-size: 2rem;
+      flex-shrink: 0;
+    }
+
+    .inst-text {
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #1d3557;
+    }
+
+    /* Big Kid-Friendly Action Buttons */
+    .big-btn {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+      padding: 14px 36px;
+      border-radius: 24px;
+      border: 4px solid #ffffff;
+      color: #ffffff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      margin: 6px;
+    }
+
+    .big-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+    }
+
+    .big-btn:active {
+      transform: translateY(3px) scale(0.98);
+    }
+
+    .btn-green {
+      background: linear-gradient(180deg, #52b788 0%, #2d6a4f 100%);
+      box-shadow: 0 7px 0 #1b4332, 0 12px 20px rgba(0,0,0,0.25);
+    }
+
+    .btn-red {
+      background: linear-gradient(180deg, #ff595e 0%, #d62828 100%);
+      box-shadow: 0 7px 0 #9b1b1b, 0 12px 20px rgba(0,0,0,0.25);
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #ffca3a 0%, #f77f00 100%);
+      box-shadow: 0 7px 0 #b85d00, 0 12px 20px rgba(0,0,0,0.25);
+      color: #fff;
+      text-shadow: 0 2px 3px rgba(0,0,0,0.25);
+    }
+
+    /* Present Unwrapping Grid */
+    .presents-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 14px;
+      margin: 20px 0;
+      padding: 6px;
+    }
+
+    .gift-card {
+      background: linear-gradient(180deg, #fff5f5 0%, #ffe3e3 100%);
+      border: 3px solid #ff8fa3;
+      border-radius: 22px;
+      padding: 16px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 158px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      box-shadow: 0 6px 0 rgba(214, 40, 40, 0.25);
+      position: relative;
+    }
+
+    .gift-card.wrapped {
+      animation: wiggle 2.2s ease-in-out infinite;
+    }
+
+    .gift-card.wrapped:hover {
+      transform: scale(1.07);
+      box-shadow: 0 10px 20px rgba(214, 40, 40, 0.3);
+    }
+
+    .gift-card.opened {
+      background: linear-gradient(180deg, #ffffff 0%, #e8f8f5 100%);
+      border-color: #52b788;
+      box-shadow: 0 6px 0 rgba(45, 106, 79, 0.2);
+      cursor: default;
+      animation: popOpen 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(0deg); }
+      15% { transform: rotate(-3deg); }
+      30% { transform: rotate(3deg); }
+      45% { transform: rotate(-2deg); }
+      60% { transform: rotate(0deg); }
+    }
+
+    @keyframes popOpen {
+      0% { transform: scale(0.6); }
+      60% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    .gift-emoji {
+      font-size: 3.4rem;
+      margin-bottom: 6px;
+      filter: drop-shadow(0 4px 4px rgba(0,0,0,0.15));
+    }
+
+    .gift-label {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #d62828;
+    }
+
+    .gift-card.opened .gift-label {
+      color: #1d3557;
+    }
+
+    .gift-desc {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #457b9d;
+      margin-top: 4px;
+      line-height: 1.2;
+    }
+
+    .money-banner {
+      background: linear-gradient(90deg, #fff3b0, #ffd166, #fff3b0);
+      border: 3px solid #f77f00;
+      border-radius: 18px;
+      padding: 10px 18px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #9b2226;
+      margin: 12px auto;
+      display: inline-block;
+    }
+
+    /* Confetti Canvas for Present Opening */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Responsive tweaks */
+    @media (max-width: 640px) {
+      #hud {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .hud-pill {
+        font-size: 0.88rem;
+        padding: 4px 9px;
+      }
+      .hud-btn {
+        font-size: 0.82rem;
+        padding: 6px 10px;
+      }
+      .card {
+        padding: 20px 16px;
+      }
+      #dpad {
+        grid-template-columns: repeat(3, 52px);
+        grid-template-rows: repeat(3, 52px);
+        bottom: 14px;
+        right: 14px;
+      }
+      .dpad-btn {
+        width: 52px;
+        height: 52px;
+        font-size: 1.4rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D Three.js Canvas Container -->
+  <div id="game-container"></div>
+
+  <!-- Top HUD Bar -->
+  <div id="hud">
+    <div class="hud-group">
+      <div class="hud-pill presents" id="hud-presents">🎁 Presents: 0 / 6 (Total: 0)</div>
+      <div class="hud-pill money" id="hud-money">💰 Money: $0</div>
+      <div class="hud-pill level" id="hud-level">🎄 Level 1 / 3</div>
+      <div class="hud-pill hearts" id="hud-hearts">❤️❤️❤️</div>
+    </div>
+    <div class="hud-group">
+      <button class="hud-btn btn-mute" id="btn-mute" title="Toggle Sound">🔊 Sound On</button>
+      <button class="hud-btn btn-end" id="btn-end-game">🎁 End &amp; Open Presents!</button>
+    </div>
+  </div>
+
+  <!-- Floating +$10 / +1 Gift Feedback -->
+  <div id="floating-feedback"></div>
+
+  <!-- Playful Toast Message -->
+  <div id="toast"></div>
+
+  <!-- Touch / Mouse On-Screen D-Pad -->
+  <div id="dpad">
+    <div></div>
+    <button class="dpad-btn" data-dir="up" aria-label="Move Up">⬆️</button>
+    <div></div>
+    <button class="dpad-btn" data-dir="left" aria-label="Move Left">⬅️</button>
+    <button class="dpad-btn" data-dir="down" aria-label="Move Down">⬇️</button>
+    <button class="dpad-btn" data-dir="right" aria-label="Move Right">➡️</button>
+  </div>
+
+  <!-- Start Screen Overlay -->
+  <div id="start-overlay" class="overlay">
+    <div class="card">
+      <div style="font-size: 3.2rem; margin-bottom: 4px;">🎅🎄🎁</div>
+      <h1 class="game-title">Steal Christmas</h1>
+      <p class="subtitle">Help Santa rescue the presents before the silly Grinch snatches them!</p>
+      <div class="instructions-grid">
+        <div class="inst-item">
+          <div class="inst-icon">🕹️</div>
+          <div class="inst-text">Move Santa with <strong>Arrow Keys</strong>, <strong>WASD</strong>, or the on-screen buttons!</div>
+        </div>
+        <div class="inst-item">
+          <div class="inst-icon">🎁</div>
+          <div class="inst-text">Grab all the <strong>Presents</strong> around the snowy maze to beat each level!</div>
+        </div>
+        <div class="inst-item">
+          <div class="inst-icon">🍬</div>
+          <div class="inst-text">Collect <strong>Candy Canes</strong> to earn <strong>$10</strong> each!</div>
+        </div>
+        <div class="inst-item">
+          <div class="inst-icon">💚</div>
+          <div class="inst-text">Watch out for the <strong>slow Grinch</strong>! He wants to steal your presents!</div>
+        </div>
+      </div>
+      <button class="big-btn btn-green" id="btn-play">🎄 Play!</button>
+    </div>
+  </div>
+
+  <!-- Level Complete Overlay -->
+  <div id="level-overlay" class="overlay hidden">
+    <div class="card">
+      <div style="font-size: 3.6rem; margin-bottom: 8px;">🎉🎅✨</div>
+      <h2 class="game-title" id="level-complete-title">Level 1 Complete!</h2>
+      <p class="subtitle" id="level-complete-sub">Ho Ho Ho! You found all the presents in the Snowy Village Maze!</p>
+      <div class="money-banner" id="level-stats-banner">🎁 Total Presents: 6 &nbsp;|&nbsp; 💰 Money: $40</div>
+      <div style="margin-top: 18px;">
+        <button class="big-btn btn-green" id="btn-next-level">➡️ Next Level!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End-of-Game Present Unwrapping Overlay -->
+  <div id="end-overlay" class="overlay hidden">
+    <div class="card card-wide">
+      <div style="font-size: 3rem; margin-bottom: 4px;">🎄🎁✨</div>
+      <h2 class="game-title" id="end-title">Time to Open Your Presents!</h2>
+      <p class="subtitle" id="end-subtitle">Click each wiggling present to see what surprise is inside!</p>
+      <div class="money-banner" id="end-money-banner">💰 You also earned $0 from candy canes!</div>
+
+      <div class="presents-grid" id="presents-grid"></div>
+
+      <div style="margin-top: 12px;">
+        <button class="big-btn btn-gold" id="btn-open-all">✨ Open All Presents!</button>
+        <button class="big-btn btn-red" id="btn-play-again">🎅 Play Again!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <script>
+    /* =========================================================================
+       STEAL CHRISTMAS - 3D KID-FRIENDLY MAZE GAME
+       Single-file Three.js + Web Audio API Implementation
+       ========================================================================= */
+
+    // --- 1. WEB AUDIO API SOUND SYNTHESIZER ---
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, duration, type = 'sine', volume = 0.16, delay = 0) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {
+          // Ignore audio errors if blocked
+        }
+      }
+
+      // Cheerful jingle chime when collecting a present
+      playPresent() {
+        this.init();
+        this.playTone(523.25, 0.16, 'triangle', 0.18, 0);      // C5
+        this.playTone(659.25, 0.16, 'triangle', 0.18, 0.07);   // E5
+        this.playTone(783.99, 0.22, 'triangle', 0.2, 0.14);    // G5
+        this.playTone(1046.5, 0.35, 'sine', 0.16, 0.21);       // C6
+      }
+
+      // Bright coin sound when collecting a candy cane
+      playCandyCane() {
+        this.init();
+        this.playTone(987.77, 0.1, 'sine', 0.16, 0);           // B5
+        this.playTone(1318.5, 0.25, 'sine', 0.18, 0.08);       // E6
+      }
+
+      // Silly boing/grumble when Grinch catches Santa
+      playGrinchCatch() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(110, now + 0.18);
+          osc.frequency.exponentialRampToValueAtTime(160, now + 0.32);
+          osc.frequency.exponentialRampToValueAtTime(85, now + 0.5);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.55);
+        } catch (e) {}
+      }
+
+      // Celebratory fanfare for Level Complete
+      playFanfare() {
+        this.init();
+        const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        const times = [0, 0.12, 0.24, 0.36, 0.52, 0.66];
+        const durs  = [0.12, 0.12, 0.12, 0.18, 0.12, 0.45];
+        notes.forEach((n, i) => this.playTone(n, durs[i], 'triangle', 0.2, times[i]));
+      }
+
+      // Pop sound when unwrapping a present
+      playUnwrap() {
+        this.init();
+        this.playTone(440, 0.08, 'sine', 0.15, 0);
+        this.playTone(660, 0.12, 'triangle', 0.18, 0.06);
+        this.playTone(880, 0.22, 'sine', 0.18, 0.12);
+      }
+    }
+
+    const sfx = new SoundFX();
+
+    // --- 2. HAND-CRAFTED 3D MAZE LEVELS ---
+    // Legend: '#' = Snow-covered Wall, '.' = Open Snow Path, 'S' = Santa Start,
+    //         'G' = Grinch Start, 'P' = Present, 'C' = Candy Cane
+    const LEVELS = [
+      {
+        name: "Snowy Village Maze",
+        grinchSpeed: 2.35, // Noticeably slower than Santa (5.6)
+        grid: [
+          "###########",
+          "#S..C...P.#",
+          "#.###.###.#",
+          "#P..#...C.#",
+          "###.#.###.#",
+          "#C..P..G..#",
+          "#.###.###.#",
+          "#...C..#P.#",
+          "#.###.##.##",
+          "#P...C...P#",
+          "###########"
+        ]
+      },
+      {
+        name: "Candy Cane Woods",
+        grinchSpeed: 2.65,
+        grid: [
+          "#############",
+          "#S..C.#.P..C#",
+          "#.###.#.###.#",
+          "#P..#...#..P#",
+          "###.###.#.###",
+          "#C..P..G..C.#",
+          "#.###.###.#.#",
+          "#..C#...#.P.#",
+          "###.#.###.###",
+          "#P..C...P..C#",
+          "#.###.###.###",
+          "#C...P....P.#",
+          "#############"
+        ]
+      },
+      {
+        name: "North Pole Workshop",
+        grinchSpeed: 2.95,
+        grid: [
+          "###############",
+          "#S..C..#..P..C#",
+          "#.####.#.####.#",
+          "#P...#...#...P#",
+          "####.#.###.####",
+          "#C..P..#..P..C#",
+          "#.###.##.##.###",
+          "#...C..G..C...#",
+          "###.#######.###",
+          "#P..C..#..C..P#",
+          "#.####.#.####.#",
+          "#C..P..#..P..C#",
+          "#.###.###.###.#",
+          "#P....C..P...P#",
+          "###############"
+        ]
+      }
+    ];
+
+    // --- 3. KID-FRIENDLY TOY SURPRISES FOR PRESENT UNWRAPPING ---
+    const TOY_SURPRISES = [
+      { emoji: "🧸", name: "Cuddly Teddy Bear", desc: "Gives the warmest winter hugs!" },
+      { emoji: "🚂", name: "Choo-Choo Toy Train", desc: "All aboard the North Pole Express!" },
+      { emoji: "🤖", name: "Friendly Robot", desc: "Beep boop! Loves to dance!" },
+      { emoji: "🦄", name: "Unicorn Plushie", desc: "Super soft with a sparkly horn!" },
+      { emoji: "🚀", name: "Zoomy Rocket Ship", desc: "3, 2, 1... Blast off to the stars!" },
+      { emoji: "🦖", name: "Silly Dinosaur", desc: "Roars softly and loves cookies!" },
+      { emoji: "🛹", name: "Radical Skateboard", desc: "Ready for snowy kickflips!" },
+      { emoji: "🏎️", name: "RC Race Car", desc: "Vroom vroom! Fastest car in town!" },
+      { emoji: "🥁", name: "Jingle Drum Set", desc: "Pa-rum-pum-pum-pum!" },
+      { emoji: "🪄", name: "Sparkle Magic Wand", desc: "Makes snowflakes twinkle!" },
+      { emoji: "🏰", name: "Brick Castle Set", desc: "Build your own winter kingdom!" },
+      { emoji: "🐶", name: "Puppy Plush", desc: "Wags its tail when you giggle!" },
+      { emoji: "🎨", name: "Rainbow Paint Set", desc: "Paint happy little snowmen!" },
+      { emoji: "🔮", name: "Winter Snow Globe", desc: "Shake it for a mini blizzard!" },
+      { emoji: "🪁", name: "Rainbow Kite", desc: "Flies high above the candy woods!" },
+      { emoji: "🎸", name: "Rockstar Toy Guitar", desc: "Jingle Bell Rock time!" }
+    ];
+
+    // --- 4. GAME STATE & THREE.JS GLOBALS ---
+    const CELL_SIZE = 3.2;
+    const SANTA_SPEED = 5.6;
+    const SANTA_RADIUS = 0.65;
+
+    let scene, camera, renderer, clock;
+    let levelGroup = null;
+    let snowSystem = null;
+    let santaMesh = null;
+    let grinchMesh = null;
+    let grinchStars = null;
+
+    let currentLevelIdx = 0;
+    let gameState = 'START'; // 'START', 'PLAYING', 'LEVEL_COMPLETE', 'ENDED'
+    let totalPresentsCollected = 0;
+    let levelPresentsCollected = 0;
+    let levelPresentsTotal = 0;
+    let money = 0;
+    let hearts = 3;
+
+    let mazeGrid = [];
+    let mazeRows = 0;
+    let mazeCols = 0;
+    let presentsList = [];
+    let candyCanesList = [];
+    let particlesList = [];
+    let lightBulbs = [];
+
+    // Character positions & states
+    let santaPos = new THREE.Vector3();
+    let santaFacing = 0;
+    let santaInvulnTimer = 0;
+    let grinchPos = new THREE.Vector3();
+    let grinchFacing = 0;
+    let grinchDizzyTimer = 0;
+    let grinchPathTimer = 0;
+    let grinchTargetCell = null;
+
+    // Input state
+    const keys = { up: false, down: false, left: false, right: false };
+
+    // DOM Elements
+    const hudEl = document.getElementById('hud');
+    const hudPresents = document.getElementById('hud-presents');
+    const hudMoney = document.getElementById('hud-money');
+    const hudLevel = document.getElementById('hud-level');
+    const hudHearts = document.getElementById('hud-hearts');
+    const dpadEl = document.getElementById('dpad');
+    const toastEl = document.getElementById('toast');
+    const feedbackEl = document.getElementById('floating-feedback');
+
+    const startOverlay = document.getElementById('start-overlay');
+    const levelOverlay = document.getElementById('level-overlay');
+    const endOverlay = document.getElementById('end-overlay');
+
+    // --- 5. INITIALIZE THREE.JS SCENE ---
+    function initThree() {
+      const container = document.getElementById('game-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x1b3b6f);
+      scene.fog = new THREE.FogExp2(0x1b3b6f, 0.018);
+
+      camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 150);
+      camera.position.set(0, 18, 14);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // Bright, cozy festive lighting
+      const ambient = new THREE.AmbientLight(0xdceeff, 0.82);
+      scene.add(ambient);
+
+      const dirLight = new THREE.DirectionalLight(0xfff5e4, 0.95);
+      dirLight.position.set(18, 32, 20);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
+      dirLight.shadow.camera.near = 5;
+      dirLight.shadow.camera.far = 90;
+      const d = 32;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      scene.add(dirLight);
+
+      // Subtle cool rim light
+      const fillLight = new THREE.DirectionalLight(0x8ecae6, 0.35);
+      fillLight.position.set(-15, 12, -15);
+      scene.add(fillLight);
+
+      // Create Falling Snow Particles
+      createSnowParticles();
+
+      clock = new THREE.Clock();
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function onWindowResize() {
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      resizeConfettiCanvas();
+    }
+
+    function createSnowParticles() {
+      const count = 450;
+      const geo = new THREE.BufferGeometry();
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 65;
+        positions[i * 3 + 1] = Math.random() * 28;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 65;
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.28,
+        transparent: true,
+        opacity: 0.85
+      });
+      snowSystem = new THREE.Points(geo, mat);
+      scene.add(snowSystem);
+    }
+
+    // --- 6. 3D CHARACTER & PROP BUILDERS ---
+    function createSantaMesh() {
+      const group = new THREE.Group();
+
+      // Cute red suit torso (rounded/blocky snowman style)
+      const redMat = new THREE.MeshLambertMaterial({ color: 0xe63946 });
+      const whiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+      const skinMat = new THREE.MeshLambertMaterial({ color: 0xffcdb2 });
+      const blackMat = new THREE.MeshLambertMaterial({ color: 0x222222 });
+      const goldMat = new THREE.MeshLambertMaterial({ color: 0xffd166 });
+
+      // Boots
+      const bootGeo = new THREE.BoxGeometry(0.32, 0.25, 0.42);
+      const leftBoot = new THREE.Mesh(bootGeo, blackMat);
+      leftBoot.position.set(-0.22, 0.125, 0.05);
+      const rightBoot = new THREE.Mesh(bootGeo, blackMat);
+      rightBoot.position.set(0.22, 0.125, 0.05);
+      group.add(leftBoot, rightBoot);
+
+      // Chubby red body
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.58, 0.95, 12), redMat);
+      body.position.y = 0.72;
+      body.castShadow = true;
+      group.add(body);
+
+      // White coat trim at bottom
+      const trim = new THREE.Mesh(new THREE.CylinderGeometry(0.57, 0.6, 0.16, 12), whiteMat);
+      trim.position.y = 0.3;
+      group.add(trim);
+
+      // Black belt & gold buckle
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.51, 0.53, 0.16, 12), blackMat);
+      belt.position.y = 0.65;
+      group.add(belt);
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.2, 0.12), goldMat);
+      buckle.position.set(0, 0.65, 0.5);
+      group.add(buckle);
+
+      // Arms / mittens
+      const armGeo = new THREE.SphereGeometry(0.18, 10, 10);
+      const leftArm = new THREE.Mesh(armGeo, redMat);
+      leftArm.position.set(-0.56, 0.85, 0.05);
+      const rightArm = new THREE.Mesh(armGeo, redMat);
+      rightArm.position.set(0.56, 0.85, 0.05);
+      group.add(leftArm, rightArm);
+
+      // Head
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 14, 14), skinMat);
+      head.position.y = 1.48;
+      head.castShadow = true;
+      group.add(head);
+
+      // Eyes & rosy nose
+      const eyeGeo = new THREE.SphereGeometry(0.055, 8, 8);
+      const leftEye = new THREE.Mesh(eyeGeo, blackMat);
+      leftEye.position.set(-0.14, 1.54, 0.35);
+      const rightEye = new THREE.Mesh(eyeGeo, blackMat);
+      rightEye.position.set(0.14, 1.54, 0.35);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), new THREE.MeshLambertMaterial({ color: 0xff758f }));
+      nose.position.set(0, 1.46, 0.4);
+      group.add(leftEye, rightEye, nose);
+
+      // Fluffy white beard
+      const beard = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.52, 10), whiteMat);
+      beard.rotation.x = Math.PI;
+      beard.position.set(0, 1.24, 0.24);
+      group.add(beard);
+
+      // Santa Hat (white brim + red cone + white pom-pom)
+      const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.1, 8, 16), whiteMat);
+      hatBrim.rotation.x = Math.PI / 2;
+      hatBrim.position.y = 1.78;
+      group.add(hatBrim);
+
+      const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.72, 12), redMat);
+      hatCone.position.set(0, 2.12, -0.05);
+      hatCone.rotation.x = -0.2;
+      hatCone.castShadow = true;
+      group.add(hatCone);
+
+      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), whiteMat);
+      pom.position.set(0, 2.45, -0.14);
+      group.add(pom);
+
+      return group;
+    }
+
+    function createGrinchMesh() {
+      const group = new THREE.Group();
+
+      const greenMat = new THREE.MeshLambertMaterial({ color: 0x6ab04c });
+      const darkGreenMat = new THREE.MeshLambertMaterial({ color: 0x3b7a2a });
+      const yellowMat = new THREE.MeshLambertMaterial({ color: 0xffe066 });
+      const blackMat = new THREE.MeshLambertMaterial({ color: 0x111111 });
+      const sackMat = new THREE.MeshLambertMaterial({ color: 0x9b2226 });
+
+      // Feet
+      const footGeo = new THREE.BoxGeometry(0.3, 0.2, 0.45);
+      const lf = new THREE.Mesh(footGeo, darkGreenMat);
+      lf.position.set(-0.22, 0.1, 0.08);
+      const rf = new THREE.Mesh(footGeo, darkGreenMat);
+      rf.position.set(0.22, 0.1, 0.08);
+      group.add(lf, rf);
+
+      // Pear-shaped fuzzy green body
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.56, 1.05, 12), greenMat);
+      body.position.y = 0.72;
+      body.castShadow = true;
+      group.add(body);
+
+      // Arms reaching out playfully
+      const armGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.6, 8);
+      const lArm = new THREE.Mesh(armGeo, greenMat);
+      lArm.position.set(-0.48, 0.92, 0.22);
+      lArm.rotation.x = Math.PI / 2.5;
+      const rArm = new THREE.Mesh(armGeo, greenMat);
+      rArm.position.set(0.48, 0.92, 0.22);
+      rArm.rotation.x = Math.PI / 2.5;
+      group.add(lArm, rArm);
+
+      // Head
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 14), greenMat);
+      head.scale.set(0.95, 1.08, 0.95);
+      head.position.y = 1.52;
+      head.castShadow = true;
+      group.add(head);
+
+      // Silly green hair tuft
+      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.35, 8), darkGreenMat);
+      tuft.position.set(0, 2.02, 0);
+      group.add(tuft);
+
+      // Big yellow mischievous eyes
+      const eyeGeo = new THREE.SphereGeometry(0.1, 10, 10);
+      const lEye = new THREE.Mesh(eyeGeo, yellowMat);
+      lEye.position.set(-0.15, 1.58, 0.34);
+      const rEye = new THREE.Mesh(eyeGeo, yellowMat);
+      rEye.position.set(0.15, 1.58, 0.34);
+      group.add(lEye, rEye);
+
+      const pupilGeo = new THREE.SphereGeometry(0.045, 8, 8);
+      const lPupil = new THREE.Mesh(pupilGeo, blackMat);
+      lPupil.position.set(-0.15, 1.58, 0.42);
+      const rPupil = new THREE.Mesh(pupilGeo, blackMat);
+      rPupil.position.set(0.15, 1.58, 0.42);
+      group.add(lPupil, rPupil);
+
+      // Grumpy slanted eyebrows
+      const browGeo = new THREE.BoxGeometry(0.22, 0.06, 0.08);
+      const lBrow = new THREE.Mesh(browGeo, darkGreenMat);
+      lBrow.position.set(-0.15, 1.72, 0.37);
+      lBrow.rotation.z = -0.35;
+      const rBrow = new THREE.Mesh(browGeo, darkGreenMat);
+      rBrow.position.set(0.15, 1.72, 0.37);
+      rBrow.rotation.z = 0.35;
+      group.add(lBrow, rBrow);
+
+      // Santa-stealing sack on his back
+      const sack = new THREE.Mesh(new THREE.SphereGeometry(0.48, 12, 12), sackMat);
+      sack.scale.set(0.9, 1.15, 0.85);
+      sack.position.set(0, 0.95, -0.48);
+      sack.castShadow = true;
+      group.add(sack);
+
+      // Dizzy stars halo (hidden unless dizzy)
+      grinchStars = new THREE.Group();
+      grinchStars.position.y = 2.35;
+      const starMat = new THREE.MeshBasicMaterial({ color: 0xffd166 });
+      for (let i = 0; i < 3; i++) {
+        const angle = (i / 3) * Math.PI * 2;
+        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.14), starMat);
+        star.position.set(Math.cos(angle) * 0.45, 0, Math.sin(angle) * 0.45);
+        grinchStars.add(star);
+      }
+      grinchStars.visible = false;
+      group.add(grinchStars);
+
+      return group;
+    }
+
+    function createPresentMesh(colorIndex) {
+      const palettes = [
+        { box: 0xe63946, ribbon: 0xffd166 }, // Red & Gold
+        { box: 0x3a86ff, ribbon: 0xffffff }, // Blue & Silver
+        { box: 0x2a9d8f, ribbon: 0xff595e }, // Teal & Red
+        { box: 0x9b5de5, ribbon: 0xffd166 }  // Purple & Gold
+      ];
+      const pal = palettes[colorIndex % palettes.length];
+      const group = new THREE.Group();
+
+      const boxMat = new THREE.MeshLambertMaterial({ color: pal.box });
+      const ribMat = new THREE.MeshLambertMaterial({ color: pal.ribbon });
+
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.85, 0.92), boxMat);
+      box.castShadow = true;
+      group.add(box);
+
+      // Ribbons wrapping around
+      const rib1 = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.88, 0.2), ribMat);
+      const rib2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.88, 0.96), ribMat);
+      group.add(rib1, rib2);
+
+      // Cute bow on top
+      const bow1 = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.06, 6, 12), ribMat);
+      bow1.position.set(-0.12, 0.5, 0);
+      bow1.rotation.y = Math.PI / 4;
+      const bow2 = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.06, 6, 12), ribMat);
+      bow2.position.set(0.12, 0.5, 0);
+      bow2.rotation.y = -Math.PI / 4;
+      group.add(bow1, bow2);
+
+      return group;
+    }
+
+    function createCandyCaneMesh() {
+      const group = new THREE.Group();
+      const whiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+      const redMat = new THREE.MeshLambertMaterial({ color: 0xe63946 });
+
+      // Striped stem made of alternating cylinders
+      for (let i = 0; i < 6; i++) {
+        const seg = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.1, 0.1, 0.16, 10),
+          i % 2 === 0 ? whiteMat : redMat
+        );
+        seg.position.y = i * 0.16;
+        group.add(seg);
+      }
+
+      // Hooked top arch
+      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.1, 8, 14, Math.PI), redMat);
+      hook.position.set(0.2, 0.88, 0);
+      group.add(hook);
+
+      // Little tip on hook
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), whiteMat);
+      tip.position.set(0.4, 0.86, 0);
+      group.add(tip);
+
+      // Center pivot nicely
+      group.position.y = 0.25;
+      return group;
+    }
+
+    // --- 7. BUILD MAZE LEVEL ---
+    function gridToWorld(r, c) {
+      const offsetX = (mazeCols - 1) * CELL_SIZE * 0.5;
+      const offsetZ = (mazeRows - 1) * CELL_SIZE * 0.5;
+      return new THREE.Vector3(c * CELL_SIZE - offsetX, 0, r * CELL_SIZE - offsetZ);
+    }
+
+    function worldToGrid(x, z) {
+      const offsetX = (mazeCols - 1) * CELL_SIZE * 0.5;
+      const offsetZ = (mazeRows - 1) * CELL_SIZE * 0.5;
+      return {
+        c: Math.round((x + offsetX) / CELL_SIZE),
+        r: Math.round((z + offsetZ) / CELL_SIZE)
+      };
+    }
+
+    function loadLevel(idx) {
+      currentLevelIdx = idx;
+      const lvl = LEVELS[idx];
+      mazeGrid = lvl.grid;
+      mazeRows = mazeGrid.length;
+      mazeCols = mazeGrid[0].length;
+
+      // Clear previous level objects
+      if (levelGroup) {
+        scene.remove(levelGroup);
+      }
+      levelGroup = new THREE.Group();
+      scene.add(levelGroup);
+
+      presentsList = [];
+      candyCanesList = [];
+      particlesList = [];
+      lightBulbs = [];
+      levelPresentsCollected = 0;
+      levelPresentsTotal = 0;
+      grinchDizzyTimer = 0;
+      santaInvulnTimer = 0;
+      grinchTargetCell = null;
+
+      // Snowy ground plane
+      const groundW = mazeCols * CELL_SIZE + 14;
+      const groundH = mazeRows * CELL_SIZE + 14;
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(groundW, groundH),
+        new THREE.MeshLambertMaterial({ color: 0xeaf4ff })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      levelGroup.add(ground);
+
+      // Shared wall materials (festive evergreen hedge / icy wall with thick snow cap)
+      const hedgeColors = [0x1f5c3e, 0x246a47, 0x1b4d3e];
+      const wallGeo = new THREE.BoxGeometry(CELL_SIZE, 2.0, CELL_SIZE);
+      const snowCapGeo = new THREE.BoxGeometry(CELL_SIZE + 0.14, 0.38, CELL_SIZE + 0.14);
+      const snowCapMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+      const bulbColors = [0xff4d6d, 0xffd166, 0x4cc9f0, 0x80ed99];
+      const bulbGeo = new THREE.SphereGeometry(0.14, 8, 8);
+
+      let presentColorIdx = 0;
+
+      for (let r = 0; r < mazeRows; r++) {
+        for (let c = 0; c < mazeCols; c++) {
+          const ch = mazeGrid[r][c];
+          const pos = gridToWorld(r, c);
+
+          if (ch === '#') {
+            const wallMat = new THREE.MeshLambertMaterial({
+              color: hedgeColors[(r + c) % hedgeColors.length]
+            });
+            const wall = new THREE.Mesh(wallGeo, wallMat);
+            wall.position.set(pos.x, 1.0, pos.z);
+            wall.castShadow = true;
+            wall.receiveShadow = true;
+            levelGroup.add(wall);
+
+            const cap = new THREE.Mesh(snowCapGeo, snowCapMat);
+            cap.position.set(pos.x, 2.1, pos.z);
+            cap.receiveShadow = true;
+            levelGroup.add(cap);
+
+            // Add twinkling Christmas lights on some walls
+            if ((r + c) % 2 === 0) {
+              const bColor = bulbColors[(r * 3 + c) % bulbColors.length];
+              const bMat = new THREE.MeshBasicMaterial({ color: bColor });
+              const bulb = new THREE.Mesh(bulbGeo, bMat);
+              bulb.position.set(pos.x, 2.38, pos.z);
+              bulb.userData = { phase: Math.random() * Math.PI * 2, baseColor: bColor };
+              levelGroup.add(bulb);
+              lightBulbs.push(bulb);
+            }
+          } else if (ch === 'S') {
+            santaPos.copy(pos);
+          } else if (ch === 'G') {
+            grinchPos.copy(pos);
+          } else if (ch === 'P') {
+            const pMesh = createPresentMesh(presentColorIdx++);
+            pMesh.position.set(pos.x, 0.65, pos.z);
+            levelGroup.add(pMesh);
+            presentsList.push({ mesh: pMesh, basePos: pos.clone(), collected: false, phase: Math.random() * 6 });
+            levelPresentsTotal++;
+          } else if (ch === 'C') {
+            const cMesh = createCandyCaneMesh();
+            cMesh.position.set(pos.x, 0.35, pos.z);
+            levelGroup.add(cMesh);
+            candyCanesList.push({ mesh: cMesh, basePos: pos.clone(), collected: false, phase: Math.random() * 6 });
+          }
+        }
+      }
+
+      // Create or reposition Santa & Grinch
+      santaMesh = createSantaMesh();
+      santaMesh.position.copy(santaPos);
+      levelGroup.add(santaMesh);
+
+      grinchMesh = createGrinchMesh();
+      grinchMesh.position.copy(grinchPos);
+      levelGroup.add(grinchMesh);
+
+      // Snap camera smoothly above Santa
+      camera.position.set(santaPos.x, 16, santaPos.z + 12);
+      camera.lookAt(santaPos.x, 0.8, santaPos.z);
+
+      updateHUD();
+      showToast(`🎄 Level ${idx + 1}: ${lvl.name}!`);
+    }
+
+    // --- 8. COLLISION DETECTION WITH FORGIVING CORNER-SLIDING ---
+    function isWallAt(r, c) {
+      if (r < 0 || r >= mazeRows || c < 0 || c >= mazeCols) return true;
+      return mazeGrid[r][c] === '#';
+    }
+
+    function collidesWithWalls(x, z, radius) {
+      const half = CELL_SIZE * 0.5;
+      const center = worldToGrid(x, z);
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const r = center.r + dr;
+          const c = center.c + dc;
+          if (!isWallAt(r, c)) continue;
+          const wallCenter = gridToWorld(r, c);
+          const minX = wallCenter.x - half;
+          const maxX = wallCenter.x + half;
+          const minZ = wallCenter.z - half;
+          const maxZ = wallCenter.z + half;
+
+          const closestX = Math.max(minX, Math.min(x, maxX));
+          const closestZ = Math.max(minZ, Math.min(z, maxZ));
+          const dx = x - closestX;
+          const dz = z - closestZ;
+          if (dx * dx + dz * dz < radius * radius) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function moveWithSliding(pos, dx, dz, radius) {
+      // Try X movement first
+      if (dx !== 0) {
+        if (!collidesWithWalls(pos.x + dx, pos.z, radius)) {
+          pos.x += dx;
+        } else {
+          // Gentle corner nudge along Z so kids don't snag on corners
+          const nudge = 0.08;
+          if (!collidesWithWalls(pos.x + dx, pos.z + nudge, radius)) {
+            pos.z += nudge;
+          } else if (!collidesWithWalls(pos.x + dx, pos.z - nudge, radius)) {
+            pos.z -= nudge;
+          }
+        }
+      }
+      // Try Z movement
+      if (dz !== 0) {
+        if (!collidesWithWalls(pos.x, pos.z + dz, radius)) {
+          pos.z += dz;
+        } else {
+          // Gentle corner nudge along X
+          const nudge = 0.08;
+          if (!collidesWithWalls(pos.x + nudge, pos.z + dz, radius)) {
+            pos.x += nudge;
+          } else if (!collidesWithWalls(pos.x - nudge, pos.z + dz, radius)) {
+            pos.x -= nudge;
+          }
+        }
+      }
+    }
+
+    // --- 9. SIMPLE BFS PATHFINDING FOR THE SLOW GRINCH ---
+    function getNextGrinchCell() {
+      const start = worldToGrid(grinchPos.x, grinchPos.z);
+      const goal = worldToGrid(santaPos.x, santaPos.z);
+      if (start.r === goal.r && start.c === goal.c) return goal;
+
+      const queue = [{ r: start.r, c: start.c }];
+      const visited = Array.from({ length: mazeRows }, () => Array(mazeCols).fill(false));
+      const parent = Array.from({ length: mazeRows }, () => Array(mazeCols).fill(null));
+      visited[start.r][start.c] = true;
+
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      let found = false;
+
+      while (queue.length > 0) {
+        const cur = queue.shift();
+        if (cur.r === goal.r && cur.c === goal.c) {
+          found = true;
+          break;
+        }
+        for (const [dr, dc] of dirs) {
+          const nr = cur.r + dr;
+          const nc = cur.c + dc;
+          if (!isWallAt(nr, nc) && !visited[nr][nc]) {
+            visited[nr][nc] = true;
+            parent[nr][nc] = cur;
+            queue.push({ r: nr, c: nc });
+          }
+        }
+      }
+
+      if (!found) return null;
+
+      // Backtrack to find immediate next step from start
+      let step = goal;
+      while (parent[step.r][step.c] && !(parent[step.r][step.c].r === start.r && parent[step.r][step.c].c === start.c)) {
+        step = parent[step.r][step.c];
+      }
+      return step;
+    }
+
+    // --- 10. SPARKLE BURST PARTICLES ---
+    function spawnSparkles(pos, colorHex) {
+      const geo = new THREE.SphereGeometry(0.11, 6, 6);
+      for (let i = 0; i < 14; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+        const p = new THREE.Mesh(geo, mat);
+        p.position.set(pos.x, pos.y + 0.6, pos.z);
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.5 + Math.random() * 2.5;
+        p.userData = {
+          vx: Math.cos(angle) * speed,
+          vy: 2.2 + Math.random() * 2.5,
+          vz: Math.sin(angle) * speed,
+          life: 0.65
+        };
+        levelGroup.add(p);
+        particlesList.push(p);
+      }
+    }
+
+    // --- 11. UI FEEDBACK HELPERS ---
+    function updateHUD() {
+      hudPresents.textContent = `🎁 Presents: ${levelPresentsCollected} / ${levelPresentsTotal} (Total: ${totalPresentsCollected})`;
+      hudMoney.textContent = `💰 Money: $${money}`;
+      hudLevel.textContent = `🎄 Level ${currentLevelIdx + 1} / ${LEVELS.length}`;
+      hudHearts.textContent = hearts > 0 ? '❤️'.repeat(hearts) : '💔';
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastEl.classList.remove('show');
+      }, 2600);
+    }
+
+    function showFloatingText(text, color = '#ffd166') {
+      const el = document.createElement('div');
+      el.className = 'float-text';
+      el.textContent = text;
+      el.style.color = color;
+      feedbackEl.appendChild(el);
+      setTimeout(() => el.remove(), 1100);
+    }
+
+    // --- 12. MAIN GAME UPDATE LOOP ---
+    function updateGame(dt) {
+      const time = clock.elapsedTime;
+
+      // Animate falling snow
+      if (snowSystem) {
+        const posArr = snowSystem.geometry.attributes.position.array;
+        for (let i = 0; i < posArr.length; i += 3) {
+          posArr[i + 1] -= dt * 2.4;
+          posArr[i] += Math.sin(time + i) * dt * 0.4;
+          if (posArr[i + 1] < 0) {
+            posArr[i + 1] = 26;
+          }
+        }
+        snowSystem.geometry.attributes.position.needsUpdate = true;
+      }
+
+      // Twinkle Christmas lights on maze walls
+      for (const bulb of lightBulbs) {
+        const s = 0.8 + 0.35 * Math.sin(time * 4 + bulb.userData.phase);
+        bulb.scale.setScalar(s);
+      }
+
+      if (gameState !== 'PLAYING') return;
+
+      // --- Santa Movement ---
+      let moveX = 0;
+      let moveZ = 0;
+      if (keys.left) moveX -= 1;
+      if (keys.right) moveX += 1;
+      if (keys.up) moveZ -= 1;
+      if (keys.down) moveZ += 1;
+
+      if (moveX !== 0 || moveZ !== 0) {
+        const len = Math.hypot(moveX, moveZ);
+        moveX /= len;
+        moveZ /= len;
+        moveWithSliding(santaPos, moveX * SANTA_SPEED * dt, moveZ * SANTA_SPEED * dt, SANTA_RADIUS);
+        santaFacing = Math.atan2(moveX, moveZ);
+        // Cute walking waddle
+        santaMesh.position.y = Math.abs(Math.sin(time * 12)) * 0.16;
+        santaMesh.rotation.z = Math.sin(time * 12) * 0.08;
+      } else {
+        santaMesh.position.y = 0;
+        santaMesh.rotation.z = 0;
+      }
+
+      santaMesh.position.x = santaPos.x;
+      santaMesh.position.z = santaPos.z;
+      santaMesh.rotation.y = santaFacing;
+
+      // Brief invulnerability blink after Grinch bump
+      if (santaInvulnTimer > 0) {
+        santaInvulnTimer -= dt;
+        santaMesh.visible = Math.floor(santaInvulnTimer * 12) % 2 === 0;
+      } else {
+        santaMesh.visible = true;
+      }
+
+      // --- Smooth 3rd-Person Follow Camera ---
+      const targetCamX = santaPos.x;
+      const targetCamY = 14.5;
+      const targetCamZ = santaPos.z + 11.5;
+      camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 6);
+      camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 6);
+      camera.position.z += (targetCamZ - camera.position.z) * Math.min(1, dt * 6);
+      camera.lookAt(santaPos.x, 0.8, santaPos.z - 0.5);
+
+      // --- Grinch Movement (Slow & Funny) ---
+      if (grinchDizzyTimer > 0) {
+        grinchDizzyTimer -= dt;
+        grinchStars.visible = true;
+        grinchStars.rotation.y += dt * 6;
+        grinchMesh.rotation.y += dt * 4;
+      } else {
+        grinchStars.visible = false;
+        grinchPathTimer -= dt;
+        if (grinchPathTimer <= 0 || !grinchTargetCell) {
+          grinchTargetCell = getNextGrinchCell();
+          grinchPathTimer = 0.45;
+        }
+        if (grinchTargetCell) {
+          const targetWorld = gridToWorld(grinchTargetCell.r, grinchTargetCell.c);
+          const dx = targetWorld.x - grinchPos.x;
+          const dz = targetWorld.z - grinchPos.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 0.15) {
+            const gSpeed = LEVELS[currentLevelIdx].grinchSpeed;
+            const nx = dx / dist;
+            const nz = dz / dist;
+            moveWithSliding(grinchPos, nx * gSpeed * dt, nz * gSpeed * dt, 0.62);
+            grinchFacing = Math.atan2(nx, nz);
+            grinchMesh.position.y = Math.abs(Math.sin(time * 7)) * 0.12;
+            grinchMesh.rotation.z = Math.sin(time * 7) * 0.1;
+          }
+        }
+        grinchMesh.rotation.y = grinchFacing;
+      }
+      grinchMesh.position.x = grinchPos.x;
+      grinchMesh.position.z = grinchPos.z;
+
+      // --- Check Grinch Catching Santa ---
+      const distToGrinch = Math.hypot(santaPos.x - grinchPos.x, santaPos.z - grinchPos.z);
+      if (distToGrinch < 1.3 && grinchDizzyTimer <= 0 && santaInvulnTimer <= 0) {
+        handleGrinchCatch();
+      }
+
+      // --- Animate & Collect Presents ---
+      for (const p of presentsList) {
+        if (p.collected) continue;
+        p.mesh.rotation.y += dt * 1.8;
+        p.mesh.position.y = 0.65 + Math.sin(time * 3 + p.phase) * 0.16;
+
+        const d = Math.hypot(santaPos.x - p.basePos.x, santaPos.z - p.basePos.z);
+        if (d < 1.25) {
+          p.collected = true;
+          p.mesh.visible = false;
+          levelPresentsCollected++;
+          totalPresentsCollected++;
+          sfx.playPresent();
+          spawnSparkles(p.basePos, 0xffd166);
+          showFloatingText('🎁 +1 Present!', '#ffadad');
+          updateHUD();
+
+          if (levelPresentsCollected >= levelPresentsTotal) {
+            handleLevelComplete();
+          }
+        }
+      }
+
+      // --- Animate & Collect Candy Canes ---
+      for (const c of candyCanesList) {
+        if (c.collected) continue;
+        c.mesh.rotation.y += dt * 2.2;
+        c.mesh.position.y = 0.35 + Math.sin(time * 3.5 + c.phase) * 0.14;
+
+        const d = Math.hypot(santaPos.x - c.basePos.x, santaPos.z - c.basePos.z);
+        if (d < 1.2) {
+          c.collected = true;
+          c.mesh.visible = false;
+          money += 10;
+          sfx.playCandyCane();
+          spawnSparkles(c.basePos, 0xff595e);
+          showFloatingText('🍬 +$10!', '#ffd166');
+          updateHUD();
+        }
+      }
+
+      // --- Update Sparkle Particles ---
+      for (let i = particlesList.length - 1; i >= 0; i--) {
+        const p = particlesList[i];
+        p.userData.life -= dt;
+        p.position.x += p.userData.vx * dt;
+        p.position.y += p.userData.vy * dt;
+        p.position.z += p.userData.vz * dt;
+        p.userData.vy -= 6.5 * dt;
+        p.scale.setScalar(Math.max(0.01, p.userData.life * 1.5));
+        if (p.userData.life <= 0) {
+          levelGroup.remove(p);
+          particlesList.splice(i, 1);
+        }
+      }
+    }
+
+    function handleGrinchCatch() {
+      sfx.playGrinchCatch();
+      grinchDizzyTimer = 3.5; // Grinch gets dizzy so Santa can easily escape
+      santaInvulnTimer = 2.0;
+
+      // Gently push Grinch back away from Santa
+      const dx = grinchPos.x - santaPos.x;
+      const dz = grinchPos.z - santaPos.z;
+      const len = Math.hypot(dx, dz) || 1;
+      moveWithSliding(grinchPos, (dx / len) * 1.5, (dz / len) * 1.5, 0.62);
+
+      hearts--;
+      if (totalPresentsCollected > 0) {
+        totalPresentsCollected--;
+        showToast("💚 Oh no! The Grinch snatched a present! Run, Santa!");
+        showFloatingText("Oh no! -1 🎁", "#80ed99");
+      } else {
+        showToast("💚 Whoa! The Grinch bumped Santa! Watch out!");
+        showFloatingText("Bumped! -1 ❤️", "#ff595e");
+      }
+
+      updateHUD();
+
+      if (hearts <= 0) {
+        setTimeout(() => {
+          openPresentUnwrappingScreen("Out of Cozy Cocoa Hearts! Time to Open Your Presents!");
+        }, 900);
+      }
+    }
+
+    function handleLevelComplete() {
+      gameState = 'LEVEL_COMPLETE';
+      sfx.playFanfare();
+
+      if (currentLevelIdx < LEVELS.length - 1) {
+        document.getElementById('level-complete-title').textContent = `Level ${currentLevelIdx + 1} Complete!`;
+        document.getElementById('level-complete-sub').textContent =
+          `Ho Ho Ho! You found all the presents in ${LEVELS[currentLevelIdx].name}!`;
+        document.getElementById('level-stats-banner').textContent =
+          `🎁 Total Presents: ${totalPresentsCollected}   |   💰 Money: $${money}`;
+        levelOverlay.classList.remove('hidden');
+      } else {
+        // Finished final level!
+        openPresentUnwrappingScreen("Ho Ho Ho! You Beat All 3 Levels!");
+      }
+    }
+
+    // --- 13. END-OF-GAME PRESENT UNWRAPPING EXPERIENCE ---
+    function openPresentUnwrappingScreen(customTitle) {
+      gameState = 'ENDED';
+      hudEl.style.display = 'none';
+      dpadEl.style.display = 'none';
+      levelOverlay.classList.add('hidden');
+      endOverlay.classList.remove('hidden');
+
+      document.getElementById('end-title').textContent = customTitle || "Time to Open Your Presents!";
+      document.getElementById('end-money-banner').textContent =
+        `💰 You also earned $${money} from candy canes!`;
+
+      const grid = document.getElementById('presents-grid');
+      grid.innerHTML = '';
+
+      const count = totalPresentsCollected;
+      const openAllBtn = document.getElementById('btn-open-all');
+
+      if (count === 0) {
+        document.getElementById('end-subtitle').textContent =
+          "Santa's sack is empty this time — play again to grab some presents!";
+        openAllBtn.style.display = 'none';
+        const emptyMsg = document.createElement('div');
+        emptyMsg.style.gridColumn = '1 / -1';
+        emptyMsg.style.padding = '24px';
+        emptyMsg.style.fontSize = '1.2rem';
+        emptyMsg.style.fontWeight = '700';
+        emptyMsg.textContent = "🎅 Tip: Run around the snowy maze to collect glowing presents and candy canes!";
+        grid.appendChild(emptyMsg);
+        return;
+      }
+
+      document.getElementById('end-subtitle').textContent =
+        `You rescued ${count} ${count === 1 ? 'present' : 'presents'}! Click each wiggling gift to unwrap it!`;
+      openAllBtn.style.display = 'inline-flex';
+
+      for (let i = 0; i < count; i++) {
+        const toy = TOY_SURPRISES[Math.floor(Math.random() * TOY_SURPRISES.length)];
+        const card = document.createElement('div');
+        card.className = 'gift-card wrapped';
+        card.style.animationDelay = `${(i % 5) * 0.2}s`;
+        card.innerHTML = `
+          <div class="gift-emoji">🎁</div>
+          <div class="gift-label">Tap to Open!</div>
+        `;
+        card.dataset.opened = 'false';
+
+        const unwrap = () => {
+          if (card.dataset.opened === 'true') return;
+          card.dataset.opened = 'true';
+          card.classList.remove('wrapped');
+          card.classList.add('opened');
+          card.innerHTML = `
+            <div class="gift-emoji">${toy.emoji}</div>
+            <div class="gift-label">${toy.name}</div>
+            <div class="gift-desc">${toy.desc}</div>
+          `;
+          sfx.playUnwrap();
+          launchConfettiBurst();
+        };
+
+        card.addEventListener('click', unwrap);
+        card._unwrap = unwrap;
+        grid.appendChild(card);
+      }
+    }
+
+    // --- 14. CONFETTI CELEBRATION EFFECT ---
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const confettiCtx = confettiCanvas.getContext('2d');
+    let confettiPieces = [];
+
+    function resizeConfettiCanvas() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+
+    function launchConfettiBurst() {
+      const colors = ['#e63946', '#ffd166', '#2a9d8f', '#4cc9f0', '#ff595e', '#80ed99'];
+      for (let i = 0; i < 40; i++) {
+        confettiPieces.push({
+          x: window.innerWidth * (0.2 + Math.random() * 0.6),
+          y: window.innerHeight * 0.35,
+          vx: (Math.random() - 0.5) * 12,
+          vy: -6 - Math.random() * 8,
+          size: 6 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.25,
+          life: 1.0
+        });
+      }
+    }
+
+    function updateConfetti() {
+      if (confettiPieces.length === 0) return;
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      for (let i = confettiPieces.length - 1; i >= 0; i--) {
+        const c = confettiPieces[i];
+        c.x += c.vx;
+        c.y += c.vy;
+        c.vy += 0.32;
+        c.rot += c.vrot;
+        c.life -= 0.014;
+        if (c.life <= 0 || c.y > confettiCanvas.height + 20) {
+          confettiPieces.splice(i, 1);
+          continue;
+        }
+        confettiCtx.save();
+        confettiCtx.globalAlpha = c.life;
+        confettiCtx.translate(c.x, c.y);
+        confettiCtx.rotate(c.rot);
+        confettiCtx.fillStyle = c.color;
+        confettiCtx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.6);
+        confettiCtx.restore();
+      }
+      if (confettiPieces.length === 0) {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    // --- 15. CONTROLS & BUTTON EVENT LISTENERS ---
+    function setupControls() {
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'KeyW'].includes(e.code)) { keys.up = true; e.preventDefault(); }
+        if (['ArrowDown', 'KeyS'].includes(e.code)) { keys.down = true; e.preventDefault(); }
+        if (['ArrowLeft', 'KeyA'].includes(e.code)) { keys.left = true; e.preventDefault(); }
+        if (['ArrowRight', 'KeyD'].includes(e.code)) { keys.right = true; e.preventDefault(); }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (['ArrowUp', 'KeyW'].includes(e.code)) keys.up = false;
+        if (['ArrowDown', 'KeyS'].includes(e.code)) keys.down = false;
+        if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = false;
+        if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = false;
+      });
+
+      // On-Screen D-Pad touch & mouse support
+      document.querySelectorAll('.dpad-btn').forEach((btn) => {
+        const dir = btn.dataset.dir;
+        const press = (e) => { e.preventDefault(); keys[dir] = true; btn.classList.add('pressed'); };
+        const release = (e) => { e.preventDefault(); keys[dir] = false; btn.classList.remove('pressed'); };
+        btn.addEventListener('mousedown', press);
+        btn.addEventListener('mouseup', release);
+        btn.addEventListener('mouseleave', release);
+        btn.addEventListener('touchstart', press, { passive: false });
+        btn.addEventListener('touchend', release, { passive: false });
+        btn.addEventListener('touchcancel', release, { passive: false });
+      });
+
+      // Play Button
+      document.getElementById('btn-play').addEventListener('click', () => {
+        sfx.init();
+        startNewGame();
+      });
+
+      // Next Level Button
+      document.getElementById('btn-next-level').addEventListener('click', () => {
+        levelOverlay.classList.add('hidden');
+        loadLevel(currentLevelIdx + 1);
+        gameState = 'PLAYING';
+      });
+
+      // End & Open Presents Button
+      document.getElementById('btn-end-game').addEventListener('click', () => {
+        openPresentUnwrappingScreen("Time to Open Your Presents!");
+      });
+
+      // Sound Mute Toggle
+      const muteBtn = document.getElementById('btn-mute');
+      muteBtn.addEventListener('click', () => {
+        sfx.muted = !sfx.muted;
+        muteBtn.textContent = sfx.muted ? '🔇 Muted' : '🔊 Sound On';
+      });
+
+      // Open All Presents Button
+      document.getElementById('btn-open-all').addEventListener('click', () => {
+        const cards = document.querySelectorAll('.gift-card.wrapped');
+        cards.forEach((card, i) => {
+          setTimeout(() => {
+            if (card._unwrap) card._unwrap();
+          }, i * 140);
+        });
+      });
+
+      // Play Again Button
+      document.getElementById('btn-play-again').addEventListener('click', () => {
+        endOverlay.classList.add('hidden');
+        startNewGame();
+      });
+    }
+
+    function startNewGame() {
+      totalPresentsCollected = 0;
+      money = 0;
+      hearts = 3;
+      keys.up = keys.down = keys.left = keys.right = false;
+
+      startOverlay.classList.add('hidden');
+      levelOverlay.classList.add('hidden');
+      endOverlay.classList.add('hidden');
+      hudEl.style.display = 'flex';
+      dpadEl.style.display = 'grid';
+
+      loadLevel(0);
+      gameState = 'PLAYING';
+    }
+
+    // --- 16. ANIMATION LOOP ---
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      updateGame(dt);
+      updateConfetti();
+      renderer.render(scene, camera);
+    }
+
+    // Start everything once window loads
+    window.onload = function () {
+      initThree();
+      resizeConfettiCanvas();
+      setupControls();
+      loadLevel(0); // Show festive 3D maze behind start screen
+      animate();
+    };
+  </script>
+</body>
+</html>

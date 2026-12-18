@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Balloon Splash! - 100,000 Levels</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Fredoka', 'Comic Sans MS', system-ui, sans-serif;
+      background: linear-gradient(180deg, #38bdf8 0%, #7dd3fc 100%);
+    }
+
+    /* Game Layout Container */
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 8px;
+      gap: 8px;
+    }
+
+    /* Canvas Wrapper */
+    #canvas-container {
+      position: relative;
+      flex: 1;
+      min-height: 240px;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25), inset 0 0 0 4px rgba(255, 255, 255, 0.65);
+      background: #87ceeb;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* Playful Tactile Buttons */
+    .game-btn {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.22);
+    }
+    .game-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 rgba(0, 0, 0, 0.22);
+    }
+    .game-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.22);
+    }
+    .game-btn.selected {
+      transform: translateY(-3px) scale(1.03);
+      box-shadow: 0 0 0 4px #facc15, 0 7px 0 rgba(0, 0, 0, 0.25);
+    }
+    .game-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      filter: grayscale(0.5);
+    }
+
+    /* Celebration Banner Animation */
+    @keyframes popIn {
+      0% { transform: scale(0.5) rotate(-4deg); opacity: 0; }
+      70% { transform: scale(1.08) rotate(2deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 2.4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Top HUD Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-2 bg-white/90 backdrop-blur-md px-3 sm:px-5 py-2 rounded-2xl shadow-md border-2 border-white">
+      <!-- Left: Title & Level -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white text-xl shadow-inner">
+          🎈
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-xl font-bold text-sky-700 leading-none tracking-tight">Balloon Splash!</h1>
+            <span id="theme-badge" class="hidden sm:inline-block text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Sunny Park</span>
+          </div>
+          <div class="text-xs sm:text-sm font-bold text-slate-600 mt-0.5">
+            Level <span id="hud-level" class="text-blue-600">1</span> <span class="text-slate-400">/ 100,000</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Hearts & Enemies Left -->
+      <div class="flex items-center gap-3 sm:gap-5">
+        <div class="flex items-center gap-1 bg-rose-50 px-2.5 py-1 rounded-xl border border-rose-200" title="Your Dryness Hearts">
+          <span id="hud-hearts" class="text-sm sm:text-lg tracking-wider">❤️❤️❤️❤️❤️</span>
+        </div>
+        <div class="flex items-center gap-1.5 bg-sky-50 px-2.5 py-1 rounded-xl border border-sky-200">
+          <span class="text-base sm:text-lg">🎯</span>
+          <span class="text-xs sm:text-sm font-bold text-sky-800">
+            <span id="hud-enemies">2</span> Left
+          </span>
+        </div>
+      </div>
+
+      <!-- Right: Controls -->
+      <div class="flex items-center gap-2">
+        <button id="btn-mute" class="game-btn bg-amber-400 hover:bg-amber-300 text-amber-950 font-bold px-3 py-1.5 rounded-xl text-sm sm:text-base" title="Toggle Sound">
+          🔊
+        </button>
+        <button id="btn-menu" class="game-btn bg-indigo-500 hover:bg-indigo-400 text-white font-bold px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm">
+          🗺️ Levels
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Game Canvas Area -->
+    <main id="canvas-container">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Aim Hint Pill (fades after first throw) -->
+      <div id="aim-hint" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 bg-white/90 text-sky-800 font-bold text-xs sm:text-sm px-4 py-1.5 rounded-full shadow-md border-2 border-sky-200 transition-opacity duration-500">
+        👆 Aim & drag anywhere, then release to throw!
+      </div>
+
+      <!-- Overlay Modal: Level Complete / Steel Unlock / Try Again -->
+      <div id="overlay-modal" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-20">
+        <div id="overlay-card" class="animate-pop bg-white rounded-3xl p-5 sm:p-7 max-w-md w-full text-center shadow-2xl border-4 border-sky-300">
+          <div id="overlay-icon" class="text-5xl sm:text-6xl mb-2 animate-float">🎉</div>
+          <h2 id="overlay-title" class="text-2xl sm:text-3xl font-bold text-sky-700 mb-1">Level Complete!</h2>
+          <p id="overlay-subtitle" class="text-slate-600 font-medium text-sm sm:text-base mb-4">You soaked the whole team!</p>
+
+          <!-- Special Steel Balloon Unlock Banner (Shown on Level 2 Unlock!) -->
+          <div id="steel-unlock-banner" class="hidden mb-4 p-3.5 rounded-2xl bg-gradient-to-r from-sky-100 via-blue-100 to-indigo-100 border-2 border-sky-400 shadow-inner">
+            <div class="text-xs font-bold uppercase tracking-wider text-blue-600 mb-1">✨ NEW BALLOON UNLOCKED! ✨</div>
+            <div class="flex items-center justify-center gap-3">
+              <div class="w-12 h-12 rounded-full bg-gradient-to-br from-slate-100 via-sky-300 to-blue-600 border-2 border-white shadow-md flex items-center justify-center text-2xl">
+                ⚡
+              </div>
+              <div class="text-left">
+                <div class="text-lg font-bold text-slate-800">Steel Balloon!</div>
+                <div class="text-xs text-slate-600 font-medium">Mega splash radius + shockwave!</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-center gap-3">
+            <button id="btn-overlay-secondary" class="hidden game-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-5 py-2.5 rounded-2xl text-base">
+              Replay
+            </button>
+            <button id="btn-overlay-primary" class="game-btn bg-gradient-to-b from-emerald-400 to-emerald-600 text-white font-bold px-7 py-2.5 rounded-2xl text-lg">
+              Next Level ➡️
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause / Level Jump Modal -->
+      <div id="menu-modal" class="hidden absolute inset-0 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+        <div class="animate-pop bg-white rounded-3xl p-5 sm:p-6 max-w-md w-full shadow-2xl border-4 border-indigo-300">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-xl sm:text-2xl font-bold text-indigo-700">🗺️ Jump to Any Level</h2>
+            <button id="btn-close-menu" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-lg">✕</button>
+          </div>
+
+          <p class="text-xs sm:text-sm text-slate-600 mb-3">
+            Highest level reached: <strong id="menu-highest" class="text-indigo-600">1</strong> / 100,000
+          </p>
+
+          <!-- Level Input -->
+          <div class="flex gap-2 mb-4">
+            <input
+              id="level-jump-input"
+              type="number"
+              min="1"
+              max="100000"
+              value="1"
+              class="flex-1 px-4 py-2.5 rounded-2xl border-2 border-indigo-200 focus:border-indigo-500 focus:outline-none text-lg font-bold text-slate-800"
+              placeholder="1 to 100000"
+            />
+            <button id="btn-jump-go" class="game-btn bg-gradient-to-b from-indigo-500 to-indigo-600 text-white font-bold px-5 py-2.5 rounded-2xl text-base">
+              Go! 🚀
+            </button>
+          </div>
+
+          <!-- Quick Jump Fun Presets -->
+          <div class="mb-4">
+            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Quick Jump</div>
+            <div class="grid grid-cols-3 gap-2">
+              <button class="quick-jump-btn game-btn bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold py-2 rounded-xl text-xs sm:text-sm" data-lv="1">Lv 1</button>
+              <button class="quick-jump-btn game-btn bg-blue-100 hover:bg-blue-200 text-blue-800 font-bold py-2 rounded-xl text-xs sm:text-sm" data-lv="2">Lv 2 (Steel!)</button>
+              <button class="quick-jump-btn game-btn bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold py-2 rounded-xl text-xs sm:text-sm" data-lv="10">Lv 10</button>
+              <button class="quick-jump-btn game-btn bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold py-2 rounded-xl text-xs sm:text-sm" data-lv="100">Lv 100</button>
+              <button class="quick-jump-btn game-btn bg-purple-100 hover:bg-purple-200 text-purple-800 font-bold py-2 rounded-xl text-xs sm:text-sm" data-lv="10000">Lv 10,000</button>
+              <button class="quick-jump-btn game-btn bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold py-2 rounded-xl text-xs sm:text-sm" data-lv="100000">Lv 100,000</button>
+            </div>
+          </div>
+
+          <div class="flex justify-between items-center pt-2 border-t border-slate-100">
+            <button id="btn-restart-level" class="game-btn bg-amber-400 hover:bg-amber-300 text-amber-950 font-bold px-4 py-2 rounded-xl text-sm">
+              🔄 Restart Level
+            </button>
+            <button id="btn-resume" class="game-btn bg-emerald-500 hover:bg-emerald-400 text-white font-bold px-5 py-2 rounded-xl text-sm">
+              ▶️ Resume
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Balloon Arsenal Bar -->
+    <footer class="flex items-center justify-center gap-2 sm:gap-4 bg-white/90 backdrop-blur-md px-3 py-2.5 rounded-2xl shadow-md border-2 border-white">
+      <!-- 1. Water Balloon -->
+      <button id="btn-balloon-water" class="game-btn selected flex-1 max-w-[200px] flex items-center justify-center gap-2 sm:gap-3 bg-gradient-to-b from-sky-400 to-blue-500 text-white font-bold py-2 sm:py-2.5 px-3 rounded-2xl border-2 border-sky-200">
+        <span class="text-xl sm:text-2xl">💧</span>
+        <div class="text-left leading-tight">
+          <div class="text-xs sm:text-base">Water</div>
+          <div class="text-[10px] sm:text-xs text-sky-100 font-medium">Fast • Key 1</div>
+        </div>
+      </button>
+
+      <!-- 2. Iron Balloon -->
+      <button id="btn-balloon-iron" class="game-btn flex-1 max-w-[200px] flex items-center justify-center gap-2 sm:gap-3 bg-gradient-to-b from-slate-600 to-slate-800 text-white font-bold py-2 sm:py-2.5 px-3 rounded-2xl border-2 border-slate-400">
+        <span class="text-xl sm:text-2xl">⚫</span>
+        <div class="text-left leading-tight">
+          <div class="text-xs sm:text-base">Iron</div>
+          <div class="text-[10px] sm:text-xs text-slate-300 font-medium">Heavy • Key 2</div>
+        </div>
+      </button>
+
+      <!-- 3. Steel Balloon (Unlocks at Level 2!) -->
+      <button id="btn-balloon-steel" disabled class="game-btn flex-1 max-w-[200px] flex items-center justify-center gap-2 sm:gap-3 bg-gradient-to-b from-cyan-400 via-sky-500 to-indigo-600 text-white font-bold py-2 sm:py-2.5 px-3 rounded-2xl border-2 border-cyan-200">
+        <span id="steel-btn-icon" class="text-xl sm:text-2xl">🔒</span>
+        <div class="text-left leading-tight">
+          <div class="text-xs sm:text-base">Steel</div>
+          <div id="steel-btn-sub" class="text-[10px] sm:text-xs text-cyan-100 font-medium">Unlocks Lv 2!</div>
+        </div>
+      </button>
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * BALLOON SPLASH - Kid-Friendly HTML5 Canvas Game
+     * 100,000 Procedural Levels | Water, Iron, & Steel Balloons (Lv 2 Unlock!)
+     * ============================================================================
+     */
+
+    // --- DOM Elements ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('canvas-container');
+
+    const hudLevel = document.getElementById('hud-level');
+    const hudHearts = document.getElementById('hud-hearts');
+    const hudEnemies = document.getElementById('hud-enemies');
+    const themeBadge = document.getElementById('theme-badge');
+    const aimHint = document.getElementById('aim-hint');
+
+    const btnMute = document.getElementById('btn-mute');
+    const btnMenu = document.getElementById('btn-menu');
+
+    const btnWater = document.getElementById('btn-balloon-water');
+    const btnIron = document.getElementById('btn-balloon-iron');
+    const btnSteel = document.getElementById('btn-balloon-steel');
+    const steelBtnIcon = document.getElementById('steel-btn-icon');
+    const steelBtnSub = document.getElementById('steel-btn-sub');
+
+    const overlayModal = document.getElementById('overlay-modal');
+    const overlayIcon = document.getElementById('overlay-icon');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlaySubtitle = document.getElementById('overlay-subtitle');
+    const steelUnlockBanner = document.getElementById('steel-unlock-banner');
+    const btnOverlayPrimary = document.getElementById('btn-overlay-primary');
+    const btnOverlaySecondary = document.getElementById('btn-overlay-secondary');
+
+    const menuModal = document.getElementById('menu-modal');
+    const btnCloseMenu = document.getElementById('btn-close-menu');
+    const btnResume = document.getElementById('btn-resume');
+    const btnRestartLevel = document.getElementById('btn-restart-level');
+    const menuHighest = document.getElementById('menu-highest');
+    const levelJumpInput = document.getElementById('level-jump-input');
+    const btnJumpGo = document.getElementById('btn-jump-go');
+
+    // --- Sound Engine (Web Audio API - Zero External Files) ---
+    const Sound = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+      playThrow(type) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type === 'steel' ? 'triangle' : 'sine';
+        const startFreq = type === 'iron' ? 220 : type === 'steel' ? 420 : 320;
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(startFreq * 1.9, now + 0.14);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      },
+      playSplash(type) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // Filtered white noise for water splash
+        const duration = type === 'steel' ? 0.42 : type === 'iron' ? 0.3 : 0.22;
+        const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.5);
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(type === 'steel' ? 1400 : 1000, now);
+        filter.Q.value = 1.2;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(type === 'steel' ? 0.35 : 0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+
+        // Metallic clang for iron / steel
+        if (type === 'iron' || type === 'steel') {
+          const osc = this.ctx.createOscillator();
+          const oscGain = this.ctx.createGain();
+          osc.type = type === 'steel' ? 'triangle' : 'square';
+          osc.frequency.setValueAtTime(type === 'steel' ? 580 : 190, now);
+          osc.frequency.exponentialRampToValueAtTime(type === 'steel' ? 120 : 75, now + 0.25);
+          oscGain.gain.setValueAtTime(0.16, now);
+          oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.connect(oscGain);
+          oscGain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        }
+      },
+      playBoing() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.exponentialRampToValueAtTime(480, now + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(260, now + 0.24);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.27);
+      },
+      playFanfare() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const now = this.ctx.currentTime + idx * 0.1;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.34);
+        });
+      }
+    };
+
+    // --- Deterministic PRNG (Mulberry32) for 100,000 Unique Levels ---
+    function createRng(seed) {
+      let a = seed >>> 0;
+      return function() {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // --- Scenery Themes ---
+    const THEMES = [
+      {
+        name: 'Sunny Park',
+        skyTop: '#38bdf8',
+        skyBottom: '#bae6fd',
+        groundTop: '#4ade80',
+        groundBottom: '#16a34a',
+        hillColor: '#86efac',
+        accent: '#facc15',
+        prop: 'trees'
+      },
+      {
+        name: 'Beach Day',
+        skyTop: '#0ea5e9',
+        skyBottom: '#fde68a',
+        groundTop: '#fde047',
+        groundBottom: '#eab308',
+        hillColor: '#38bdf8',
+        accent: '#fb923c',
+        prop: 'beach'
+      },
+      {
+        name: 'Backyard Fort',
+        skyTop: '#60a5fa',
+        skyBottom: '#dbeafe',
+        groundTop: '#84cc16',
+        groundBottom: '#4d7c0f',
+        hillColor: '#bef264',
+        accent: '#f43f5e',
+        prop: 'fence'
+      },
+      {
+        name: 'Pool Party',
+        skyTop: '#22d3ee',
+        skyBottom: '#cffafe',
+        groundTop: '#93c5fd',
+        groundBottom: '#3b82f6',
+        hillColor: '#67e8f9',
+        accent: '#ec4899',
+        prop: 'pool'
+      },
+      {
+        name: 'Sunset Meadow',
+        skyTop: '#fb7185',
+        skyBottom: '#fde68a',
+        groundTop: '#34d399',
+        groundBottom: '#059669',
+        hillColor: '#fda4af',
+        accent: '#fbbf24',
+        prop: 'trees'
+      }
+    ];
+
+    // --- Balloon Definitions ---
+    const BALLOON_TYPES = {
+      water: {
+        id: 'water',
+        name: 'Water Balloon',
+        radius: 15,
+        gravity: 980,
+        splashRadius: 72,
+        damage: 1,
+        cooldown: 0.35,
+        colors: ['#38bdf8', '#f472b6', '#facc15', '#4ade80', '#a78bfa'],
+        speedScale: 1.0
+      },
+      iron: {
+        id: 'iron',
+        name: 'Iron Balloon',
+        radius: 18,
+        gravity: 1320,
+        splashRadius: 105,
+        damage: 2,
+        cooldown: 0.65,
+        colors: ['#334155'],
+        speedScale: 0.94
+      },
+      steel: {
+        id: 'steel',
+        name: 'Steel Balloon',
+        radius: 20,
+        gravity: 1080,
+        splashRadius: 155,
+        damage: 4,
+        cooldown: 0.85,
+        colors: ['#38bdf8'],
+        speedScale: 1.05
+      }
+    };
+
+    // --- Game State ---
+    const MAX_LEVEL = 100000;
+    const STORAGE_KEY = 'balloon_splash_highest_lv_v1';
+
+    let state = {
+      level: 1,
+      highestLevel: 1,
+      selectedBalloon: 'water',
+      steelUnlocked: false,
+      playerHearts: 5,
+      maxHearts: 5,
+      paused: false,
+      levelOver: false,
+      hasThrownOnce: false,
+      throwCooldown: 0,
+      theme: THEMES[0],
+      time: 0,
+      screenShake: 0,
+      // World dimensions (updated on resize)
+      w: 800,
+      h: 450,
+      groundY: 380,
+      // Player position
+      player: { x: 90, y: 380, hitTimer: 0, throwAnim: 0 },
+      // Aiming state
+      aiming: false,
+      aimX: 0,
+      aimY: 0,
+      aimVx: 0,
+      aimVy: 0,
+      // Entities
+      enemies: [],
+      projectiles: [],
+      enemyProjectiles: [],
+      particles: [],
+      shockwaves: [],
+      popups: [],
+      clouds: []
+    };
+
+    // Load saved progress
+    try {
+      const saved = parseInt(localStorage.getItem(STORAGE_KEY), 10);
+      if (!isNaN(saved) && saved >= 1 && saved <= MAX_LEVEL) {
+        state.highestLevel = saved;
+        if (saved >= 2) state.steelUnlocked = true;
+      }
+    } catch (e) {
+      // Ignore storage errors in restricted iframes
+    }
+
+    function saveProgress() {
+      if (state.level > state.highestLevel) {
+        state.highestLevel = state.level;
+      }
+      if (state.highestLevel >= 2 || state.level >= 2) {
+        state.steelUnlocked = true;
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY, String(state.highestLevel));
+      } catch (e) {}
+    }
+
+    // --- Resize & Coordinate Mapping ---
+    function resizeCanvas() {
+      const rect = container.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const prevW = state.w || rect.width;
+      state.w = rect.width;
+      state.h = rect.height;
+      state.groundY = Math.floor(state.h * 0.82);
+
+      // Update player anchor
+      state.player.x = Math.max(55, Math.min(115, state.w * 0.11));
+      state.player.y = state.groundY;
+
+      // Rescale existing enemies proportionally so resize never breaks a level
+      if (state.enemies.length > 0 && prevW > 0) {
+        const ratio = state.w / prevW;
+        state.enemies.forEach(en => {
+          en.x *= ratio;
+          en.baseX *= ratio;
+          en.y = state.groundY;
+        });
+      }
+    }
+
+    // --- Procedural Level Generator (Levels 1 to 100,000) ---
+    function loadLevel(lv) {
+      state.level = Math.max(1, Math.min(MAX_LEVEL, Math.floor(lv)));
+      if (state.level >= 2) {
+        state.steelUnlocked = true;
+      }
+      saveProgress();
+
+      const rng = createRng(state.level * 2654435761 + 17);
+
+      // Pick theme deterministically
+      const themeIdx = state.level === 1 ? 0 : Math.floor(rng() * THEMES.length);
+      state.theme = THEMES[themeIdx];
+
+      // Reset level state
+      state.playerHearts = state.maxHearts;
+      state.levelOver = false;
+      state.paused = false;
+      state.projectiles = [];
+      state.enemyProjectiles = [];
+      state.particles = [];
+      state.shockwaves = [];
+      state.popups = [];
+      state.enemies = [];
+      state.throwCooldown = 0;
+      state.aiming = false;
+
+      // Generate fluffy clouds
+      state.clouds = [];
+      for (let i = 0; i < 5; i++) {
+        state.clouds.push({
+          x: rng() * state.w,
+          y: 30 + rng() * (state.h * 0.28),
+          scale: 0.6 + rng() * 0.7,
+          speed: 8 + rng() * 14
+        });
+      }
+
+      // Enemy count scales smoothly, capped nicely so the yard never feels cluttered
+      let enemyCount = 2;
+      if (state.level === 1) {
+        enemyCount = 2; // Friendly intro level!
+      } else if (state.level === 2) {
+        enemyCount = 3; // Great for testing the brand new Steel Balloon!
+      } else if (state.level < 10) {
+        enemyCount = 3 + Math.floor(rng() * 2);
+      } else {
+        enemyCount = 3 + Math.floor(rng() * 4); // 3 to 6 enemies
+      }
+
+      const shirtColors = ['#ef4444', '#f97316', '#eab308', '#8b5cf6', '#ec4899', '#14b8a6'];
+      const hatTypes = ['none', 'sunhat', 'bucket', 'umbrella', 'propeller'];
+
+      const minX = state.w * 0.44;
+      const maxX = state.w * 0.90;
+      const span = Math.max(120, maxX - minX);
+
+      for (let i = 0; i < enemyCount; i++) {
+        const slotX = minX + (span / (enemyCount + 0.4)) * (i + 0.5) + (rng() - 0.5) * 24;
+
+        // Hat / toughness based on level
+        let hat = 'none';
+        let hp = 1;
+        if (state.level === 1) {
+          hat = i === 1 ? 'sunhat' : 'none';
+          hp = 1;
+        } else {
+          const roll = rng();
+          if (roll < 0.25) {
+            hat = 'none';
+            hp = 1;
+          } else if (roll < 0.48) {
+            hat = 'sunhat';
+            hp = 1;
+          } else if (roll < 0.72) {
+            hat = 'bucket'; // Helmet gives extra HP!
+            hp = 2 + (state.level > 25 ? 1 : 0);
+          } else if (roll < 0.88) {
+            hat = 'umbrella'; // Blocks light water balloons from above!
+            hp = 2;
+          } else {
+            hat = 'propeller'; // Hops around!
+            hp = 2;
+          }
+        }
+
+        // Gentle movement pattern
+        const moveRoll = rng();
+        let moveType = 'bounce';
+        if (state.level >= 2) {
+          if (hat === 'propeller' || moveRoll > 0.72) moveType = 'hop';
+          else if (moveRoll > 0.35) moveType = 'walk';
+        }
+
+        state.enemies.push({
+          id: i,
+          x: Math.min(maxX, Math.max(minX, slotX)),
+          baseX: Math.min(maxX, Math.max(minX, slotX)),
+          y: state.groundY,
+          jumpY: 0,
+          hp,
+          maxHp: hp,
+          hat,
+          shirt: shirtColors[Math.floor(rng() * shirtColors.length)],
+          moveType,
+          moveSpeed: 1.2 + rng() * 1.4,
+          moveRange: 18 + rng() * 34,
+          phase: rng() * Math.PI * 2,
+          soaked: false,
+          soakedTimer: 0,
+          hitFlash: 0,
+          throwTimer: 2.5 + rng() * 3.5 // Time until they toss a playful balloon back
+        });
+      }
+
+      updateUI();
+      hideModals();
+    }
+
+    // --- UI Updates ---
+    function updateUI() {
+      hudLevel.textContent = state.level.toLocaleString();
+      themeBadge.textContent = state.theme.name;
+      hudHearts.textContent = '❤️'.repeat(Math.max(0, state.playerHearts)) + '🤍'.repeat(Math.max(0, state.maxHearts - state.playerHearts));
+
+      const aliveCount = state.enemies.filter(e => !e.soaked).length;
+      hudEnemies.textContent = aliveCount;
+
+      // Update Steel Balloon button lock state
+      if (state.steelUnlocked) {
+        btnSteel.disabled = false;
+        steelBtnIcon.textContent = '⚡';
+        steelBtnSub.textContent = 'Mega • Key 3';
+      } else {
+        btnSteel.disabled = true;
+        steelBtnIcon.textContent = '🔒';
+        steelBtnSub.textContent = 'Unlocks Lv 2!';
+        if (state.selectedBalloon === 'steel') {
+          selectBalloon('water');
+        }
+      }
+
+      // Highlight selected balloon button
+      btnWater.classList.toggle('selected', state.selectedBalloon === 'water');
+      btnIron.classList.toggle('selected', state.selectedBalloon === 'iron');
+      btnSteel.classList.toggle('selected', state.selectedBalloon === 'steel');
+
+      menuHighest.textContent = state.highestLevel.toLocaleString();
+      levelJumpInput.value = state.level;
+    }
+
+    function selectBalloon(type) {
+      if (type === 'steel' && !state.steelUnlocked) return;
+      state.selectedBalloon = type;
+      updateUI();
+      Sound.playBoing();
+    }
+
+    function hideModals() {
+      overlayModal.classList.add('hidden');
+      menuModal.classList.add('hidden');
+    }
+
+    function showLevelComplete() {
+      state.levelOver = true;
+      Sound.playFanfare();
+
+      const unlockingSteelNow = state.level === 1;
+      if (unlockingSteelNow) {
+        state.steelUnlocked = true;
+        state.highestLevel = Math.max(state.highestLevel, 2);
+        saveProgress();
+        updateUI();
+      }
+
+      overlayIcon.textContent = unlockingSteelNow ? '🏆' : '🎉';
+      overlayTitle.textContent = state.level >= MAX_LEVEL ? '100,000 LEVELS MASTERED!' : `Level ${state.level.toLocaleString()} Cleared!`;
+      overlaySubtitle.textContent = unlockingSteelNow
+        ? 'Awesome splashes! You unlocked the Steel Balloon for Level 2!'
+        : 'Every single opponent is totally soaked!';
+
+      steelUnlockBanner.classList.toggle('hidden', !unlockingSteelNow);
+      btnOverlaySecondary.classList.add('hidden');
+      btnOverlayPrimary.textContent = state.level >= MAX_LEVEL ? 'Play Again 🔄' : 'Next Level ➡️';
+      btnOverlayPrimary.onclick = () => {
+        const nextLv = state.level >= MAX_LEVEL ? 1 : state.level + 1;
+        loadLevel(nextLv);
+        if (nextLv === 2) {
+          selectBalloon('steel'); // Automatically equip their brand-new Steel Balloon!
+        }
+      };
+
+      overlayModal.classList.remove('hidden');
+    }
+
+    function showTryAgain() {
+      state.levelOver = true;
+      overlayIcon.textContent = '💦';
+      overlayTitle.textContent = 'Oh no, You Got Soaked!';
+      overlaySubtitle.textContent = 'Shake off the water and splash them right back!';
+      steelUnlockBanner.classList.add('hidden');
+      btnOverlaySecondary.classList.add('hidden');
+      btnOverlayPrimary.textContent = 'Try Again 🔄';
+      btnOverlayPrimary.onclick = () => loadLevel(state.level);
+      overlayModal.classList.remove('hidden');
+    }
+
+    // --- Aiming & Throwing Physics ---
+    function getPointerPos(evt) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function computeLaunchVelocity(targetX, targetY) {
+      const startX = state.player.x + 18;
+      const startY = state.player.y - 42;
+      const bType = BALLOON_TYPES[state.selectedBalloon];
+
+      // Kid-friendly direct aiming: calculate a nice parabolic arc toward the pointer!
+      const dx = Math.max(40, targetX - startX);
+      const dy = targetY - startY;
+
+      // Flight time scales smoothly with distance
+      const dist = Math.hypot(dx, dy);
+      const flightTime = Math.max(0.45, Math.min(1.25, dist / (460 * bType.speedScale)));
+
+      const vx = dx / flightTime;
+      const vy = (dy - 0.5 * bType.gravity * flightTime * flightTime) / flightTime;
+
+      return { vx, vy, startX, startY };
+    }
+
+    function startAim(evt) {
+      if (state.paused || state.levelOver) return;
+      evt.preventDefault();
+      Sound.init();
+      const pos = getPointerPos(evt);
+      state.aiming = true;
+      state.aimX = pos.x;
+      state.aimY = pos.y;
+      const vel = computeLaunchVelocity(pos.x, pos.y);
+      state.aimVx = vel.vx;
+      state.aimVy = vel.vy;
+    }
+
+    function moveAim(evt) {
+      if (!state.aiming) return;
+      evt.preventDefault();
+      const pos = getPointerPos(evt);
+      state.aimX = pos.x;
+      state.aimY = pos.y;
+      const vel = computeLaunchVelocity(pos.x, pos.y);
+      state.aimVx = vel.vx;
+      state.aimVy = vel.vy;
+    }
+
+    function releaseAim(evt) {
+      if (!state.aiming) return;
+      evt.preventDefault();
+      state.aiming = false;
+
+      if (state.throwCooldown > 0 || state.paused || state.levelOver) return;
+
+      const bType = BALLOON_TYPES[state.selectedBalloon];
+      const color = bType.colors[Math.floor(Math.random() * bType.colors.length)];
+      const vel = computeLaunchVelocity(state.aimX, state.aimY);
+
+      state.projectiles.push({
+        x: vel.startX,
+        y: vel.startY,
+        vx: vel.vx,
+        vy: vel.vy,
+        type: bType.id,
+        radius: bType.radius,
+        gravity: bType.gravity,
+        splashRadius: bType.splashRadius,
+        damage: bType.damage,
+        color,
+        rot: 0
+      });
+
+      state.throwCooldown = bType.cooldown;
+      state.player.throwAnim = 0.25;
+      Sound.playThrow(bType.id);
+
+      if (!state.hasThrownOnce) {
+        state.hasThrownOnce = true;
+        aimHint.style.opacity = '0';
+      }
+    }
+
+    // --- Splash, Particles, & Comic Popups ---
+    function spawnPopup(x, y, text, color = '#0284c7') {
+      state.popups.push({
+        x,
+        y,
+        text,
+        color,
+        life: 1.0,
+        vy: -55
+      });
+    }
+
+    function triggerSplash(x, y, bType, color) {
+      Sound.playSplash(bType.id);
+
+      // Screen shake for heavy balloons
+      if (bType.id === 'steel') state.screenShake = 9;
+      else if (bType.id === 'iron') state.screenShake = 5;
+
+      // Shockwave ring
+      state.shockwaves.push({
+        x,
+        y,
+        r: 10,
+        maxR: bType.splashRadius,
+        color: bType.id === 'steel' ? '#38bdf8' : bType.id === 'iron' ? '#94a3b8' : color,
+        life: 1.0,
+        thick: bType.id === 'steel' ? 8 : 4
+      });
+
+      // Water droplet particles
+      const count = bType.id === 'steel' ? 36 : bType.id === 'iron' ? 24 : 18;
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 70 + Math.random() * (bType.id === 'steel' ? 280 : 190);
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 60,
+          r: 3 + Math.random() * 5,
+          color: Math.random() > 0.35 ? '#38bdf8' : (bType.id === 'steel' ? '#e0f2fe' : color),
+          life: 0.5 + Math.random() * 0.45
+        });
+      }
+
+      // Check damage to enemies in splash radius
+      let hitAny = false;
+      state.enemies.forEach(en => {
+        if (en.soaked) return;
+        const ex = en.x;
+        const ey = en.y - 30 - en.jumpY;
+        const dist = Math.hypot(ex - x, ey - y);
+
+        if (dist <= bType.splashRadius + 22) {
+          // Umbrella blocks light water balloons from directly above
+          if (en.hat === 'umbrella' && bType.id === 'water' && y < ey - 10) {
+            spawnPopup(ex, ey - 40, 'BLOCKED! ☂️', '#f59e0b');
+            Sound.playBoing();
+            return;
+          }
+
+          hitAny = true;
+          en.hp -= bType.damage;
+          en.hitFlash = 0.25;
+
+          if (en.hp <= 0) {
+            en.soaked = true;
+            en.soakedTimer = 0;
+            spawnPopup(
+              ex,
+              ey - 35,
+              bType.id === 'steel' ? 'MEGA SOAKED! ⚡' : 'SOAKED! 💦',
+              bType.id === 'steel' ? '#2563eb' : '#0284c7'
+            );
+          } else {
+            spawnPopup(ex, ey - 35, bType.id === 'iron' ? 'CLANG! 💥' : 'SPLASH! 💧', '#0ea5e9');
+          }
+        }
+      });
+
+      if (!hitAny) {
+        spawnPopup(x, y - 16, bType.id === 'steel' ? 'BOOM SPLASH!' : 'SPLASH!', '#38bdf8');
+      }
+
+      updateUI();
+
+      // Check win condition
+      const remaining = state.enemies.filter(e => !e.soaked).length;
+      if (remaining === 0 && !state.levelOver) {
+        setTimeout(() => {
+          if (!state.levelOver) showLevelComplete();
+        }, 550);
+      }
+    }
+
+    // --- Main Update Loop ---
+    function update(dt) {
+      if (state.paused) return;
+
+      state.time += dt;
+      if (state.throwCooldown > 0) state.throwCooldown = Math.max(0, state.throwCooldown - dt);
+      if (state.player.hitTimer > 0) state.player.hitTimer = Math.max(0, state.player.hitTimer - dt);
+      if (state.player.throwAnim > 0) state.player.throwAnim = Math.max(0, state.player.throwAnim - dt);
+      if (state.screenShake > 0) state.screenShake = Math.max(0, state.screenShake - dt * 28);
+
+      // Drift clouds
+      state.clouds.forEach(c => {
+        c.x += c.speed * dt;
+        if (c.x > state.w + 80) c.x = -80;
+      });
+
+      // Update enemies
+      state.enemies.forEach(en => {
+        if (en.hitFlash > 0) en.hitFlash = Math.max(0, en.hitFlash - dt);
+        if (en.soaked) {
+          en.soakedTimer += dt;
+          return;
+        }
+
+        if (en.moveType === 'walk') {
+          en.x = en.baseX + Math.sin(state.time * en.moveSpeed + en.phase) * en.moveRange;
+        } else if (en.moveType === 'hop') {
+          en.jumpY = Math.abs(Math.sin(state.time * en.moveSpeed * 1.8 + en.phase)) * 34;
+        }
+
+        // Playful enemy return-fire (gentle & slow so kids can enjoy!)
+        if (!state.levelOver) {
+          en.throwTimer -= dt;
+          if (en.throwTimer <= 0) {
+            en.throwTimer = Math.max(2.6, 5.5 - Math.min(2.2, state.level * 0.05)) + Math.random() * 2.5;
+            const startX = en.x - 14;
+            const startY = en.y - 38 - en.jumpY;
+            const targetX = state.player.x;
+            const targetY = state.player.y - 25;
+            const flightTime = 1.65; // Nice and floaty!
+            const grav = 620;
+            state.enemyProjectiles.push({
+              x: startX,
+              y: startY,
+              vx: (targetX - startX) / flightTime,
+              vy: (targetY - startY - 0.5 * grav * flightTime * flightTime) / flightTime,
+              gravity: grav,
+              radius: 12,
+              color: '#fb7185'
+            });
+          }
+        }
+      });
+
+      // Update player projectiles
+      for (let i = state.projectiles.length - 1; i >= 0; i--) {
+        const p = state.projectiles[i];
+        p.vy += p.gravity * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += dt * 7;
+
+        let collided = false;
+
+        // Check mid-air interception of enemy balloons!
+        for (let j = state.enemyProjectiles.length - 1; j >= 0; j--) {
+          const ep = state.enemyProjectiles[j];
+          if (Math.hypot(p.x - ep.x, p.y - ep.y) < p.radius + ep.radius + 8) {
+            state.enemyProjectiles.splice(j, 1);
+            spawnPopup(ep.x, ep.y - 10, 'INTERCEPT! ⭐', '#f59e0b');
+            Sound.playSplash('water');
+            break;
+          }
+        }
+
+        // Check direct hit on enemies
+        for (const en of state.enemies) {
+          if (en.soaked) continue;
+          const ex = en.x;
+          const ey = en.y - 30 - en.jumpY;
+          if (Math.hypot(p.x - ex, p.y - ey) < p.radius + 24) {
+            collided = true;
+            break;
+          }
+        }
+
+        // Check ground hit
+        if (p.y >= state.groundY - 4) {
+          p.y = state.groundY - 4;
+          collided = true;
+        }
+
+        if (collided) {
+          triggerSplash(p.x, p.y, BALLOON_TYPES[p.type], p.color);
+          state.projectiles.splice(i, 1);
+        } else if (p.x > state.w + 100 || p.y > state.h + 100) {
+          state.projectiles.splice(i, 1);
+        }
+      }
+
+      // Update enemy projectiles
+      for (let i = state.enemyProjectiles.length - 1; i >= 0; i--) {
+        const ep = state.enemyProjectiles[i];
+        ep.vy += ep.gravity * dt;
+        ep.x += ep.vx * dt;
+        ep.y += ep.vy * dt;
+
+        // Check player hit
+        const distToPlayer = Math.hypot(ep.x - state.player.x, ep.y - (state.player.y - 30));
+        if (distToPlayer < ep.radius + 24 && !state.levelOver) {
+          state.enemyProjectiles.splice(i, 1);
+          state.playerHearts = Math.max(0, state.playerHearts - 1);
+          state.player.hitTimer = 0.5;
+          Sound.playSplash('water');
+          spawnPopup(state.player.x + 10, state.player.y - 70, 'SPLASHED! 💦', '#e11d48');
+          updateUI();
+          if (state.playerHearts <= 0) {
+            showTryAgain();
+          }
+          continue;
+        }
+
+        if (ep.y >= state.groundY) {
+          state.enemyProjectiles.splice(i, 1);
+        }
+      }
+
+      // Update particles
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.vy += 650 * dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) state.particles.splice(i, 1);
+      }
+
+      // Update shockwaves
+      for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+        const sw = state.shockwaves[i];
+        sw.life -= dt * 2.4;
+        sw.r = sw.maxR * (1 - sw.life);
+        if (sw.life <= 0) state.shockwaves.splice(i, 1);
+      }
+
+      // Update comic popups
+      for (let i = state.popups.length - 1; i >= 0; i--) {
+        const pop = state.popups[i];
+        pop.y += pop.vy * dt;
+        pop.life -= dt * 1.1;
+        if (pop.life <= 0) state.popups.splice(i, 1);
+      }
+    }
+
+    // --- Drawing Helpers ---
+    function drawBackground() {
+      const th = state.theme;
+
+      // Sky gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, state.groundY);
+      skyGrad.addColorStop(0, th.skyTop);
+      skyGrad.addColorStop(1, th.skyBottom);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, state.w, state.groundY);
+
+      // Cheerful Sun
+      const sunX = state.w * 0.85;
+      const sunY = state.h * 0.16;
+      ctx.save();
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.35)';
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 44 + Math.sin(state.time * 2) * 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 30, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Fluffy Clouds
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      state.clouds.forEach(c => {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.scale(c.scale, c.scale);
+        ctx.beginPath();
+        ctx.arc(0, 0, 22, 0, Math.PI * 2);
+        ctx.arc(20, -6, 26, 0, Math.PI * 2);
+        ctx.arc(44, 0, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Rolling Hills
+      ctx.fillStyle = th.hillColor;
+      ctx.beginPath();
+      ctx.moveTo(0, state.groundY);
+      ctx.quadraticCurveTo(state.w * 0.25, state.groundY - 55, state.w * 0.55, state.groundY - 12);
+      ctx.quadraticCurveTo(state.w * 0.8, state.groundY - 65, state.w, state.groundY - 18);
+      ctx.lineTo(state.w, state.groundY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ground
+      const gGrad = ctx.createLinearGradient(0, state.groundY, 0, state.h);
+      gGrad.addColorStop(0, th.groundTop);
+      gGrad.addColorStop(1, th.groundBottom);
+      ctx.fillStyle = gGrad;
+      ctx.fillRect(0, state.groundY, state.w, state.h - state.groundY);
+
+      // Ground top trim
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.fillRect(0, state.groundY, state.w, 5);
+    }
+
+    function drawCharacter(x, y, opts) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 20, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Jump offset
+      const bounce = opts.soaked ? 0 : Math.abs(Math.sin(state.time * 4 + (opts.phase || 0))) * 3;
+      ctx.translate(0, -(opts.jumpY || 0) - bounce);
+
+      // Body (cute rounded shirt)
+      ctx.fillStyle = opts.hitFlash > 0 ? '#ffffff' : opts.shirt;
+      ctx.beginPath();
+      ctx.roundRect(-16, -38, 32, 32, 12);
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
+      ctx.stroke();
+
+      // Head
+      ctx.fillStyle = opts.hitFlash > 0 ? '#ffffff' : '#fed7aa';
+      ctx.beginPath();
+      ctx.arc(0, -52, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Expressive Face
+      const dir = opts.isPlayer ? 1 : -1;
+      ctx.fillStyle = '#1e293b';
+      if (opts.soaked) {
+        // Dizzy/laughing soaked eyes
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.moveTo(-7, -55); ctx.lineTo(-3, -51);
+        ctx.moveTo(-3, -55); ctx.lineTo(-7, -51);
+        ctx.moveTo(3, -55); ctx.lineTo(7, -51);
+        ctx.moveTo(7, -55); ctx.lineTo(3, -51);
+        ctx.stroke();
+        // Little water puddle & drips
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(-8, -44, 3, 0, Math.PI * 2);
+        ctx.arc(9, -42, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Happy eyes
+        ctx.beginPath();
+        ctx.arc(dir * 3 - 4, -54, 2.5, 0, Math.PI * 2);
+        ctx.arc(dir * 3 + 5, -54, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        // Smile
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(dir * 2, -48, 5, 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.stroke();
+      }
+
+      // Hats / Accessories
+      if (opts.isPlayer) {
+        // Cool backwards baseball cap
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath();
+        ctx.arc(0, -56, 17, Math.PI, 0);
+        ctx.fill();
+        ctx.fillRect(-22, -58, 14, 5);
+      } else if (opts.hat === 'sunhat') {
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.ellipse(0, -65, 24, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, -65, 13, Math.PI, 0);
+        ctx.fill();
+      } else if (opts.hat === 'bucket') {
+        ctx.fillStyle = '#64748b';
+        ctx.beginPath();
+        ctx.roundRect(-15, -76, 30, 18, 4);
+        ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.stroke();
+      } else if (opts.hat === 'umbrella' && !opts.soaked) {
+        // Colorful protective umbrella
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, -58);
+        ctx.lineTo(0, -86);
+        ctx.stroke();
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(0, -84, 26, Math.PI, 0);
+        ctx.fill();
+      } else if (opts.hat === 'propeller') {
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.arc(0, -56, 16, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#facc15';
+        const spin = Math.sin(state.time * 22) * 14;
+        ctx.fillRect(-spin, -75, spin * 2, 4);
+      }
+
+      // HP pips for multi-HP enemies
+      if (!opts.isPlayer && !opts.soaked && opts.maxHp > 1) {
+        for (let i = 0; i < opts.maxHp; i++) {
+          const px = (i - (opts.maxHp - 1) / 2) * 10;
+          ctx.fillStyle = i < opts.hp ? '#38bdf8' : 'rgba(15,23,42,0.25)';
+          ctx.beginPath();
+          ctx.arc(px, -84, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function drawBalloon(x, y, radius, type, color, rot = 0) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+
+      if (type === 'iron') {
+        // Heavy dark metallic iron balloon
+        const grad = ctx.createRadialGradient(-5, -5, 2, 0, 0, radius);
+        grad.addColorStop(0, '#94a3b8');
+        grad.addColorStop(0.45, '#334155');
+        grad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else if (type === 'steel') {
+        // Sleek silver-blue super steel balloon with cyan glow
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 14;
+        const grad = ctx.createRadialGradient(-6, -6, 2, 0, 0, radius);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.4, '#7dd3fc');
+        grad.addColorStop(0.8, '#2563eb');
+        grad.addColorStop(1, '#1e3a8a');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      } else {
+        // Classic colorful water balloon
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, radius * 0.95, radius * 1.1, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Cute shiny highlight
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.beginPath();
+      ctx.ellipse(-radius * 0.32, -radius * 0.32, radius * 0.25, radius * 0.14, -0.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawAimTrajectory() {
+      if (!state.aiming) return;
+      const bType = BALLOON_TYPES[state.selectedBalloon];
+      const startX = state.player.x + 18;
+      const startY = state.player.y - 42;
+
+      ctx.save();
+      for (let i = 1; i <= 14; i++) {
+        const t = i * 0.065;
+        const px = startX + state.aimVx * t;
+        const py = startY + state.aimVy * t + 0.5 * bType.gravity * t * t;
+        if (py > state.groundY) break;
+
+        ctx.fillStyle = state.selectedBalloon === 'steel'
+          ? 'rgba(56, 189, 248, 0.9)'
+          : state.selectedBalloon === 'iron'
+          ? 'rgba(51, 65, 85, 0.85)'
+          : 'rgba(255, 255, 255, 0.92)';
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(3, 6.5 - i * 0.25), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Target reticle ring
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.arc(state.aimX, state.aimY, 16, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // --- Main Render Loop ---
+    function render() {
+      ctx.save();
+
+      // Screen shake effect
+      if (state.screenShake > 0) {
+        const sx = (Math.random() - 0.5) * state.screenShake;
+        const sy = (Math.random() - 0.5) * state.screenShake;
+        ctx.translate(sx, sy);
+      }
+
+      drawBackground();
+
+      // Draw Player
+      drawCharacter(state.player.x, state.player.y, {
+        isPlayer: true,
+        shirt: '#3b82f6',
+        hitFlash: state.player.hitTimer > 0.25 ? 1 : 0
+      });
+
+      // Draw Enemies
+      state.enemies.forEach(en => {
+        drawCharacter(en.x, en.y, en);
+      });
+
+      // Draw Aim Dotted Arc
+      drawAimTrajectory();
+
+      // Draw Player Projectiles
+      state.projectiles.forEach(p => {
+        drawBalloon(p.x, p.y, p.radius, p.type, p.color, p.rot);
+      });
+
+      // Draw Enemy Projectiles
+      state.enemyProjectiles.forEach(ep => {
+        drawBalloon(ep.x, ep.y, ep.radius, 'water', ep.color, state.time * 5);
+      });
+
+      // Draw Shockwaves
+      state.shockwaves.forEach(sw => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sw.life);
+        ctx.strokeStyle = sw.color;
+        ctx.lineWidth = sw.thick;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Draw Splash Particles
+      state.particles.forEach(pt => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Draw Comic Popups
+      state.popups.forEach(pop => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pop.life);
+        ctx.font = 'bold 20px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#ffffff';
+        ctx.strokeText(pop.text, pop.x, pop.y);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    // --- Game Loop ---
+    let lastTime = 0;
+    function gameLoop(timestamp) {
+      const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0.016);
+      lastTime = timestamp;
+
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // --- Event Listeners ---
+    canvas.addEventListener('mousedown', startAim);
+    window.addEventListener('mousemove', moveAim);
+    window.addEventListener('mouseup', releaseAim);
+
+    canvas.addEventListener('touchstart', startAim, { passive: false });
+    window.addEventListener('touchmove', moveAim, { passive: false });
+    window.addEventListener('touchend', releaseAim, { passive: false });
+
+    btnWater.addEventListener('click', () => selectBalloon('water'));
+    btnIron.addEventListener('click', () => selectBalloon('iron'));
+    btnSteel.addEventListener('click', () => selectBalloon('steel'));
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === '1') selectBalloon('water');
+      if (e.key === '2') selectBalloon('iron');
+      if (e.key === '3' && state.steelUnlocked) selectBalloon('steel');
+    });
+
+    btnMute.addEventListener('click', () => {
+      Sound.muted = !Sound.muted;
+      btnMute.textContent = Sound.muted ? '🔇' : '🔊';
+    });
+
+    btnMenu.addEventListener('click', () => {
+      state.paused = true;
+      updateUI();
+      menuModal.classList.remove('hidden');
+    });
+
+    btnCloseMenu.addEventListener('click', () => {
+      state.paused = false;
+      menuModal.classList.add('hidden');
+    });
+
+    btnResume.addEventListener('click', () => {
+      state.paused = false;
+      menuModal.classList.add('hidden');
+    });
+
+    btnRestartLevel.addEventListener('click', () => {
+      loadLevel(state.level);
+    });
+
+    btnJumpGo.addEventListener('click', () => {
+      const val = parseInt(levelJumpInput.value, 10);
+      if (!isNaN(val)) {
+        loadLevel(Math.max(1, Math.min(MAX_LEVEL, val)));
+      }
+    });
+
+    document.querySelectorAll('.quick-jump-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const lv = parseInt(btn.getAttribute('data-lv'), 10);
+        loadLevel(lv);
+      });
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // --- Initialize Game on Window Load ---
+    window.onload = function() {
+      resizeCanvas();
+      loadLevel(1);
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

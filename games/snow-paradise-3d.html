@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Snow Paradise 3D — Skiing &amp; Snowboarding Adventure</title>
+  <!-- Tailwind CSS for crisp, responsive UI -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 for 3D rendering -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #87ceeb;
+      font-family: 'Fredoka', 'Inter', sans-serif;
+    }
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Glassmorphic kid-friendly HUD cards */
+    .hud-card {
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Radial Sport Wheel */
+    .wheel-container {
+      position: relative;
+      width: 156px;
+      height: 156px;
+      filter: drop-shadow(0 8px 20px rgba(0,0,0,0.35));
+      transition: transform 0.2s ease;
+    }
+    @media (max-width: 640px) {
+      .wheel-container { width: 124px; height: 124px; }
+    }
+    .wheel-slice {
+      cursor: pointer;
+      transition: transform 0.16s ease, filter 0.16s ease;
+      transform-origin: 100px 100px;
+    }
+    .wheel-slice:hover {
+      filter: brightness(1.18);
+    }
+    .wheel-slice.active {
+      filter: brightness(1.22) drop-shadow(0 0 6px rgba(255,255,255,0.8));
+    }
+
+    /* Floating Trick Popups */
+    @keyframes trickPop {
+      0%   { opacity: 0; transform: translate(-50%, 16px) scale(0.7); }
+      18%  { opacity: 1; transform: translate(-50%, -6px) scale(1.12); }
+      35%  { opacity: 1; transform: translate(-50%, -12px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -56px) scale(0.95); }
+    }
+    .trick-popup {
+      position: fixed;
+      left: 50%;
+      top: 32%;
+      pointer-events: none;
+      z-index: 40;
+      animation: trickPop 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      text-shadow: 0 3px 10px rgba(0,0,0,0.55);
+      white-space: nowrap;
+    }
+
+    /* Bubbly game buttons */
+    .game-btn {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border: 2px solid rgba(255,255,255,0.65);
+      box-shadow: 0 4px 0 #0369a1, 0 8px 16px rgba(0,0,0,0.25);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .game-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0369a1, 0 3px 8px rgba(0,0,0,0.2);
+    }
+
+    /* Minimap cursor */
+    #minimap-wrapper:hover {
+      transform: scale(1.03);
+      border-color: #38bdf8;
+    }
+    #full-map-canvas {
+      cursor: crosshair;
+    }
+
+    /* Scrollbar for map modal */
+    .custom-scroll::-webkit-scrollbar { width: 8px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(255,255,255,0.08); border-radius: 99px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(56,189,248,0.6); border-radius: 99px; }
+  </style>
+</head>
+<body>
+
+  <!-- 3D Viewport -->
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+  </div>
+
+  <!-- TOP-LEFT: Minimap + Map Title -->
+  <div class="fixed top-3 left-3 z-20 flex flex-col gap-2">
+    <div id="minimap-wrapper" onclick="toggleMapModal(true)" title="Click or press M to open Map & Fast Travel"
+         class="hud-card rounded-2xl p-1.5 cursor-pointer transition-all duration-150 relative w-32 h-32 sm:w-40 sm:h-40">
+      <canvas id="minimap-canvas" width="160" height="160" class="w-full h-full rounded-xl block"></canvas>
+      <div class="absolute bottom-2 left-2 right-2 flex items-center justify-between pointer-events-none">
+        <span class="bg-slate-900/80 text-white text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full border border-white/20">
+          🗺️ Map [M]
+        </span>
+      </div>
+    </div>
+    <!-- Current Map Badge -->
+    <div class="hud-card rounded-xl px-3 py-1.5 text-white max-w-[180px] sm:max-w-[220px]">
+      <div class="text-[11px] uppercase tracking-wider text-sky-300 font-bold" id="hud-map-level">Map 1 / 10</div>
+      <div class="text-sm sm:text-base font-bold leading-tight truncate" id="hud-map-name">Bunny Slope Meadow</div>
+      <div class="text-xs text-amber-300 mt-0.5" id="hud-map-stars">★☆☆☆☆☆☆☆☆</div>
+    </div>
+  </div>
+
+  <!-- TOP-CENTER: Score, Speed, Altitude & Status -->
+  <div class="fixed top-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 pointer-events-none">
+    <div class="hud-card rounded-2xl px-4 py-2 flex items-center gap-4 sm:gap-6 text-white">
+      <div class="text-center">
+        <div class="text-[10px] uppercase tracking-wider text-sky-300 font-bold">Score</div>
+        <div class="text-lg sm:text-2xl font-bold text-amber-300 leading-none" id="hud-score">0</div>
+      </div>
+      <div class="w-px h-7 bg-white/20"></div>
+      <div class="text-center">
+        <div class="text-[10px] uppercase tracking-wider text-sky-300 font-bold">Speed</div>
+        <div class="text-lg sm:text-2xl font-bold leading-none"><span id="hud-speed">0</span> <span class="text-xs font-normal text-sky-200">km/h</span></div>
+      </div>
+      <div class="w-px h-7 bg-white/20 hidden sm:block"></div>
+      <div class="text-center hidden sm:block">
+        <div class="text-[10px] uppercase tracking-wider text-sky-300 font-bold">Altitude</div>
+        <div class="text-lg sm:text-2xl font-bold leading-none"><span id="hud-alt">0</span> <span class="text-xs font-normal text-sky-200">m</span></div>
+      </div>
+    </div>
+
+    <!-- Dynamic Status Pills (Parachute / Running / Camera Zoom / Map 10 Banner) -->
+    <div class="flex flex-wrap justify-center gap-1.5">
+      <span id="pill-mode" class="bg-sky-600/90 text-white text-xs font-bold px-3 py-0.5 rounded-full border border-white/40 shadow">
+        🏂 Snowboard
+      </span>
+      <span id="pill-zoom" class="bg-slate-900/75 text-sky-200 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-white/20">
+        📷 Zoom: Medium [L]
+      </span>
+      <span id="pill-chute" class="hidden bg-pink-500/90 text-white text-xs font-bold px-3 py-0.5 rounded-full border border-white/50 animate-pulse">
+        🪂 PARACHUTE OPEN!
+      </span>
+      <span id="pill-run" class="hidden bg-emerald-500/90 text-white text-xs font-bold px-3 py-0.5 rounded-full border border-white/50">
+        🏃 RUNNING [R]
+      </span>
+    </div>
+
+    <!-- Map 10 Wingsuit-Only Controls Banner -->
+    <div id="wingsuit-banner" class="hidden hud-card rounded-xl px-3.5 py-1.5 text-center text-xs sm:text-sm text-amber-200 border-amber-300/60 max-w-md">
+      🦅 <strong class="text-white">WINGSUIT CLIFF JUMP!</strong> Jump off with <b>Space</b> • <b>PgUp/PgDn</b> Glide • <b>Hold F + PgUp/PgDn</b> Flips • <b>←/→</b> Steer • <b>Space</b> in air = 🪂 Parachute!
+    </div>
+  </div>
+
+  <!-- TOP-RIGHT: Interactive Sport / Gear Selection Wheel -->
+  <div class="fixed top-3 right-3 z-20 flex flex-col items-end gap-2">
+    <div class="wheel-container" id="gear-wheel-wrap">
+      <svg id="gear-wheel-svg" viewBox="0 0 200 200" class="w-full h-full">
+        <!-- Slices generated by JS for crisp geometry -->
+      </svg>
+      <!-- Center Hub -->
+      <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-slate-900/90 border-2 border-white/70 flex flex-col items-center justify-center shadow-lg">
+          <span id="wheel-center-icon" class="text-lg sm:text-xl leading-none">🏂</span>
+          <span class="text-[8px] sm:text-[9px] text-sky-300 font-bold uppercase tracking-tight">Gear</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Wingsuit Only Lock Notice -->
+    <div id="wheel-lock-badge" class="hidden bg-amber-500/95 text-slate-950 text-[11px] font-bold px-2.5 py-1 rounded-full shadow border border-white">
+      🦅 Wingsuit-Only Map!
+    </div>
+
+    <!-- Quick Utility Buttons -->
+    <div class="flex items-center gap-1.5">
+      <button onclick="cycleCameraZoom()" title="Zoom Camera [L]"
+              class="hud-card hover:bg-sky-600/80 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl transition">
+        📷 [L]
+      </button>
+      <button onclick="toggleMute()" id="btn-mute" title="Toggle Sound"
+              class="hud-card hover:bg-sky-600/80 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl transition">
+        🔊
+      </button>
+      <button onclick="toggleControlsHelp()" title="Show/Hide Controls"
+              class="hud-card hover:bg-sky-600/80 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl transition">
+        ❓ Controls
+      </button>
+    </div>
+  </div>
+
+  <!-- BOTTOM-LEFT: Compact Toggleable Controls Help Panel -->
+  <div id="controls-panel" class="fixed bottom-3 left-3 z-20 hud-card rounded-2xl p-3 text-white text-xs max-w-[290px] sm:max-w-[330px] transition-all">
+    <div class="flex items-center justify-between mb-1.5 border-b border-white/15 pb-1">
+      <span class="font-bold text-sky-300 text-sm">🎮 Snow Paradise Controls</span>
+      <button onclick="toggleControlsHelp()" class="text-white/70 hover:text-white font-bold px-1">✕</button>
+    </div>
+    <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] leading-snug">
+      <div><kbd class="bg-white/20 px-1 rounded">W</kbd> Move / Throttle</div>
+      <div><kbd class="bg-white/20 px-1 rounded">←</kbd><kbd class="bg-white/20 px-1 rounded">→</kbd> Turn / Steer</div>
+      <div><kbd class="bg-white/20 px-1 rounded">Space</kbd> Jump / 🪂 Chute</div>
+      <div><kbd class="bg-white/20 px-1 rounded">↑</kbd><kbd class="bg-white/20 px-1 rounded">↓</kbd> Front / Back Flip</div>
+      <div><kbd class="bg-white/20 px-1 rounded">L-Shift</kbd> Left Grab</div>
+      <div><kbd class="bg-white/20 px-1 rounded">R-Shift</kbd> Right Grab</div>
+      <div><kbd class="bg-white/20 px-1 rounded">R</kbd> Run (On Foot)</div>
+      <div><kbd class="bg-white/20 px-1 rounded">L</kbd> Camera Zoom</div>
+      <div><kbd class="bg-white/20 px-1 rounded">M</kbd> Map &amp; Fast Travel</div>
+      <div><kbd class="bg-white/20 px-1 rounded">1-5</kbd> Quick Gear</div>
+    </div>
+    <div class="mt-1.5 pt-1.5 border-t border-white/15 text-[11px] text-amber-200">
+      <b>🦅 Wingsuit:</b> <kbd class="bg-white/20 px-1 rounded">PgUp</kbd>/<kbd class="bg-white/20 px-1 rounded">PgDn</kbd> Glide • Hold <kbd class="bg-white/20 px-1 rounded">F</kbd> + <kbd class="bg-white/20 px-1 rounded">PgUp/PgDn</kbd> Flips • <kbd class="bg-white/20 px-1 rounded">←/→</kbd> Steer
+    </div>
+  </div>
+
+  <!-- BOTTOM-RIGHT: Mobile / Touch Quick Controls (visible on touch/small screens) -->
+  <div class="fixed bottom-3 right-3 z-20 flex sm:hidden flex-col items-end gap-2">
+    <div class="flex gap-2">
+      <button onpointerdown="keys.w=true" onpointerup="keys.w=false" onpointerleave="keys.w=false"
+              class="game-btn text-white font-bold px-4 py-2.5 rounded-2xl text-sm">▲ GO</button>
+      <button onclick="triggerJumpOrParachute()"
+              class="game-btn text-white font-bold px-4 py-2.5 rounded-2xl text-sm">⬆ JUMP / 🪂</button>
+    </div>
+    <div class="flex gap-2">
+      <button onpointerdown="keys.ArrowLeft=true" onpointerup="keys.ArrowLeft=false" onpointerleave="keys.ArrowLeft=false"
+              class="game-btn text-white font-bold px-5 py-2.5 rounded-2xl text-base">◀</button>
+      <button onpointerdown="keys.ArrowRight=true" onpointerup="keys.ArrowRight=false" onpointerleave="keys.ArrowRight=false"
+              class="game-btn text-white font-bold px-5 py-2.5 rounded-2xl text-base">▶</button>
+    </div>
+  </div>
+
+  <!-- FULL MAP & FAST TRAVEL MODAL (Opened with M or clicking Minimap) -->
+  <div id="map-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-md p-3 sm:p-6">
+    <div class="hud-card rounded-3xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden border-2 border-sky-300/50">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-5 py-3.5 bg-slate-900/70 border-b border-white/15">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+            🏔️ Snow Paradise — World Map &amp; Fast Travel
+          </h2>
+          <p class="text-xs sm:text-sm text-sky-200">
+            Click anywhere on the map to <b>Fast Travel</b> there instantly, or choose one of the 10 snowy mountain regions!
+          </p>
+        </div>
+        <button onclick="toggleMapModal(false)"
+                class="bg-rose-500 hover:bg-rose-600 text-white font-bold px-4 py-2 rounded-xl shadow transition">
+          Close [M]
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="flex-1 overflow-y-auto custom-scroll p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left: Clickable Fast Travel Map -->
+        <div class="lg:col-span-7 flex flex-col items-center">
+          <div class="relative w-full max-w-[460px] aspect-square rounded-2xl overflow-hidden border-2 border-sky-300/60 shadow-2xl bg-slate-900">
+            <canvas id="full-map-canvas" width="460" height="460" class="w-full h-full block"></canvas>
+            <div class="absolute top-3 left-3 bg-slate-900/80 text-white text-xs font-bold px-3 py-1 rounded-full border border-white/25 pointer-events-none">
+              🎯 Click anywhere to Fast Travel!
+            </div>
+          </div>
+          <!-- Legend -->
+          <div class="flex flex-wrap justify-center gap-3 mt-3 text-xs text-sky-100">
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block border border-white"></span> You</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-400 inline-block"></span> Jump Ramp</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Pine Trees</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-red-500 inline-block"></span> Lodge / Flag</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-yellow-300 inline-block"></span> Sky Ring (Map 10)</span>
+          </div>
+        </div>
+
+        <!-- Right: 10 Mountain Maps Selector -->
+        <div class="lg:col-span-5 flex flex-col">
+          <h3 class="text-sm uppercase tracking-wider text-sky-300 font-bold mb-2">Select Mountain Region (1–10)</h3>
+          <div id="map-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 overflow-y-auto custom-scroll pr-1 max-h-[440px]">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trick Popup Container -->
+  <div id="trick-container"></div>
+
+<script>
+/* ============================================================================
+   SNOW PARADISE 3D — COMPLETE SINGLE-FILE GAME ENGINE
+   Built with Three.js r128 + Web Audio API
+   ============================================================================ */
+
+// -----------------------------
+// 1. WEB AUDIO SYNTHESIZER (Kid-Friendly Cheerful Sound Effects)
+// -----------------------------
+const SoundFX = (() => {
+  let ctx = null;
+  let muted = false;
+
+  function ensureCtx() {
+    if (!ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) ctx = new AudioCtx();
+    }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+
+  function playTone(freq, endFreq, duration, type = 'sine', gainVal = 0.14) {
+    if (muted) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, c.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), c.currentTime + duration);
+    gain.gain.setValueAtTime(gainVal, c.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start();
+    osc.stop(c.currentTime + duration);
+  }
+
+  return {
+    toggleMute() {
+      muted = !muted;
+      return muted;
+    },
+    isMuted() { return muted; },
+    jump() { playTone(260, 560, 0.18, 'triangle', 0.15); },
+    trick() {
+      playTone(523, 784, 0.14, 'sine', 0.13);
+      setTimeout(() => playTone(784, 1046, 0.18, 'triangle', 0.13), 80);
+    },
+    ring() {
+      playTone(587, 880, 0.14, 'sine', 0.15);
+      setTimeout(() => playTone(880, 1175, 0.18, 'sine', 0.15), 90);
+      setTimeout(() => playTone(1175, 1568, 0.25, 'triangle', 0.14), 180);
+    },
+    chute() { playTone(180, 420, 0.24, 'sine', 0.14); },
+    poof() { playTone(170, 65, 0.22, 'sawtooth', 0.09); },
+    click() { playTone(600, 740, 0.07, 'sine', 0.09); },
+    teleport() {
+      playTone(330, 880, 0.22, 'sine', 0.12);
+      setTimeout(() => playTone(660, 1320, 0.2, 'triangle', 0.1), 100);
+    }
+  };
+})();
+
+// -----------------------------
+// 2. GAME CONFIGURATION & 10 SNOWY MOUNTAIN MAPS
+// -----------------------------
+const WORLD_SIZE = 900; // -450 to +450 on X and Z
+const HALF_WORLD = WORLD_SIZE / 2;
+
+const GEAR_MODES = [
+  { id: 'snowboard',  name: 'Snowboard',  icon: '🏂', color: '#0ea5e9', key: '1' },
+  { id: 'skis',       name: 'Skis',       icon: '⛷️', color: '#ef4444', key: '2' },
+  { id: 'foot',       name: 'On Foot',    icon: '🥾', color: '#10b981', key: '3' },
+  { id: 'snowmobile', name: 'Snowmobile', icon: '🛷', color: '#f59e0b', key: '4' },
+  { id: 'wingsuit',   name: 'Wingsuit',   icon: '🦅', color: '#8b5cf6', key: '5' }
+];
+
+const MAPS = [
+  {
+    id: 1, name: 'Bunny Slope Meadow', difficulty: 1, wingsuitOnly: false,
+    slope: 0.08, roughness: 4, ridgeAmp: 6, sky: 0x87ceeb, fog: 0xcbeeff, sunColor: 0xfff8e7,
+    treeCount: 75, rampCount: 8, seed: 11, desc: 'Gentle sunny snow hills — perfect for learning tricks!'
+  },
+  {
+    id: 2, name: 'Pine Ridge Valley', difficulty: 2, wingsuitOnly: false,
+    slope: 0.12, roughness: 7, ridgeAmp: 10, sky: 0x7ec8f2, fog: 0xc4e6ff, sunColor: 0xfff5dc,
+    treeCount: 110, rampCount: 10, seed: 22, desc: 'Rolling pine-lined trails with playful wooden jumps.'
+  },
+  {
+    id: 3, name: 'Frosty Pines', difficulty: 3, wingsuitOnly: false,
+    slope: 0.16, roughness: 10, ridgeAmp: 14, sky: 0x6cb8eb, fog: 0xbbe0fa, sunColor: 0xffefc8,
+    treeCount: 130, rampCount: 12, seed: 33, desc: 'Crisp forest runs with faster downhill carving.'
+  },
+  {
+    id: 4, name: 'Glacier Bowl', difficulty: 4, wingsuitOnly: false,
+    slope: 0.21, roughness: 13, ridgeAmp: 19, sky: 0x5aa9e6, fog: 0xb2d8f7, sunColor: 0xffe8b5,
+    treeCount: 100, rampCount: 14, seed: 44, desc: 'Wide icy bowl with big air kickers and high ridges.'
+  },
+  {
+    id: 5, name: 'Icicle Canyon', difficulty: 5, wingsuitOnly: false,
+    slope: 0.26, roughness: 17, ridgeAmp: 25, sky: 0xf4a261, fog: 0xf6c9a0, sunColor: 0xffd199,
+    treeCount: 95, rampCount: 14, seed: 55, desc: 'Golden-hour mountain canyon with steep chutes.'
+  },
+  {
+    id: 6, name: 'Avalanche Pass', difficulty: 6, wingsuitOnly: false,
+    slope: 0.31, roughness: 21, ridgeAmp: 30, sky: 0x94a3b8, fog: 0xcbd5e1, sunColor: 0xf1f5f9,
+    treeCount: 85, rampCount: 15, seed: 66, desc: 'Rugged alpine pass with deep drops and fast snow.'
+  },
+  {
+    id: 7, name: 'Blizzard Peak', difficulty: 7, wingsuitOnly: false,
+    slope: 0.36, roughness: 25, ridgeAmp: 36, sky: 0x64748b, fog: 0x94a3b8, sunColor: 0xe2e8f0,
+    treeCount: 80, rampCount: 16, seed: 77, desc: 'Steep snowy peaks with thrilling high-speed descents.'
+  },
+  {
+    id: 8, name: 'Summit Spine', difficulty: 8, wingsuitOnly: false,
+    slope: 0.42, roughness: 29, ridgeAmp: 42, sky: 0x3b4d71, fog: 0x647a9e, sunColor: 0xffd6a5,
+    treeCount: 65, rampCount: 16, seed: 88, desc: 'Twilight alpine ridge with massive vertical drops.'
+  },
+  {
+    id: 9, name: 'Mount Summit Extreme', difficulty: 9, wingsuitOnly: false,
+    slope: 0.49, roughness: 34, ridgeAmp: 50, sky: 0x1e293b, fog: 0x475569, sunColor: 0xa5f3fc,
+    treeCount: 55, rampCount: 18, seed: 99, desc: 'Aurora-lit extreme mountain for fearless pros!'
+  },
+  {
+    id: 10, name: 'Sky Piercer Cliffs', difficulty: 10, wingsuitOnly: true,
+    slope: 0.0, roughness: 12, ridgeAmp: 30, sky: 0x38bdf8, fog: 0xbae6fd, sunColor: 0xfffbeb,
+    treeCount: 90, rampCount: 1, seed: 100, desc: 'WINGSUIT ONLY! Leap off the mega cliff & fly through Sky Rings!'
+  }
+];
+
+// -----------------------------
+// 3. GLOBAL GAME STATE
+// -----------------------------
+let scene, camera, renderer, dirLight, hemiLight;
+let terrainMesh, worldGroup, snowParticles, trailGroup;
+let playerGroup, gearMeshes = {}, parachuteMesh, armL, armR, legL, legR;
+let currentMap = MAPS[0];
+let currentGear = 'snowboard';
+let score = 0;
+let isMapModalOpen = false;
+let isControlsVisible = true;
+
+// Camera Zoom Levels (cycled with L key)
+const ZOOM_LEVELS = [
+  { name: 'Close',  dist: 8.5,  height: 3.6 },
+  { name: 'Medium', dist: 14.0, height: 5.8 },
+  { name: 'Far',    dist: 22.0, height: 9.2 },
+  { name: 'Wide',   dist: 33.0, height: 14.5 }
+];
+let zoomIndex = 1;
+let smoothCamDist = ZOOM_LEVELS[1].dist;
+let smoothCamHeight = ZOOM_LEVELS[1].height;
+
+// Player Physics State
+const player = {
+  x: 0, y: 0, z: -340,
+  vx: 0, vy: 0, vz: 0,
+  yaw: 0,          // Facing direction (0 = +Z downhill)
+  pitch: 0,        // Flip / wingsuit pitch
+  roll: 0,         // Carving / banking roll
+  grounded: true,
+  parachuteOpen: false,
+  running: false,
+  tumbleTimer: 0,
+  flipAccum: 0,
+  grabLeft: false,
+  grabRight: false,
+  grabAwardedL: false,
+  grabAwardedR: false,
+  airTime: 0,
+  walkCycle: 0
+};
+
+// World Objects for collision / minimap
+let mapRamps = [];
+let mapTrees = [];
+let mapLodges = [];
+let mapRings = [];
+let trailParticles = [];
+
+// Keyboard Input State
+const keys = {};
+
+// -----------------------------
+// 4. DETERMINISTIC NOISE & TERRAIN HEIGHT
+// -----------------------------
+function hash2(x, z, seed) {
+  const n = Math.sin(x * 127.1 + z * 311.7 + seed * 74.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+
+function getTerrainHeight(x, z, map = currentMap) {
+  if (map.wingsuitOnly) {
+    // Map 10: Dramatic High Launch Cliff at z < -280, dropping into a deep valley!
+    const cliffEdge = -285 + Math.sin(x * 0.015) * 18;
+    const distFromCliff = z - cliffEdge;
+    let baseH = 0;
+    if (distFromCliff < 0) {
+      // High snowy launch plateau
+      baseH = 260 + Math.sin(x * 0.02) * 3 - Math.max(0, (-340 - z) * 0.08);
+      // Slight launch runway dip near x=0
+      if (Math.abs(x) < 28 && z > -350) {
+        baseH = 260 - (z + 350) * 0.09;
+      }
+    } else if (distFromCliff < 45) {
+      // Steep sheer cliff drop
+      const t = distFromCliff / 45;
+      const smooth = t * t * (3 - 2 * t);
+      baseH = 260 * (1 - smooth) + 18 * smooth;
+    } else {
+      // Deep alpine valley floor with flanking canyon walls
+      const wall = Math.pow(Math.abs(x) / 260, 2.2) * 140;
+      const hills = Math.sin(x * 0.018) * Math.cos(z * 0.018) * 14 + Math.sin(z * 0.008) * 8;
+      baseH = 14 + hills + wall;
+    }
+    return baseH;
+  }
+
+  // Maps 1-9: Downhill snowy mountain from z = -450 (top) to z = +450 (bottom)
+  const s = map.seed;
+  // Base downhill slope (higher at negative Z, lower at positive Z)
+  const downhill = (HALF_WORLD - z) * map.slope;
+  // Valley walls on left and right edges so player stays in a scenic alpine bowl
+  const sideWall = Math.pow(Math.abs(x) / (HALF_WORLD * 0.85), 2.4) * (30 + map.difficulty * 8);
+  // Multi-frequency mountain ridges & moguls
+  const ridge1 = Math.sin(x * 0.014 + s) * Math.cos(z * 0.011 + s * 0.5) * map.ridgeAmp;
+  const ridge2 = Math.sin(x * 0.032 - z * 0.025 + s * 2) * map.roughness * 0.6;
+  const moguls = Math.sin(x * 0.07 + s) * Math.sin(z * 0.07 - s) * (map.roughness * 0.22);
+
+  return Math.max(0, downhill + sideWall + ridge1 + ridge2 + moguls);
+}
+
+function getTerrainNormal(x, z, map = currentMap) {
+  const eps = 1.5;
+  const hL = getTerrainHeight(x - eps, z, map);
+  const hR = getTerrainHeight(x + eps, z, map);
+  const hD = getTerrainHeight(x, z - eps, map);
+  const hU = getTerrainHeight(x, z + eps, map);
+  const n = new THREE.Vector3(hL - hR, 2 * eps, hD - hU).normalize();
+  return n;
+}
+
+// -----------------------------
+// 5. BUILD 3D PLAYER & 5 GEAR MODES + PARACHUTE
+// -----------------------------
+function buildPlayer() {
+  playerGroup = new THREE.Group();
+
+  // Character Body (Kid-friendly colorful winter outfit)
+  const bodyGroup = new THREE.Group();
+  playerGroup.add(bodyGroup);
+
+  const jacketMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.5 });
+  const pantsMat  = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+  const skinMat   = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.6 });
+  const helmetMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.35 });
+  const goggleMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.6, roughness: 0.2 });
+
+  // Torso
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.05, 0.5), jacketMat);
+  torso.position.y = 1.35;
+  torso.castShadow = true;
+  bodyGroup.add(torso);
+
+  // Scarf
+  const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.2, 0.56), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+  scarf.position.y = 1.88;
+  bodyGroup.add(scarf);
+
+  // Head + Helmet + Goggles
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 12), skinMat);
+  head.position.y = 2.22;
+  head.castShadow = true;
+  bodyGroup.add(head);
+
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.39, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), helmetMat);
+  helmet.position.y = 2.26;
+  bodyGroup.add(helmet);
+
+  const goggles = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.18, 0.2), goggleMat);
+  goggles.position.set(0, 2.25, 0.28);
+  bodyGroup.add(goggles);
+
+  // Arms
+  armL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.8, 0.24), jacketMat);
+  armL.position.set(-0.58, 1.38, 0);
+  armL.castShadow = true;
+  bodyGroup.add(armL);
+
+  armR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.8, 0.24), jacketMat);
+  armR.position.set(0.58, 1.38, 0);
+  armR.castShadow = true;
+  bodyGroup.add(armR);
+
+  // Legs
+  legL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.82, 0.32), pantsMat);
+  legL.position.set(-0.22, 0.45, 0);
+  legL.castShadow = true;
+  bodyGroup.add(legL);
+
+  legR = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.82, 0.32), pantsMat);
+  legR.position.set(0.22, 0.45, 0);
+  legR.castShadow = true;
+  bodyGroup.add(legR);
+
+  // --- GEAR 1: SNOWBOARD ---
+  const sbGroup = new THREE.Group();
+  const board = new THREE.Mesh(
+    new THREE.BoxGeometry(0.68, 0.1, 2.55),
+    new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.3 })
+  );
+  board.position.y = 0.08;
+  board.castShadow = true;
+  const stripe = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.11, 2.1),
+    new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.3 })
+  );
+  stripe.position.y = 0.085;
+  sbGroup.add(board, stripe);
+  playerGroup.add(sbGroup);
+  gearMeshes.snowboard = sbGroup;
+
+  // --- GEAR 2: SKIS + POLES ---
+  const skiGroup = new THREE.Group();
+  const skiMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3 });
+  const skiL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.08, 2.7), skiMat);
+  skiL.position.set(-0.24, 0.06, 0.1);
+  skiL.castShadow = true;
+  const skiR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.08, 2.7), skiMat);
+  skiR.position.set(0.24, 0.06, 0.1);
+  skiR.castShadow = true;
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5 });
+  const poleL = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 6), poleMat);
+  poleL.position.set(-0.65, 0.85, 0.15);
+  poleL.rotation.x = 0.25;
+  const poleR = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 6), poleMat);
+  poleR.position.set(0.65, 0.85, 0.15);
+  poleR.rotation.x = 0.25;
+  skiGroup.add(skiL, skiR, poleL, poleR);
+  playerGroup.add(skiGroup);
+  gearMeshes.skis = skiGroup;
+
+  // --- GEAR 3: ON FOOT (Winter Boots) ---
+  const footGroup = new THREE.Group();
+  const bootMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.8 });
+  const bootL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.46), bootMat);
+  bootL.position.set(-0.22, 0.11, 0.06);
+  const bootR = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.46), bootMat);
+  bootR.position.set(0.22, 0.11, 0.06);
+  footGroup.add(bootL, bootR);
+  playerGroup.add(footGroup);
+  gearMeshes.foot = footGroup;
+
+  // --- GEAR 4: SNOWMOBILE ---
+  const smGroup = new THREE.Group();
+  const smBody = new THREE.Mesh(
+    new THREE.BoxGeometry(1.35, 0.72, 2.7),
+    new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35 })
+  );
+  smBody.position.set(0, 0.62, 0.1);
+  smBody.castShadow = true;
+  const smHood = new THREE.Mesh(
+    new THREE.BoxGeometry(1.1, 0.45, 1.15),
+    new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3 })
+  );
+  smHood.position.set(0, 0.92, 0.85);
+  const smWindshield = new THREE.Mesh(
+    new THREE.BoxGeometry(0.95, 0.48, 0.12),
+    new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.75 })
+  );
+  smWindshield.position.set(0, 1.32, 0.45);
+  smWindshield.rotation.x = -0.45;
+  const smTread = new THREE.Mesh(
+    new THREE.BoxGeometry(0.9, 0.32, 1.7),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 })
+  );
+  smTread.position.set(0, 0.18, -0.35);
+  const smSkiL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 1.4), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+  smSkiL.position.set(-0.62, 0.08, 1.15);
+  const smSkiR = smSkiL.clone();
+  smSkiR.position.x = 0.62;
+  const headlight = new THREE.Mesh(
+    new THREE.BoxGeometry(0.5, 0.2, 0.1),
+    new THREE.MeshBasicMaterial({ color: 0xfef08a })
+  );
+  headlight.position.set(0, 0.92, 1.44);
+  smGroup.add(smBody, smHood, smWindshield, smTread, smSkiL, smSkiR, headlight);
+  playerGroup.add(smGroup);
+  gearMeshes.snowmobile = smGroup;
+
+  // --- GEAR 5: WINGSUIT ---
+  const wsGroup = new THREE.Group();
+  const wingMat = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, side: THREE.DoubleSide, roughness: 0.4 });
+  const wingTrim = new THREE.MeshStandardMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, roughness: 0.4 });
+  // Left & Right arm wings
+  const wingGeo = new THREE.BufferGeometry();
+  const wingVerts = new Float32Array([
+    -0.4, 1.75, 0,   -1.85, 1.45, -0.15,   -0.35, 0.65, 0,
+     0.4, 1.75, 0,    1.85, 1.45, -0.15,    0.35, 0.65, 0
+  ]);
+  wingGeo.setAttribute('position', new THREE.BufferAttribute(wingVerts, 3));
+  wingGeo.computeVertexNormals();
+  const armWings = new THREE.Mesh(wingGeo, wingMat);
+  // Leg wing membrane
+  const legWing = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.72), wingTrim);
+  legWing.position.set(0, 0.48, -0.05);
+  wsGroup.add(armWings, legWing);
+  playerGroup.add(wsGroup);
+  gearMeshes.wingsuit = wsGroup;
+
+  // --- PARACHUTE CANOPY (Bright Rainbow Dome + Lines) ---
+  parachuteMesh = new THREE.Group();
+  const chuteColors = [0xef4444, 0xf59e0b, 0x10b981, 0x38bdf8, 0xa855f7];
+  const segCount = 5;
+  for (let i = 0; i < segCount; i++) {
+    const startA = (i / segCount) * Math.PI * 2;
+    const lenA = (1 / segCount) * Math.PI * 2;
+    const canopySeg = new THREE.Mesh(
+      new THREE.SphereGeometry(3.2, 8, 8, startA, lenA, 0, Math.PI * 0.48),
+      new THREE.MeshStandardMaterial({ color: chuteColors[i], side: THREE.DoubleSide, roughness: 0.5 })
+    );
+    canopySeg.position.y = 5.2;
+    parachuteMesh.add(canopySeg);
+  }
+  // Suspension lines
+  const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff });
+  [[-2.2, 5.2, 0], [2.2, 5.2, 0], [0, 5.2, -2.2], [0, 5.2, 2.2]].forEach(pt => {
+    const geo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 1.8, 0),
+      new THREE.Vector3(pt[0], pt[1], pt[2])
+    ]);
+    parachuteMesh.add(new THREE.Line(geo, lineMat));
+  });
+  parachuteMesh.visible = false;
+  playerGroup.add(parachuteMesh);
+
+  scene.add(playerGroup);
+  updateGearVisuals();
+}
+
+function updateGearVisuals() {
+  Object.keys(gearMeshes).forEach(k => {
+    gearMeshes[k].visible = (k === currentGear);
+  });
+  // Slight visual lift when riding snowmobile
+  const modeInfo = GEAR_MODES.find(g => g.id === currentGear);
+  document.getElementById('pill-mode').textContent = `${modeInfo.icon} ${modeInfo.name}`;
+  document.getElementById('wheel-center-icon').textContent = modeInfo.icon;
+  renderGearWheel();
+}
+
+function selectGear(gearId, silent = false) {
+  if (currentMap.wingsuitOnly && gearId !== 'wingsuit') {
+    showTrickPopup('🦅 WINGSUIT ONLY MAP!', '#fbbf24');
+    return;
+  }
+  currentGear = gearId;
+  if (gearId !== 'foot') {
+    player.running = false;
+    document.getElementById('pill-run').classList.add('hidden');
+  }
+  updateGearVisuals();
+  if (!silent) {
+    SoundFX.click();
+    const info = GEAR_MODES.find(g => g.id === gearId);
+    showTrickPopup(`${info.icon} ${info.name.toUpperCase()}!`, '#38bdf8');
+  }
+}
+
+// -----------------------------
+// 6. BUILD 3D TERRAIN & SCENERY FOR CURRENT MAP
+// -----------------------------
+function buildWorld(map) {
+  if (worldGroup) {
+    scene.remove(worldGroup);
+    worldGroup.traverse(obj => {
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material) {
+        if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+        else obj.material.dispose();
+      }
+    });
+  }
+
+  worldGroup = new THREE.Group();
+  mapRamps = [];
+  mapTrees = [];
+  mapLodges = [];
+  mapRings = [];
+
+  // Update Sky, Fog & Sun
+  scene.background = new THREE.Color(map.sky);
+  scene.fog = new THREE.FogExp2(map.fog, map.wingsuitOnly ? 0.0014 : 0.0022);
+  dirLight.color.setHex(map.sunColor);
+
+  // Terrain Mesh
+  const segs = 110;
+  const geo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, segs, segs);
+  geo.rotateX(-Math.PI / 2);
+
+  const pos = geo.attributes.position;
+  const colors = [];
+  const cSnow  = new THREE.Color(0xf8fafc);
+  const cIce   = new THREE.Color(0xcbe8ff);
+  const cRock  = new THREE.Color(0x64748b);
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const y = getTerrainHeight(x, z, map);
+    pos.setY(i, y);
+
+    // Vertex color based on slope & altitude
+    const norm = getTerrainNormal(x, z, map);
+    const steepness = 1 - norm.y;
+    const col = cSnow.clone();
+    if (steepness > 0.32) {
+      col.lerp(cRock, Math.min(1, (steepness - 0.32) * 3.5));
+    } else if (steepness > 0.14) {
+      col.lerp(cIce, (steepness - 0.14) * 3.0);
+    }
+    colors.push(col.r, col.g, col.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+
+  terrainMesh = new THREE.Mesh(
+    geo,
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.05 })
+  );
+  terrainMesh.receiveShadow = true;
+  worldGroup.add(terrainMesh);
+
+  // Pine Trees
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
+  const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 });
+  const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.8 });
+  const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
+
+  for (let i = 0; i < map.treeCount; i++) {
+    const rx = (hash2(i, 1, map.seed) - 0.5) * (WORLD_SIZE - 80);
+    const rz = (hash2(i, 2, map.seed) - 0.5) * (WORLD_SIZE - 80);
+    // Keep central spawn runway clear
+    if (Math.abs(rx) < 24 && rz < -260) continue;
+    const ry = getTerrainHeight(rx, rz, map);
+    const norm = getTerrainNormal(rx, rz, map);
+    if (norm.y < 0.72) continue; // Don't put trees on vertical cliffs
+
+    const scale = 0.8 + hash2(i, 3, map.seed) * 1.1;
+    const tree = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 2.2, 6), trunkMat);
+    trunk.position.y = 1.1;
+    const cone1 = new THREE.Mesh(new THREE.ConeGeometry(2.6, 4.5, 7), leafMat1);
+    cone1.position.y = 3.8;
+    const cone2 = new THREE.Mesh(new THREE.ConeGeometry(2.0, 4.0, 7), leafMat2);
+    cone2.position.y = 6.2;
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.8, 7), snowCapMat);
+    cap.position.y = 7.7;
+    tree.add(trunk, cone1, cone2, cap);
+    tree.position.set(rx, ry - 0.2, rz);
+    tree.scale.setScalar(scale);
+    worldGroup.add(tree);
+    mapTrees.push({ x: rx, z: rz });
+  }
+
+  // Wooden Jump Ramps
+  const rampMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.7 });
+  const stripeMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.5 });
+
+  if (map.wingsuitOnly) {
+    // Mega Cliff Launch Ramp at x=0, z=-295
+    const rx = 0, rz = -295;
+    const ry = getTerrainHeight(rx, rz, map);
+    const ramp = createRampMesh(rampMat, stripeMat, 14, 3.2, 18);
+    ramp.position.set(rx, ry, rz);
+    worldGroup.add(ramp);
+    mapRamps.push({ x: rx, z: rz, w: 14, l: 18, boost: 22 });
+
+    // Glowing Floating Sky Rings in the valley!
+    const ringMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.65, roughness: 0.2
+    });
+    const ringCoords = [
+      { x: 0,   y: 235, z: -210 },
+      { x: 35,  y: 205, z: -130 },
+      { x: -30, y: 175, z: -40 },
+      { x: 25,  y: 145, z: 60 },
+      { x: -20, y: 115, z: 160 },
+      { x: 10,  y: 80,  z: 260 },
+      { x: 0,   y: 45,  z: 350 }
+    ];
+    ringCoords.forEach(rc => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(11, 0.95, 10, 28), ringMat);
+      ring.position.set(rc.x, rc.y, rc.z);
+      worldGroup.add(ring);
+      mapRings.push({ x: rc.x, y: rc.y, z: rc.z, mesh: ring, collected: false });
+    });
+  } else {
+    for (let i = 0; i < map.rampCount; i++) {
+      const rx = (hash2(i, 10, map.seed) - 0.5) * (WORLD_SIZE - 180);
+      const rz = -300 + (i / map.rampCount) * 620;
+      const ry = getTerrainHeight(rx, rz, map);
+      const ramp = createRampMesh(rampMat, stripeMat, 8.5, 2.6, 12);
+      ramp.position.set(rx, ry, rz);
+      worldGroup.add(ramp);
+      mapRamps.push({ x: rx, z: rz, w: 8.5, l: 12, boost: 17 + map.difficulty * 0.8 });
+    }
+  }
+
+  // Cozy Mountain Lodge & Flags near spawn + bottom
+  const lodgePositions = map.wingsuitOnly
+    ? [{ x: -22, z: -345 }, { x: 0, z: 390 }]
+    : [{ x: -18, z: -345 }, { x: 22, z: 360 }];
+
+  lodgePositions.forEach(lp => {
+    const ly = getTerrainHeight(lp.x, lp.z, map);
+    const lodge = createLodgeMesh();
+    lodge.position.set(lp.x, ly, lp.z);
+    worldGroup.add(lodge);
+    mapLodges.push({ x: lp.x, z: lp.z });
+  });
+
+  scene.add(worldGroup);
+  preRenderMinimapBase();
+}
+
+function createRampMesh(woodMat, stripeMat, w, h, l) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), woodMat);
+  base.rotation.x = -0.22;
+  base.position.y = h * 0.35;
+  base.castShadow = true;
+  base.receiveShadow = true;
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(w, 0.25, 1.2), stripeMat);
+  lip.position.set(0, h * 0.82, l * 0.44);
+  g.add(base, lip);
+  return g;
+}
+
+function createLodgeMesh() {
+  const g = new THREE.Group();
+  const walls = new THREE.Mesh(
+    new THREE.BoxGeometry(9, 5.5, 7),
+    new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.8 })
+  );
+  walls.position.y = 2.75;
+  const roof = new THREE.Mesh(
+    new THREE.ConeGeometry(7.2, 4.2, 4),
+    new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.6 })
+  );
+  roof.position.y = 7.4;
+  roof.rotation.y = Math.PI / 4;
+  const win = new THREE.Mesh(
+    new THREE.BoxGeometry(2.2, 1.8, 7.2),
+    new THREE.MeshBasicMaterial({ color: 0xfef08a })
+  );
+  win.position.y = 2.9;
+  g.add(walls, roof, win);
+  return g;
+}
+
+// -----------------------------
+// 7. FALLING SNOW & SNOW SPRAY TRAIL
+// -----------------------------
+function buildSnowParticles() {
+  const count = 900;
+  const geo = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    positions[i * 3]     = (Math.random() - 0.5) * 180;
+    positions[i * 3 + 1] = Math.random() * 90;
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 180;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.75, transparent: true, opacity: 0.85 });
+  snowParticles = new THREE.Points(geo, mat);
+  scene.add(snowParticles);
+
+  trailGroup = new THREE.Group();
+  scene.add(trailGroup);
+}
+
+function spawnSnowSpray(x, y, z) {
+  if (trailParticles.length > 45) return;
+  const puff = new THREE.Mesh(
+    new THREE.SphereGeometry(0.32, 6, 6),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 })
+  );
+  puff.position.set(x + (Math.random() - 0.5) * 0.6, y + 0.2, z + (Math.random() - 0.5) * 0.6);
+  trailGroup.add(puff);
+  trailParticles.push({ mesh: puff, life: 0.45 });
+}
+
+// -----------------------------
+// 8. LOAD MAP & FAST TRAVEL
+// -----------------------------
+function loadMap(mapId) {
+  currentMap = MAPS.find(m => m.id === mapId) || MAPS[0];
+  buildWorld(currentMap);
+
+  // Update HUD
+  document.getElementById('hud-map-level').textContent = `Map ${currentMap.id} / 10`;
+  document.getElementById('hud-map-name').textContent = currentMap.name;
+  if (currentMap.wingsuitOnly) {
+    document.getElementById('hud-map-stars').textContent = '🦅 WINGSUIT ONLY';
+    document.getElementById('wingsuit-banner').classList.remove('hidden');
+    document.getElementById('wheel-lock-badge').classList.remove('hidden');
+    selectGear('wingsuit', true);
+  } else {
+    document.getElementById('hud-map-stars').textContent =
+      '★'.repeat(currentMap.difficulty) + '☆'.repeat(9 - currentMap.difficulty);
+    document.getElementById('wingsuit-banner').classList.add('hidden');
+    document.getElementById('wheel-lock-badge').classList.add('hidden');
+  }
+
+  // Spawn player at top of mountain
+  teleportPlayer(0, -345, true);
+  renderMapList();
+}
+
+function teleportPlayer(x, z, silent = false) {
+  const clampedX = Math.max(-HALF_WORLD + 25, Math.min(HALF_WORLD - 25, x));
+  const clampedZ = Math.max(-HALF_WORLD + 25, Math.min(HALF_WORLD - 25, z));
+  player.x = clampedX;
+  player.z = clampedZ;
+  player.y = getTerrainHeight(clampedX, clampedZ, currentMap) + 0.4;
+  player.vx = 0;
+  player.vy = 0;
+  player.vz = 0;
+  player.yaw = 0;
+  player.pitch = 0;
+  player.roll = 0;
+  player.grounded = true;
+  player.parachuteOpen = false;
+  parachuteMesh.visible = false;
+  document.getElementById('pill-chute').classList.add('hidden');
+
+  if (!silent) {
+    SoundFX.teleport();
+    showTrickPopup('✨ FAST TRAVELED!', '#38bdf8');
+  }
+}
+
+// -----------------------------
+// 9. TOP-RIGHT RADIAL GEAR WHEEL (SVG)
+// -----------------------------
+function renderGearWheel() {
+  const svg = document.getElementById('gear-wheel-svg');
+  svg.innerHTML = '';
+  const cx = 100, cy = 100, rOuter = 94, rInner = 34;
+  const n = GEAR_MODES.length;
+  const sliceAngle = (Math.PI * 2) / n;
+
+  GEAR_MODES.forEach((gear, i) => {
+    const a0 = -Math.PI / 2 + i * sliceAngle;
+    const a1 = a0 + sliceAngle;
+    const x1 = cx + rOuter * Math.cos(a0), y1 = cy + rOuter * Math.sin(a0);
+    const x2 = cx + rOuter * Math.cos(a1), y2 = cy + rOuter * Math.sin(a1);
+    const x3 = cx + rInner * Math.cos(a1), y3 = cy + rInner * Math.sin(a1);
+    const x4 = cx + rInner * Math.cos(a0), y4 = cy + rInner * Math.sin(a0);
+
+    const pathD = `M ${x1} ${y1} A ${rOuter} ${rOuter} 0 0 1 ${x2} ${y2} L ${x3} ${y3} A ${rInner} ${rInner} 0 0 0 ${x4} ${y4} Z`;
+    const isActive = (gear.id === currentGear);
+    const isLocked = currentMap.wingsuitOnly && gear.id !== 'wingsuit';
+
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', `wheel-slice ${isActive ? 'active' : ''}`);
+    g.style.opacity = isLocked ? '0.35' : '1';
+    g.onclick = () => selectGear(gear.id);
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', pathD);
+    path.setAttribute('fill', isActive ? gear.color : 'rgba(15, 23, 42, 0.78)');
+    path.setAttribute('stroke', isActive ? '#ffffff' : 'rgba(255,255,255,0.45)');
+    path.setAttribute('stroke-width', isActive ? '3' : '1.5');
+    g.appendChild(path);
+
+    // Icon & Label
+    const midA = (a0 + a1) / 2;
+    const tx = cx + 65 * Math.cos(midA);
+    const ty = cy + 65 * Math.sin(midA);
+
+    const iconTxt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    iconTxt.setAttribute('x', tx);
+    iconTxt.setAttribute('y', ty - 2);
+    iconTxt.setAttribute('text-anchor', 'middle');
+    iconTxt.setAttribute('dominant-baseline', 'middle');
+    iconTxt.setAttribute('font-size', '20');
+    iconTxt.textContent = gear.icon;
+    g.appendChild(iconTxt);
+
+    const lblTxt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    lblTxt.setAttribute('x', tx);
+    lblTxt.setAttribute('y', ty + 14);
+    lblTxt.setAttribute('text-anchor', 'middle');
+    lblTxt.setAttribute('fill', '#ffffff');
+    lblTxt.setAttribute('font-size', '9.5');
+    lblTxt.setAttribute('font-weight', '700');
+    lblTxt.textContent = gear.name;
+    g.appendChild(lblTxt);
+
+    svg.appendChild(g);
+  });
+}
+
+// -----------------------------
+// 10. MINIMAP & FULL FAST-TRAVEL MAP
+// -----------------------------
+let minimapBaseCanvas = document.createElement('canvas');
+minimapBaseCanvas.width = 200;
+minimapBaseCanvas.height = 200;
+
+function preRenderMinimapBase() {
+  const ctx = minimapBaseCanvas.getContext('2d');
+  const w = minimapBaseCanvas.width;
+  const h = minimapBaseCanvas.height;
+
+  // Render elevation shading
+  const img = ctx.createImageData(w, h);
+  for (let py = 0; py < h; py++) {
+    for (let px = 0; px < w; px++) {
+      const wx = (px / w - 0.5) * WORLD_SIZE;
+      const wz = (py / h - 0.5) * WORLD_SIZE;
+      const elev = getTerrainHeight(wx, wz, currentMap);
+      const t = Math.min(1, elev / (currentMap.wingsuitOnly ? 270 : (120 + currentMap.difficulty * 45)));
+      const idx = (py * w + px) * 4;
+      img.data[idx]     = Math.floor(140 + t * 115);
+      img.data[idx + 1] = Math.floor(190 + t * 65);
+      img.data[idx + 2] = Math.floor(235 + t * 20);
+      img.data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  // Draw Trees
+  ctx.fillStyle = '#16a34a';
+  mapTrees.forEach(t => {
+    const px = ((t.x / WORLD_SIZE) + 0.5) * w;
+    const py = ((t.z / WORLD_SIZE) + 0.5) * h;
+    ctx.fillRect(px - 1, py - 1, 2.2, 2.2);
+  });
+
+  // Draw Ramps
+  ctx.fillStyle = '#f59e0b';
+  mapRamps.forEach(r => {
+    const px = ((r.x / WORLD_SIZE) + 0.5) * w;
+    const py = ((r.z / WORLD_SIZE) + 0.5) * h;
+    ctx.fillRect(px - 2.5, py - 2.5, 5, 5);
+  });
+
+  // Draw Lodges
+  ctx.fillStyle = '#ef4444';
+  mapLodges.forEach(l => {
+    const px = ((l.x / WORLD_SIZE) + 0.5) * w;
+    const py = ((l.z / WORLD_SIZE) + 0.5) * h;
+    ctx.fillRect(px - 3, py - 3, 6, 6);
+  });
+
+  // Draw Sky Rings (Map 10)
+  ctx.strokeStyle = '#facc15';
+  ctx.lineWidth = 2;
+  mapRings.forEach(r => {
+    const px = ((r.x / WORLD_SIZE) + 0.5) * w;
+    const py = ((r.z / WORLD_SIZE) + 0.5) * h;
+    ctx.beginPath();
+    ctx.arc(px, py, 4, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+}
+
+function drawMinimap(canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(minimapBaseCanvas, 0, 0, w, h);
+
+  // Draw Player Arrow
+  const px = ((player.x / WORLD_SIZE) + 0.5) * w;
+  const py = ((player.z / WORLD_SIZE) + 0.5) * h;
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(-player.yaw + Math.PI);
+  ctx.fillStyle = '#f43f5e';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, -8);
+  ctx.lineTo(6, 7);
+  ctx.lineTo(0, 4);
+  ctx.lineTo(-6, 7);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function toggleMapModal(forceState) {
+  isMapModalOpen = (typeof forceState === 'boolean') ? forceState : !isMapModalOpen;
+  const modal = document.getElementById('map-modal');
+  if (isMapModalOpen) {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    drawMinimap('full-map-canvas');
+    renderMapList();
+  } else {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+  SoundFX.click();
+}
+
+function renderMapList() {
+  const list = document.getElementById('map-list');
+  list.innerHTML = '';
+  MAPS.forEach(m => {
+    const active = (m.id === currentMap.id);
+    const btn = document.createElement('button');
+    btn.className = `text-left p-2.5 rounded-xl border transition flex items-center justify-between gap-2 ${
+      active
+        ? 'bg-sky-600/85 border-white text-white shadow-lg'
+        : 'bg-slate-800/70 hover:bg-slate-700/80 border-white/15 text-sky-100'
+    }`;
+    btn.onclick = () => {
+      loadMap(m.id);
+      toggleMapModal(false);
+    };
+    const badge = m.wingsuitOnly
+      ? `<span class="text-[10px] bg-amber-400 text-slate-950 font-bold px-2 py-0.5 rounded-full">🦅 WINGSUIT</span>`
+      : `<span class="text-xs text-amber-300 font-bold">${'★'.repeat(m.difficulty)}</span>`;
+    btn.innerHTML = `
+      <div class="min-w-0">
+        <div class="font-bold text-sm truncate">${m.id}. ${m.name}</div>
+        <div class="text-[11px] opacity-80 truncate">${m.desc}</div>
+      </div>
+      <div class="shrink-0">${badge}</div>
+    `;
+    list.appendChild(btn);
+  });
+}
+
+// Fast Travel click on Full Map Canvas
+document.getElementById('full-map-canvas').addEventListener('click', (e) => {
+  const rect = e.target.getBoundingClientRect();
+  const nx = (e.clientX - rect.left) / rect.width;
+  const ny = (e.clientY - rect.top) / rect.height;
+  const wx = (nx - 0.5) * WORLD_SIZE;
+  const wz = (ny - 0.5) * WORLD_SIZE;
+  teleportPlayer(wx, wz, false);
+  toggleMapModal(false);
+});
+
+// -----------------------------
+// 11. UI HELPERS & CONTROLS
+// -----------------------------
+function showTrickPopup(text, color = '#fde047') {
+  const el = document.createElement('div');
+  el.className = 'trick-popup text-2xl sm:text-3xl font-extrabold tracking-wide';
+  el.style.color = color;
+  el.textContent = text;
+  document.getElementById('trick-container').appendChild(el);
+  setTimeout(() => el.remove(), 1500);
+}
+
+function addScore(pts, label, color = '#fde047') {
+  score += pts;
+  document.getElementById('hud-score').textContent = score.toLocaleString();
+  if (label) showTrickPopup(`${label} +${pts}`, color);
+}
+
+function cycleCameraZoom() {
+  zoomIndex = (zoomIndex + 1) % ZOOM_LEVELS.length;
+  document.getElementById('pill-zoom').textContent = `📷 Zoom: ${ZOOM_LEVELS[zoomIndex].name} [L]`;
+  SoundFX.click();
+}
+
+function toggleMute() {
+  const m = SoundFX.toggleMute();
+  document.getElementById('btn-mute').textContent = m ? '🔇' : '🔊';
+}
+
+function toggleControlsHelp() {
+  isControlsVisible = !isControlsVisible;
+  document.getElementById('controls-panel').style.display = isControlsVisible ? 'block' : 'none';
+}
+
+function triggerJumpOrParachute() {
+  if (isMapModalOpen) return;
+  if (player.grounded) {
+    // Jump!
+    const jumpPower = (currentGear === 'snowmobile') ? 13 : (currentGear === 'foot' ? 11.5 : 15.5);
+    player.vy = jumpPower;
+    player.grounded = false;
+    player.airTime = 0;
+    player.flipAccum = 0;
+    player.grabAwardedL = false;
+    player.grabAwardedR = false;
+    SoundFX.jump();
+  } else {
+    // Toggle Parachute in air!
+    player.parachuteOpen = !player.parachuteOpen;
+    parachuteMesh.visible = player.parachuteOpen;
+    document.getElementById('pill-chute').classList.toggle('hidden', !player.parachuteOpen);
+    if (player.parachuteOpen) {
+      player.pitch = 0;
+      player.roll = 0;
+      SoundFX.chute();
+      showTrickPopup('🪂 PARACHUTE DEPLOYED!', '#f472b6');
+    } else {
+      SoundFX.click();
+    }
+  }
+}
+
+// Keyboard Listeners
+window.addEventListener('keydown', (e) => {
+  // Prevent browser scrolling on game keys
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.code)) {
+    e.preventDefault();
+  }
+
+  const wasDown = keys[e.code];
+  keys[e.code] = true;
+  keys[e.key.toLowerCase()] = true;
+
+  if (e.code === 'KeyM' && !wasDown) {
+    toggleMapModal();
+    return;
+  }
+  if (isMapModalOpen) return;
+
+  if (e.code === 'Space' && !wasDown) {
+    triggerJumpOrParachute();
+  }
+  if (e.code === 'KeyL' && !wasDown) {
+    cycleCameraZoom();
+  }
+  if (e.code === 'KeyR' && !wasDown && currentGear === 'foot') {
+    player.running = !player.running;
+    document.getElementById('pill-run').classList.toggle('hidden', !player.running);
+    SoundFX.click();
+  }
+  // Quick gear keys 1-5
+  if (!wasDown && ['Digit1','Digit2','Digit3','Digit4','Digit5'].includes(e.code)) {
+    const idx = parseInt(e.code.replace('Digit', ''), 10) - 1;
+    if (GEAR_MODES[idx]) selectGear(GEAR_MODES[idx].id);
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  keys[e.code] = false;
+  keys[e.key.toLowerCase()] = false;
+});
+
+// -----------------------------
+// 12. PHYSICS & GAMEPLAY UPDATE LOOP
+// -----------------------------
+function updatePhysics(dt) {
+  if (isMapModalOpen) return;
+
+  // Tumble recovery timer (forgiving kid-friendly snow poof)
+  if (player.tumbleTimer > 0) {
+    player.tumbleTimer -= dt;
+    player.pitch += dt * 9;
+    player.vx *= 0.94;
+    player.vz *= 0.94;
+    if (player.tumbleTimer <= 0) {
+      player.pitch = 0;
+      player.roll = 0;
+    }
+  }
+
+  const forwardX = Math.sin(player.yaw);
+  const forwardZ = Math.cos(player.yaw);
+  const terrainY = getTerrainHeight(player.x, player.z, currentMap);
+  const norm = getTerrainNormal(player.x, player.z, currentMap);
+
+  // Turning / Steering (Arrows, plus Home/End/A/D for wingsuit "Page left/right" support)
+  const turnLeft  = keys.ArrowLeft  || keys.Home || keys.KeyA;
+  const turnRight = keys.ArrowRight || keys.End  || keys.KeyD;
+  const turnRate = player.parachuteOpen ? 1.8 : (currentGear === 'wingsuit' && !player.grounded ? 1.9 : 2.35);
+
+  if (turnLeft)  player.yaw += turnRate * dt;
+  if (turnRight) player.yaw -= turnRate * dt;
+
+  // Visual banking roll
+  const targetRoll = turnLeft ? 0.32 : (turnRight ? -0.32 : 0);
+  player.roll += (targetRoll - player.roll) * Math.min(1, dt * 8);
+
+  if (player.grounded) {
+    player.airTime = 0;
+    player.grabLeft = false;
+    player.grabRight = false;
+
+    // Mode-specific ground physics
+    if (currentGear === 'foot') {
+      const isRun = player.running || keys.KeyR;
+      const moveSpeed = isRun ? 19 : 10;
+      if (keys.KeyW) {
+        player.vx += (forwardX * moveSpeed - player.vx) * Math.min(1, dt * 7);
+        player.vz += (forwardZ * moveSpeed - player.vz) * Math.min(1, dt * 7);
+        player.walkCycle += dt * (isRun ? 14 : 8);
+      } else {
+        player.vx *= Math.pow(0.08, dt);
+        player.vz *= Math.pow(0.08, dt);
+      }
+    } else if (currentGear === 'snowmobile') {
+      // Motorized throttle climbs slopes easily!
+      const accel = keys.KeyW ? 44 : 0;
+      player.vx += forwardX * accel * dt;
+      player.vz += forwardZ * accel * dt;
+      // Gentle gravity assist downhill
+      player.vx += norm.x * 12 * dt;
+      player.vz += norm.z * 12 * dt;
+      // Friction & top speed
+      const drag = keys.KeyW ? 0.985 : 0.955;
+      player.vx *= Math.pow(drag, dt * 60);
+      player.vz *= Math.pow(drag, dt * 60);
+    } else {
+      // Snowboard, Skis, or Wingsuit on ground
+      const gravitySlope = (currentGear === 'skis') ? 34 : 30;
+      player.vx += norm.x * gravitySlope * dt;
+      player.vz += norm.z * gravitySlope * dt;
+
+      if (keys.KeyW) {
+        const push = (currentGear === 'skis') ? 22 : 19;
+        player.vx += forwardX * push * dt;
+        player.vz += forwardZ * push * dt;
+      }
+
+      // Carve velocity gently toward facing direction
+      const speed = Math.hypot(player.vx, player.vz);
+      const carve = Math.min(1, dt * 2.6);
+      player.vx = player.vx * (1 - carve) + forwardX * speed * carve;
+      player.vz = player.vz * (1 - carve) + forwardZ * speed * carve;
+
+      // Snow friction
+      player.vx *= Math.pow(0.992, dt * 60);
+      player.vz *= Math.pow(0.992, dt * 60);
+    }
+
+    // Check Ramp Boost
+    for (const r of mapRamps) {
+      if (Math.abs(player.x - r.x) < r.w * 0.55 && Math.abs(player.z - r.z) < r.l * 0.55) {
+        const spd = Math.hypot(player.vx, player.vz);
+        if (spd > 6) {
+          player.vy = r.boost + spd * 0.25;
+          player.grounded = false;
+          player.airTime = 0;
+          player.flipAccum = 0;
+          SoundFX.jump();
+          showTrickPopup('🚀 BIG AIR!', '#38bdf8');
+          break;
+        }
+      }
+    }
+
+    // Snow spray trail when moving fast
+    if (Math.hypot(player.vx, player.vz) > 10 && Math.random() < 0.35) {
+      spawnSnowSpray(player.x, player.y, player.z);
+    }
+
+    // Align pitch gently with slope when grounded
+    if (player.tumbleTimer <= 0) {
+      const slopePitch = -(norm.x * forwardX + norm.z * forwardZ) * 0.6;
+      player.pitch += (slopePitch - player.pitch) * Math.min(1, dt * 10);
+    }
+  } else {
+    // ---------------- AIRBORNE PHYSICS ----------------
+    player.airTime += dt;
+
+    if (player.parachuteOpen) {
+      // Gentle Parachute Descent
+      player.vy = Math.max(player.vy - 9 * dt, -5.8);
+      const glideSpeed = keys.KeyW ? 14 : 9.5;
+      player.vx += (forwardX * glideSpeed - player.vx) * Math.min(1, dt * 3);
+      player.vz += (forwardZ * glideSpeed - player.vz) * Math.min(1, dt * 3);
+      player.pitch *= 0.9;
+    } else if (currentGear === 'wingsuit') {
+      // Wingsuit Gliding & Flips!
+      const holdingF = keys.KeyF;
+      const pgUp = keys.PageUp;
+      const pgDn = keys.PageDown;
+
+      if (holdingF && pgUp) {
+        // Front flip while holding F + PageUp
+        player.pitch += 6.2 * dt;
+        player.flipAccum += 6.2 * dt;
+      } else if (holdingF && pgDn) {
+        // Back flip while holding F + PageDown
+        player.pitch -= 6.2 * dt;
+        player.flipAccum -= 6.2 * dt;
+      } else {
+        // Glide Up / Glide Down
+        if (pgUp) {
+          player.vy += 15 * dt; // Lift!
+          player.pitch = Math.max(-0.55, player.pitch - 1.6 * dt);
+        } else if (pgDn) {
+          player.vy -= 18 * dt; // Dive for speed!
+          player.vx += forwardX * 26 * dt;
+          player.vz += forwardZ * 26 * dt;
+          player.pitch = Math.min(0.65, player.pitch + 1.6 * dt);
+        } else {
+          player.pitch *= 0.95;
+        }
+      }
+
+      // Wingsuit forward lift & smooth glide
+      const minGlide = 28;
+      const curSpd = Math.hypot(player.vx, player.vz);
+      const targetSpd = Math.max(minGlide, Math.min(62, curSpd + (keys.KeyW ? 16 * dt : 0)));
+      player.vx = forwardX * targetSpd;
+      player.vz = forwardZ * targetSpd;
+      player.vy = Math.max(-14, Math.min(9, player.vy - 9.5 * dt));
+
+      // Check full wingsuit flip awards
+      if (Math.abs(player.flipAccum) >= Math.PI * 1.85) {
+        const isFront = player.flipAccum > 0;
+        addScore(400, isFront ? '🦅 WINGSUIT FRONT FLIP!' : '🦅 WINGSUIT BACK FLIP!', '#a78bfa');
+        SoundFX.trick();
+        player.flipAccum = 0;
+      }
+    } else {
+      // Standard Airborne Physics (Snowboard / Skis / Foot / Snowmobile)
+      player.vy -= 26 * dt;
+
+      // Front Flip (ArrowUp) & Back Flip (ArrowDown)
+      if (keys.ArrowUp) {
+        player.pitch += 6.0 * dt;
+        player.flipAccum += 6.0 * dt;
+      }
+      if (keys.ArrowDown) {
+        player.pitch -= 6.0 * dt;
+        player.flipAccum -= 6.0 * dt;
+      }
+
+      // Award Flip points on full rotation
+      if (Math.abs(player.flipAccum) >= Math.PI * 1.8) {
+        const isFront = player.flipAccum > 0;
+        addScore(300, isFront ? '🌀 FRONT FLIP!' : '🌀 BACK FLIP!', '#fde047');
+        SoundFX.trick();
+        player.flipAccum = 0;
+      }
+
+      // Left Shift = Left Board/Ski Grab, Right Shift = Right Board/Ski Grab
+      player.grabLeft  = !!keys.ShiftLeft;
+      player.grabRight = !!keys.ShiftRight;
+      if (player.grabLeft && !player.grabAwardedL && player.airTime > 0.15) {
+        player.grabAwardedL = true;
+        addScore(200, '🤚 LEFT GRAB!', '#34d399');
+        SoundFX.trick();
+      }
+      if (player.grabRight && !player.grabAwardedR && player.airTime > 0.15) {
+        player.grabAwardedR = true;
+        addScore(200, '✋ RIGHT GRAB!', '#34d399');
+        SoundFX.trick();
+      }
+    }
+  }
+
+  // Integrate Position
+  player.x += player.vx * dt;
+  player.z += player.vz * dt;
+  player.y += player.vy * dt;
+
+  // Keep within world boundaries smoothly
+  const bound = HALF_WORLD - 16;
+  if (player.x < -bound) { player.x = -bound; player.vx = Math.abs(player.vx) * 0.5; }
+  if (player.x >  bound) { player.x =  bound; player.vx = -Math.abs(player.vx) * 0.5; }
+  if (player.z < -bound) { player.z = -bound; player.vz = Math.abs(player.vz) * 0.5; }
+  if (player.z >  bound) { player.z =  bound; player.vz = -Math.abs(player.vz) * 0.5; }
+
+  // Ground Collision & Landing Check
+  const newTerrainY = getTerrainHeight(player.x, player.z, currentMap);
+  if (player.y <= newTerrainY + 0.15) {
+    if (!player.grounded) {
+      // Just landed!
+      if (player.parachuteOpen) {
+        addScore(150, '🪂 PARACHUTE LANDING!', '#f472b6');
+        SoundFX.trick();
+        player.parachuteOpen = false;
+        parachuteMesh.visible = false;
+        document.getElementById('pill-chute').classList.add('hidden');
+      } else {
+        // Check if landed mid-flip -> silly kid-friendly snow poof tumble!
+        const normPitch = Math.abs(((player.pitch % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
+        if (normPitch > 1.25 && player.airTime > 0.4) {
+          player.tumbleTimer = 0.65;
+          SoundFX.poof();
+          showTrickPopup('❄️ SNOW POOF! BOUNCE BACK!', '#bae6fd');
+          for (let i = 0; i < 6; i++) spawnSnowSpray(player.x, newTerrainY, player.z);
+        }
+      }
+    }
+    player.y = newTerrainY;
+    player.vy = 0;
+    player.grounded = true;
+  } else if (player.y > newTerrainY + 1.4) {
+    player.grounded = false;
+  }
+
+  // Check Sky Rings (Map 10)
+  for (const r of mapRings) {
+    if (!r.collected) {
+      const d = Math.hypot(player.x - r.x, player.y - r.y, player.z - r.z);
+      if (d < 13) {
+        r.collected = true;
+        r.mesh.visible = false;
+        addScore(500, '🌟 SKY RING!', '#facc15');
+        SoundFX.ring();
+      }
+    }
+  }
+
+  // Update 3D Player Transform & Limb Animations
+  playerGroup.position.set(player.x, player.y, player.z);
+  playerGroup.rotation.order = 'YXZ';
+  playerGroup.rotation.y = player.yaw;
+  playerGroup.rotation.x = player.pitch;
+  playerGroup.rotation.z = player.roll;
+
+  // Limb Animations (Grab / Walking / Wingsuit)
+  if (player.grabLeft) {
+    armL.rotation.x = 1.2; armL.rotation.z = 0.3;
+  } else if (currentGear === 'wingsuit') {
+    armL.rotation.x = 0; armL.rotation.z = 1.15;
+  } else {
+    armL.rotation.x = Math.sin(player.walkCycle) * 0.5; armL.rotation.z = 0.15;
+  }
+
+  if (player.grabRight) {
+    armR.rotation.x = 1.2; armR.rotation.z = -0.3;
+  } else if (currentGear === 'wingsuit') {
+    armR.rotation.x = 0; armR.rotation.z = -1.15;
+  } else {
+    armR.rotation.x = -Math.sin(player.walkCycle) * 0.5; armR.rotation.z = -0.15;
+  }
+
+  if (currentGear === 'foot' && player.grounded) {
+    legL.rotation.x = -Math.sin(player.walkCycle) * 0.6;
+    legR.rotation.x =  Math.sin(player.walkCycle) * 0.6;
+  } else {
+    legL.rotation.x = 0;
+    legR.rotation.x = 0;
+  }
+
+  // Update HUD Speed & Altitude
+  const speedKmh = Math.round(Math.hypot(player.vx, player.vz) * 2.4);
+  document.getElementById('hud-speed').textContent = speedKmh;
+  document.getElementById('hud-alt').textContent = Math.round(player.y);
+}
+
+// -----------------------------
+// 13. CAMERA, PARTICLES & MAIN ANIMATION LOOP
+// -----------------------------
+let lastTime = 0;
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
+  lastTime = now;
+
+  updatePhysics(dt);
+
+  // Smooth Camera Zoom & Follow
+  const zTarget = ZOOM_LEVELS[zoomIndex];
+  smoothCamDist += (zTarget.dist - smoothCamDist) * Math.min(1, dt * 6);
+  smoothCamHeight += (zTarget.height - smoothCamHeight) * Math.min(1, dt * 6);
+
+  const camX = player.x - Math.sin(player.yaw) * smoothCamDist;
+  const camZ = player.z - Math.cos(player.yaw) * smoothCamDist;
+  const groundAtCam = getTerrainHeight(camX, camZ, currentMap);
+  const camY = Math.max(groundAtCam + 2.2, player.y + smoothCamHeight);
+
+  camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 7));
+  camera.lookAt(player.x, player.y + 1.6, player.z);
+
+  // Animate Falling Snow around player
+  const snowPos = snowParticles.geometry.attributes.position;
+  for (let i = 0; i < snowPos.count; i++) {
+    let sy = snowPos.getY(i) - 10 * dt;
+    if (sy < -10) sy = 80;
+    snowPos.setY(i, sy);
+  }
+  snowPos.needsUpdate = true;
+  snowParticles.position.set(player.x, player.y - 20, player.z);
+
+  // Update Snow Spray Trail
+  for (let i = trailParticles.length - 1; i >= 0; i--) {
+    const tp = trailParticles[i];
+    tp.life -= dt;
+    tp.mesh.scale.addScalar(dt * 1.4);
+    tp.mesh.material.opacity = Math.max(0, tp.life * 1.5);
+    if (tp.life <= 0) {
+      trailGroup.remove(tp.mesh);
+      tp.mesh.geometry.dispose();
+      tp.mesh.material.dispose();
+      trailParticles.splice(i, 1);
+    }
+  }
+
+  // Rotate Sky Rings gently
+  mapRings.forEach(r => {
+    if (!r.collected) r.mesh.rotation.z += dt * 1.2;
+  });
+
+  // Render 3D Scene & Live Minimap
+  renderer.render(scene, camera);
+  drawMinimap('minimap-canvas');
+  if (isMapModalOpen) drawMinimap('full-map-canvas');
+}
+
+// -----------------------------
+// 14. INITIALIZE THREE.JS ON WINDOW LOAD
+// -----------------------------
+function init() {
+  const canvas = document.getElementById('game-canvas');
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  scene = new THREE.Scene();
+
+  camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 1100);
+
+  // Bright, Cheerful Alpine Lighting
+  hemiLight = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.85);
+  scene.add(hemiLight);
+
+  dirLight = new THREE.DirectionalLight(0xfff8e7, 0.95);
+  dirLight.position.set(120, 240, -100);
+  dirLight.castShadow = true;
+  scene.add(dirLight);
+
+  buildPlayer();
+  buildSnowParticles();
+  renderGearWheel();
+  loadMap(1);
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  requestAnimationFrame(animate);
+}
+
+window.onload = init;
+</script>
+</body>
+</html>

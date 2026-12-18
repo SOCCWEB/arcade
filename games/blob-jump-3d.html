@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Blob Jump 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #38bdf8 0%, #7dd3fc 55%, #0284c7 100%);
+    }
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 3px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 10px 28px rgba(3, 105, 161, 0.25), inset 0 2px 0 rgba(255, 255, 255, 0.8);
+    }
+    .bouncy-btn {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+      cursor: pointer;
+    }
+    .bouncy-btn:hover {
+      transform: translateY(-3px) scale(1.03);
+    }
+    .bouncy-btn:active {
+      transform: translateY(2px) scale(0.95);
+    }
+    .text-stroke-title {
+      -webkit-text-stroke: 3px #0369a1;
+      text-shadow: 0 8px 0 #0284c7, 0 16px 28px rgba(3, 105, 161, 0.35);
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50% { transform: translateY(-10px) rotate(1deg); }
+    }
+    .animate-float {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.75); opacity: 0; }
+      70% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes popupFloat {
+      0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0; }
+      20% { transform: translate(-50%, -80%) scale(1.25); opacity: 1; }
+      100% { transform: translate(-50%, -180%) scale(0.95); opacity: 0; }
+    }
+    .score-popup {
+      position: fixed;
+      pointer-events: none;
+      font-weight: 700;
+      z-index: 40;
+      white-space: nowrap;
+      text-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+      animation: popupFloat 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .touch-pad-btn {
+      background: rgba(255, 255, 255, 0.65);
+      border: 3px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 6px 14px rgba(2, 132, 199, 0.25);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #0369a1;
+      transition: transform 0.08s ease, background 0.1s ease;
+    }
+    .touch-pad-btn.active,
+    .touch-pad-btn:active {
+      background: rgba(254, 240, 138, 0.95);
+      transform: scale(0.92);
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 bg-sky-900/15 backdrop-blur-[2px]">
+    <div class="animate-float text-center mb-6">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/85 border-2 border-white text-sky-700 font-bold text-sm sm:text-base shadow-md mb-3">
+        🌊 Ocean Bouncing Adventure!
+      </div>
+      <h1 class="text-5xl sm:text-7xl md:text-8xl font-bold text-yellow-300 text-stroke-title tracking-wide leading-none">
+        BLOB JUMP
+      </h1>
+    </div>
+
+    <div class="glass-card rounded-3xl p-5 sm:p-6 max-w-md w-full text-center mb-6">
+      <p class="text-sky-900 font-semibold text-base sm:text-lg leading-snug mb-3">
+        Swim & hop across the ocean! When other blobs go inside the <span class="text-amber-600 font-bold">glowing circles</span>, jump on top of them for a huge <span class="text-emerald-600 font-bold">BOING!</span> bonus!
+      </p>
+      <div class="flex flex-wrap justify-center gap-2 text-xs sm:text-sm font-bold text-sky-800">
+        <span class="px-3 py-1 rounded-full bg-sky-100 border border-sky-200">WASD / Arrows: Move</span>
+        <span class="px-3 py-1 rounded-full bg-yellow-100 border border-yellow-200">Space: Jump</span>
+        <span class="px-3 py-1 rounded-full bg-pink-100 border border-pink-200">U / B: Shop</span>
+      </div>
+    </div>
+
+    <button id="play-btn" class="bouncy-btn px-12 py-4 rounded-full bg-gradient-to-b from-emerald-400 to-emerald-500 border-4 border-white text-white font-bold text-2xl sm:text-3xl shadow-[0_8px_0_#047857,0_16px_28px_rgba(4,120,87,0.4)]">
+      ▶ PLAY
+    </button>
+  </div>
+
+  <!-- HUD (Shown during gameplay) -->
+  <div id="hud" class="fixed inset-x-0 top-0 z-30 pointer-events-none p-3 sm:p-4 flex flex-wrap items-start justify-between gap-2 hidden">
+    <!-- Left Stats -->
+    <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+      <div class="glass-card rounded-2xl px-3.5 py-2 flex items-center gap-2">
+        <span class="text-xl sm:text-2xl">🪙</span>
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-sky-700 leading-none">Coins</div>
+          <div id="coin-count" class="text-lg sm:text-2xl font-bold text-amber-600 leading-none">0</div>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl px-3.5 py-2 flex items-center gap-2">
+        <span class="text-xl sm:text-2xl">🫧</span>
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-sky-700 leading-none">Bounces</div>
+          <div id="bounce-count" class="text-lg sm:text-2xl font-bold text-sky-700 leading-none">0</div>
+        </div>
+      </div>
+
+      <div id="combo-badge" class="hidden glass-card rounded-2xl px-3.5 py-2 bg-gradient-to-r from-amber-300 to-orange-400 border-white text-white animate-pop">
+        <div class="text-[10px] font-bold uppercase tracking-wider leading-none">Combo!</div>
+        <div id="combo-text" class="text-lg sm:text-2xl font-bold leading-none">x2</div>
+      </div>
+    </div>
+
+    <!-- Right Buttons -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <div class="hidden md:flex glass-card rounded-2xl px-3 py-1.5 items-center gap-3 text-xs font-bold text-sky-800">
+        <span>⚡ Lv.<span id="hud-speed-lv">1</span></span>
+        <span>🚀 Lv.<span id="hud-jump-lv">1</span></span>
+        <span>🧲 Lv.<span id="hud-magnet-lv">0</span></span>
+      </div>
+
+      <button id="mute-btn" aria-label="Toggle Sound" class="bouncy-btn glass-card rounded-2xl w-12 h-12 flex items-center justify-center text-xl">
+        🔊
+      </button>
+
+      <button id="shop-btn" class="bouncy-btn px-4 sm:px-5 h-12 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 border-3 border-white text-sky-950 font-bold text-base sm:text-lg shadow-[0_5px_0_#b45309,0_10px_18px_rgba(180,83,9,0.3)] flex items-center gap-1.5">
+        <span>🛍️</span>
+        <span>SHOP</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Circle Alert Pill -->
+  <div id="circle-tip" class="fixed top-20 sm:top-24 left-1/2 -translate-x-1/2 z-20 pointer-events-none hidden">
+    <div class="px-4 py-1.5 rounded-full bg-amber-300/95 border-2 border-white text-sky-950 font-bold text-xs sm:text-sm shadow-lg">
+      🎯 Blob inside a circle! Jump on them for +25!
+    </div>
+  </div>
+
+  <!-- Upgrade Shop Modal -->
+  <div id="shop-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-sky-950/35 backdrop-blur-sm">
+    <div class="glass-card rounded-3xl p-5 sm:p-6 max-w-lg w-full animate-pop relative">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <span class="text-3xl">🛍️</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-sky-900">Blob Shop</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="px-3 py-1 rounded-full bg-amber-100 border-2 border-amber-300 text-amber-700 font-bold text-base flex items-center gap-1">
+            <span>🪙</span><span id="shop-coins">0</span>
+          </div>
+          <button id="close-shop-btn" class="bouncy-btn w-10 h-10 rounded-full bg-rose-400 border-2 border-white text-white font-bold text-lg flex items-center justify-center shadow-md">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <!-- Speed Upgrade -->
+        <div class="rounded-2xl p-3.5 bg-white/85 border-2 border-sky-100 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-400 to-sky-500 text-white text-2xl flex items-center justify-center shadow-inner shrink-0">
+              ⚡
+            </div>
+            <div>
+              <div class="font-bold text-sky-900 text-base sm:text-lg leading-tight">Speed Boost <span id="shop-speed-lv" class="text-xs px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 ml-1">Lv.1</span></div>
+              <div class="text-xs sm:text-sm text-sky-700">Swim faster & leave sparkle bubbles!</div>
+            </div>
+          </div>
+          <button id="buy-speed-btn" class="bouncy-btn shrink-0 px-4 py-2 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-500 border-2 border-white text-white font-bold text-sm sm:text-base shadow-[0_4px_0_#047857]">
+            🪙 20
+          </button>
+        </div>
+
+        <!-- Super Jump Upgrade -->
+        <div class="rounded-2xl p-3.5 bg-white/85 border-2 border-sky-100 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-pink-400 to-rose-500 text-white text-2xl flex items-center justify-center shadow-inner shrink-0">
+              🚀
+            </div>
+            <div>
+              <div class="font-bold text-sky-900 text-base sm:text-lg leading-tight">Super Jump <span id="shop-jump-lv" class="text-xs px-2 py-0.5 rounded-full bg-pink-100 text-pink-700 ml-1">Lv.1</span></div>
+              <div class="text-xs sm:text-sm text-sky-700">Soar super high over the ocean!</div>
+            </div>
+          </div>
+          <button id="buy-jump-btn" class="bouncy-btn shrink-0 px-4 py-2 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-500 border-2 border-white text-white font-bold text-sm sm:text-base shadow-[0_4px_0_#047857]">
+            🪙 25
+          </button>
+        </div>
+
+        <!-- Bubble Magnet Upgrade -->
+        <div class="rounded-2xl p-3.5 bg-white/85 border-2 border-sky-100 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-300 to-orange-500 text-white text-2xl flex items-center justify-center shadow-inner shrink-0">
+              🧲
+            </div>
+            <div>
+              <div class="font-bold text-sky-900 text-base sm:text-lg leading-tight">Bubble Magnet <span id="shop-magnet-lv" class="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 ml-1">Lv.0</span></div>
+              <div class="text-xs sm:text-sm text-sky-700">Pulls nearby golden coins to you!</div>
+            </div>
+          </div>
+          <button id="buy-magnet-btn" class="bouncy-btn shrink-0 px-4 py-2 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-500 border-2 border-white text-white font-bold text-sm sm:text-base shadow-[0_4px_0_#047857]">
+            🪙 30
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-4 text-center text-xs sm:text-sm font-bold text-sky-700">
+        Tip: Press <span class="px-2 py-0.5 rounded bg-sky-100">U</span> or <span class="px-2 py-0.5 rounded bg-sky-100">B</span> anytime to open the shop!
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile / Touch On-Screen Controls -->
+  <div id="touch-controls" class="fixed inset-x-0 bottom-0 z-30 pointer-events-none p-4 flex items-end justify-between hidden">
+    <!-- D-Pad -->
+    <div class="pointer-events-auto grid grid-cols-3 grid-rows-3 gap-1.5 w-36 h-36 sm:w-40 sm:h-40">
+      <div></div>
+      <button id="btn-up" class="touch-pad-btn rounded-2xl flex items-center justify-center text-xl font-bold" aria-label="Move Forward">▲</button>
+      <div></div>
+      <button id="btn-left" class="touch-pad-btn rounded-2xl flex items-center justify-center text-xl font-bold" aria-label="Move Left">◀</button>
+      <div></div>
+      <button id="btn-right" class="touch-pad-btn rounded-2xl flex items-center justify-center text-xl font-bold" aria-label="Move Right">▶</button>
+      <div></div>
+      <button id="btn-down" class="touch-pad-btn rounded-2xl flex items-center justify-center text-xl font-bold" aria-label="Move Back">▼</button>
+      <div></div>
+    </div>
+
+    <!-- Jump Button -->
+    <button id="btn-jump" class="pointer-events-auto bouncy-btn w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-b from-yellow-300 to-amber-400 border-4 border-white text-sky-950 font-bold text-lg sm:text-xl shadow-[0_6px_0_#b45309,0_12px_24px_rgba(180,83,9,0.35)] flex flex-col items-center justify-center">
+      <span class="text-2xl leading-none">⬆️</span>
+      <span>JUMP</span>
+    </button>
+  </div>
+
+  <!-- Popup Container -->
+  <div id="popup-layer" class="fixed inset-0 pointer-events-none z-40 overflow-hidden"></div>
+
+  <script>
+    // =========================================================
+    // 1. AUDIO MANAGER (Synthesized kid-friendly Web Audio SFX)
+    // =========================================================
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+      playJump(power = 1) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(420 + power * 60, now + 0.16);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.23);
+      }
+      playBoing(big = false) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = big ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(big ? 220 : 260, now);
+        osc.frequency.exponentialRampToValueAtTime(big ? 780 : 540, now + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(big ? 360 : 310, now + 0.28);
+        osc.frequency.exponentialRampToValueAtTime(big ? 680 : 420, now + 0.38);
+        gain.gain.setValueAtTime(big ? 0.24 : 0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.44);
+      }
+      playCoin() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [880, 1318.5].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.06);
+          gain.gain.setValueAtTime(0.12, now + i * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.22);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now + i * 0.06);
+          osc.stop(now + i * 0.06 + 0.24);
+        });
+      }
+      playSplash() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.14);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      }
+      playUpgrade() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.07);
+          gain.gain.setValueAtTime(0.14, now + i * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.28);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now + i * 0.07);
+          osc.stop(now + i * 0.07 + 0.3);
+        });
+      }
+    }
+    const sfx = new SoundFX();
+
+    // =========================================================
+    // 2. GAME STATE & UPGRADES
+    // =========================================================
+    const state = {
+      started: false,
+      shopOpen: false,
+      coins: 0,
+      bounces: 0,
+      combo: 0,
+      comboTimer: 0,
+      speedLevel: 1,
+      jumpLevel: 1,
+      magnetLevel: 0,
+      maxLevel: 8
+    };
+
+    const getSpeedCost = () => 20 + (state.speedLevel - 1) * 20;
+    const getJumpCost = () => 25 + (state.jumpLevel - 1) * 25;
+    const getMagnetCost = () => 30 + state.magnetLevel * 30;
+
+    // UI Elements
+    const titleScreen = document.getElementById('title-screen');
+    const playBtn = document.getElementById('play-btn');
+    const hud = document.getElementById('hud');
+    const touchControls = document.getElementById('touch-controls');
+    const coinCountEl = document.getElementById('coin-count');
+    const bounceCountEl = document.getElementById('bounce-count');
+    const comboBadge = document.getElementById('combo-badge');
+    const comboText = document.getElementById('combo-text');
+    const circleTip = document.getElementById('circle-tip');
+    const muteBtn = document.getElementById('mute-btn');
+    const shopBtn = document.getElementById('shop-btn');
+    const shopModal = document.getElementById('shop-modal');
+    const closeShopBtn = document.getElementById('close-shop-btn');
+    const shopCoinsEl = document.getElementById('shop-coins');
+    const popupLayer = document.getElementById('popup-layer');
+
+    const buySpeedBtn = document.getElementById('buy-speed-btn');
+    const buyJumpBtn = document.getElementById('buy-jump-btn');
+    const buyMagnetBtn = document.getElementById('buy-magnet-btn');
+
+    function updateHUD() {
+      coinCountEl.textContent = state.coins;
+      bounceCountEl.textContent = state.bounces;
+      shopCoinsEl.textContent = state.coins;
+
+      document.getElementById('hud-speed-lv').textContent = state.speedLevel;
+      document.getElementById('hud-jump-lv').textContent = state.jumpLevel;
+      document.getElementById('hud-magnet-lv').textContent = state.magnetLevel;
+
+      document.getElementById('shop-speed-lv').textContent = `Lv.${state.speedLevel}`;
+      document.getElementById('shop-jump-lv').textContent = `Lv.${state.jumpLevel}`;
+      document.getElementById('shop-magnet-lv').textContent = `Lv.${state.magnetLevel}`;
+
+      if (state.combo >= 2) {
+        comboBadge.classList.remove('hidden');
+        comboText.textContent = `x${state.combo}`;
+      } else {
+        comboBadge.classList.add('hidden');
+      }
+
+      const updateBtn = (btn, level, cost) => {
+        if (level >= state.maxLevel) {
+          btn.textContent = 'MAX';
+          btn.disabled = true;
+          btn.className = 'shrink-0 px-4 py-2 rounded-xl bg-slate-300 border-2 border-white text-slate-600 font-bold text-sm sm:text-base cursor-not-allowed';
+        } else {
+          btn.textContent = `🪙 ${cost}`;
+          const affordable = state.coins >= cost;
+          btn.disabled = !affordable;
+          btn.className = affordable
+            ? 'bouncy-btn shrink-0 px-4 py-2 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-500 border-2 border-white text-white font-bold text-sm sm:text-base shadow-[0_4px_0_#047857]'
+            : 'shrink-0 px-4 py-2 rounded-xl bg-slate-200 border-2 border-white text-slate-500 font-bold text-sm sm:text-base cursor-not-allowed';
+        }
+      };
+
+      updateBtn(buySpeedBtn, state.speedLevel, getSpeedCost());
+      updateBtn(buyJumpBtn, state.jumpLevel, getJumpCost());
+      updateBtn(buyMagnetBtn, state.magnetLevel, getMagnetCost());
+    }
+
+    function spawnPopup(text, worldPos, color = '#fde047', size = '1.6rem') {
+      const vec = worldPos.clone().project(camera);
+      const x = (vec.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-vec.y * 0.5 + 0.5) * window.innerHeight;
+      const el = document.createElement('div');
+      el.className = 'score-popup';
+      el.textContent = text;
+      el.style.left = `${Math.max(50, Math.min(window.innerWidth - 50, x))}px`;
+      el.style.top = `${Math.max(60, Math.min(window.innerHeight - 60, y))}px`;
+      el.style.color = color;
+      el.style.fontSize = size;
+      popupLayer.appendChild(el);
+      setTimeout(() => el.remove(), 1050);
+    }
+
+    function toggleShop(force) {
+      if (!state.started) return;
+      state.shopOpen = typeof force === 'boolean' ? force : !state.shopOpen;
+      if (state.shopOpen) {
+        shopModal.classList.remove('hidden');
+        shopModal.classList.add('flex');
+        updateHUD();
+      } else {
+        shopModal.classList.add('hidden');
+        shopModal.classList.remove('flex');
+      }
+    }
+
+    playBtn.addEventListener('click', () => {
+      sfx.init();
+      sfx.playUpgrade();
+      state.started = true;
+      titleScreen.classList.add('hidden');
+      hud.classList.remove('hidden');
+      touchControls.classList.remove('hidden');
+      updateHUD();
+    });
+
+    muteBtn.addEventListener('click', () => {
+      sfx.init();
+      const muted = sfx.toggleMute();
+      muteBtn.textContent = muted ? '🔇' : '🔊';
+    });
+
+    shopBtn.addEventListener('click', () => {
+      sfx.init();
+      toggleShop(true);
+    });
+    closeShopBtn.addEventListener('click', () => toggleShop(false));
+    shopModal.addEventListener('click', (e) => {
+      if (e.target === shopModal) toggleShop(false);
+    });
+
+    buySpeedBtn.addEventListener('click', () => {
+      const cost = getSpeedCost();
+      if (state.speedLevel < state.maxLevel && state.coins >= cost) {
+        state.coins -= cost;
+        state.speedLevel++;
+        sfx.playUpgrade();
+        spawnBurst(player.position, 0x38bdf8, 18);
+        spawnPopup(`⚡ SPEED Lv.${state.speedLevel}!`, player.position.clone().add(new THREE.Vector3(0, 2.5, 0)), '#7dd3fc', '1.8rem');
+        updateHUD();
+      }
+    });
+
+    buyJumpBtn.addEventListener('click', () => {
+      const cost = getJumpCost();
+      if (state.jumpLevel < state.maxLevel && state.coins >= cost) {
+        state.coins -= cost;
+        state.jumpLevel++;
+        sfx.playUpgrade();
+        spawnBurst(player.position, 0xf472b6, 18);
+        spawnPopup(`🚀 JUMP Lv.${state.jumpLevel}!`, player.position.clone().add(new THREE.Vector3(0, 2.5, 0)), '#f9a8d4', '1.8rem');
+        updateHUD();
+      }
+    });
+
+    buyMagnetBtn.addEventListener('click', () => {
+      const cost = getMagnetCost();
+      if (state.magnetLevel < state.maxLevel && state.coins >= cost) {
+        state.coins -= cost;
+        state.magnetLevel++;
+        sfx.playUpgrade();
+        spawnBurst(player.position, 0xfacc15, 18);
+        spawnPopup(`🧲 MAGNET Lv.${state.magnetLevel}!`, player.position.clone().add(new THREE.Vector3(0, 2.5, 0)), '#fde047', '1.8rem');
+        updateHUD();
+      }
+    });
+
+    // =========================================================
+    // 3. THREE.JS SCENE SETUP
+    // =========================================================
+    const container = document.getElementById('game-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x5ec8f8);
+    scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0085);
+
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 260);
+    camera.position.set(0, 12, 20);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    // Bright cartoon lighting
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x0284c7, 0.95);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
+    sunLight.position.set(28, 46, 22);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(1024, 1024);
+    sunLight.shadow.camera.near = 5;
+    sunLight.shadow.camera.far = 120;
+    const d = 42;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    scene.add(sunLight);
+
+    // Glowing Sun sphere in the sky
+    const sunMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(6, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a })
+    );
+    sunMesh.position.set(55, 42, -65);
+    scene.add(sunMesh);
+
+    // Animated Wavy Ocean
+    const ARENA_RADIUS = 44;
+    const oceanGeo = new THREE.PlaneGeometry(220, 220, 48, 48);
+    oceanGeo.rotateX(-Math.PI / 2);
+    const oceanPosAttr = oceanGeo.attributes.position;
+    const baseOceanY = new Float32Array(oceanPosAttr.count);
+    for (let i = 0; i < oceanPosAttr.count; i++) {
+      baseOceanY[i] = oceanPosAttr.getY(i);
+    }
+    const oceanMat = new THREE.MeshPhongMaterial({
+      color: 0x0ea5e9,
+      emissive: 0x0369a1,
+      emissiveIntensity: 0.18,
+      shininess: 95,
+      specular: 0xbae6fd,
+      transparent: true,
+      opacity: 0.92,
+      flatShading: true
+    });
+    const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+    oceanMesh.receiveShadow = true;
+    scene.add(oceanMesh);
+
+    function getWaveHeight(x, z, t) {
+      return Math.sin(x * 0.18 + t * 1.8) * 0.28 + Math.cos(z * 0.16 + t * 1.5) * 0.24;
+    }
+
+    // Fluffy Low-Poly Clouds
+    const clouds = [];
+    function createCloud(x, y, z, scale = 1) {
+      const group = new THREE.Group();
+      const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+      const puffs = [
+        [0, 0, 0, 2.4],
+        [-2.0, -0.4, 0.3, 1.7],
+        [2.0, -0.3, -0.2, 1.8],
+        [0.6, 0.9, 0.1, 1.5]
+      ];
+      puffs.forEach(([px, py, pz, r]) => {
+        const m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), mat);
+        m.position.set(px, py, pz);
+        group.add(m);
+      });
+      group.position.set(x, y, z);
+      group.scale.setScalar(scale);
+      scene.add(group);
+      clouds.push({ group, speed: 0.4 + Math.random() * 0.5 });
+    }
+    for (let i = 0; i < 12; i++) {
+      createCloud(
+        (Math.random() - 0.5) * 140,
+        18 + Math.random() * 14,
+        (Math.random() - 0.5) * 140,
+        0.9 + Math.random() * 1.1
+      );
+    }
+
+    // Soft Buoy Border Markers so players know the arena edge
+    for (let i = 0; i < 16; i++) {
+      const angle = (i / 16) * Math.PI * 2;
+      const buoy = new THREE.Mesh(
+        new THREE.SphereGeometry(0.9, 12, 12),
+        new THREE.MeshToonMaterial({ color: i % 2 === 0 ? 0xfb7185 : 0xffffff })
+      );
+      buoy.position.set(Math.cos(angle) * ARENA_RADIUS, 0.2, Math.sin(angle) * ARENA_RADIUS);
+      scene.add(buoy);
+    }
+
+    // =========================================================
+    // 4. BLOB BUILDER (Inspired by the hand-drawn sketch!)
+    // =========================================================
+    function createBlobMesh({ color = 0x2dd4bf, isPlayer = false, hat = 'none' }) {
+      const root = new THREE.Group();
+      const squashGroup = new THREE.Group();
+      root.add(squashGroup);
+
+      // Cute dome/squishy blob body
+      const bodyGeo = new THREE.SphereGeometry(1.15, 22, 18);
+      bodyGeo.scale(1.08, 0.92, 1.05);
+      const bodyMat = new THREE.MeshPhongMaterial({
+        color,
+        shininess: 110,
+        specular: 0xffffff
+      });
+      const body = new THREE.Mesh(bodyGeo, bodyMat);
+      body.position.y = 0.95;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      squashGroup.add(body);
+
+      // Expressive Cartoon Eyes (white sclera + dark pupils + sparkle)
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+      [-0.42, 0.42].forEach((ex) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 14), eyeMat);
+        eye.position.set(ex, 1.25, 0.92);
+        eye.scale.set(1, 1.12, 0.55);
+        squashGroup.add(eye);
+
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), pupilMat);
+        pupil.position.set(ex, 1.24, 1.05);
+        squashGroup.add(pupil);
+
+        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), eyeMat);
+        glint.position.set(ex + 0.05, 1.31, 1.16);
+        squashGroup.add(glint);
+      });
+
+      // Wide Goofy Toothy / Smiling Mouth (like the sketch!)
+      const mouthBack = new THREE.Mesh(
+        new THREE.BoxGeometry(0.76, 0.24, 0.14),
+        new THREE.MeshBasicMaterial({ color: 0x1e293b })
+      );
+      mouthBack.position.set(0, 0.82, 1.04);
+      squashGroup.add(mouthBack);
+
+      const teeth = new THREE.Mesh(
+        new THREE.BoxGeometry(0.64, 0.13, 0.16),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
+      );
+      teeth.position.set(0, 0.86, 1.05);
+      squashGroup.add(teeth);
+
+      // Cute Rosy Cheeks
+      const cheekMat = new THREE.MeshBasicMaterial({
+        color: isPlayer ? 0xfda4af : 0xfbcfe8,
+        transparent: true,
+        opacity: 0.75
+      });
+      [-0.72, 0.72].forEach((cx) => {
+        const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), cheekMat);
+        cheek.position.set(cx, 0.98, 0.88);
+        cheek.scale.set(1.2, 0.65, 0.35);
+        squashGroup.add(cheek);
+      });
+
+      // Cute Accessories (Bow / Crown / Party Hat / Player Fin)
+      if (isPlayer) {
+        const crown = new THREE.Mesh(
+          new THREE.ConeGeometry(0.32, 0.52, 6),
+          new THREE.MeshPhongMaterial({ color: 0xfde047, shininess: 90 })
+        );
+        crown.position.set(0, 2.08, 0.1);
+        crown.rotation.z = -0.15;
+        squashGroup.add(crown);
+      } else if (hat === 'bow') {
+        const bowMat = new THREE.MeshPhongMaterial({ color: 0xf472b6, shininess: 80 });
+        const leftWing = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.48, 8), bowMat);
+        leftWing.position.set(-0.24, 1.98, 0.15);
+        leftWing.rotation.z = -Math.PI / 2;
+        const rightWing = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.48, 8), bowMat);
+        rightWing.position.set(0.24, 1.98, 0.15);
+        rightWing.rotation.z = Math.PI / 2;
+        const knot = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), bowMat);
+        knot.position.set(0, 1.98, 0.15);
+        squashGroup.add(leftWing, rightWing, knot);
+      } else if (hat === 'party') {
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry(0.36, 0.72, 10),
+          new THREE.MeshPhongMaterial({ color: 0xa78bfa })
+        );
+        cone.position.set(0, 2.15, 0);
+        const pom = new THREE.Mesh(
+          new THREE.SphereGeometry(0.14, 10, 10),
+          new THREE.MeshBasicMaterial({ color: 0xfde047 })
+        );
+        pom.position.set(0, 2.52, 0);
+        squashGroup.add(cone, pom);
+      }
+
+      return { root, squashGroup, body };
+    }
+
+    // Player Blob
+    const playerObj = createBlobMesh({ color: 0x14b8a6, isPlayer: true });
+    const player = playerObj.root;
+    player.position.set(0, 0.5, 8);
+    scene.add(player);
+
+    const playerPhys = {
+      vy: 0,
+      grounded: true,
+      facing: 0,
+      squash: 1,
+      speedTrailTimer: 0
+    };
+
+    // =========================================================
+    // 5. GLOWING FLOATING CIRCLES (Arena Zones)
+    // =========================================================
+    const circles = [];
+    const circleConfigs = [
+      { x: 0, z: -8, r: 5.5 },
+      { x: -17, z: 4, r: 5.2 },
+      { x: 17, z: 4, r: 5.2 },
+      { x: -13, z: -20, r: 5.0 },
+      { x: 14, z: -21, r: 5.0 },
+      { x: 0, z: 20, r: 5.4 }
+    ];
+
+    circleConfigs.forEach((cfg) => {
+      const group = new THREE.Group();
+      const ringGeo = new THREE.TorusGeometry(cfg.r, 0.36, 12, 48);
+      ringGeo.rotateX(Math.PI / 2);
+      const ringMat = new THREE.MeshPhongMaterial({
+        color: 0x7dd3fc,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.45,
+        shininess: 100
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      group.add(ring);
+
+      const discGeo = new THREE.CircleGeometry(cfg.r - 0.15, 36);
+      discGeo.rotateX(-Math.PI / 2);
+      const discMat = new THREE.MeshBasicMaterial({
+        color: 0xe0f2fe,
+        transparent: true,
+        opacity: 0.22,
+        side: THREE.DoubleSide
+      });
+      const disc = new THREE.Mesh(discGeo, discMat);
+      disc.position.y = -0.05;
+      group.add(disc);
+
+      group.position.set(cfg.x, 0.3, cfg.z);
+      scene.add(group);
+      circles.push({ ...cfg, group, ring, ringMat, discMat, hasNPC: false });
+    });
+
+    // =========================================================
+    // 6. NPC BLOBS
+    // =========================================================
+    const npcColors = [0xfb7185, 0xfbbf24, 0xa78bfa, 0x34d399, 0x60a5fa, 0xf472b6, 0xfb923c, 0x818cf8];
+    const npcHats = ['bow', 'party', 'none'];
+    const npcs = [];
+
+    for (let i = 0; i < 10; i++) {
+      const meshObj = createBlobMesh({
+        color: npcColors[i % npcColors.length],
+        isPlayer: false,
+        hat: npcHats[i % npcHats.length]
+      });
+      const angle = (i / 10) * Math.PI * 2;
+      const dist = 10 + Math.random() * 18;
+      meshObj.root.position.set(Math.cos(angle) * dist, 0.4, Math.sin(angle) * dist);
+      scene.add(meshObj.root);
+
+      const targetCircle = circles[i % circles.length];
+      npcs.push({
+        meshObj,
+        targetX: targetCircle.x + (Math.random() - 0.5) * 3,
+        targetZ: targetCircle.z + (Math.random() - 0.5) * 3,
+        speed: 3.0 + Math.random() * 1.8,
+        hopPhase: Math.random() * Math.PI * 2,
+        waitTimer: Math.random() * 2,
+        inCircle: false,
+        hitCooldown: 0
+      });
+    }
+
+    // =========================================================
+    // 7. GOLDEN PEARL COINS
+    // =========================================================
+    const coins = [];
+    const coinGeo = new THREE.CylinderGeometry(0.65, 0.65, 0.22, 18);
+    coinGeo.rotateX(Math.PI / 2);
+    const coinMat = new THREE.MeshPhongMaterial({
+      color: 0xfde047,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.35,
+      shininess: 140
+    });
+
+    function spawnCoin(x, y, z) {
+      const mesh = new THREE.Mesh(coinGeo, coinMat);
+      mesh.position.set(x, y, z);
+      scene.add(mesh);
+      coins.push({ mesh, baseY: y, phase: Math.random() * Math.PI * 2 });
+    }
+
+    // Coins around the ocean & high above circles to reward Super Jumps
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2;
+      const r = 10 + (i % 3) * 8;
+      spawnCoin(Math.cos(a) * r, 1.8 + (i % 2) * 1.2, Math.sin(a) * r);
+    }
+    circles.forEach((c) => {
+      spawnCoin(c.x, 4.2, c.z);
+      spawnCoin(c.x, 7.2, c.z);
+    });
+
+    // =========================================================
+    // 8. PARTICLE BURSTS (Splashes & Sparkles)
+    // =========================================================
+    const particles = [];
+    const particleGeo = new THREE.SphereGeometry(0.24, 8, 8);
+
+    function spawnBurst(pos, colorHex = 0x7dd3fc, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 });
+        const p = new THREE.Mesh(particleGeo, mat);
+        p.position.copy(pos);
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2.5 + Math.random() * 5.5;
+        scene.add(p);
+        particles.push({
+          mesh: p,
+          vx: Math.cos(angle) * speed,
+          vy: 3.5 + Math.random() * 5.5,
+          vz: Math.sin(angle) * speed,
+          life: 0.6 + Math.random() * 0.35,
+          maxLife: 0.9
+        });
+      }
+    }
+
+    // =========================================================
+    // 9. INPUT HANDLING (Keyboard + On-screen Touch Controls)
+    // =========================================================
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      keys[e.code] = true;
+      if (e.code === 'KeyU' || e.code === 'KeyB') {
+        sfx.init();
+        toggleShop();
+      }
+      if (e.code === 'Escape' && state.shopOpen) {
+        toggleShop(false);
+      }
+      if (e.code === 'Space' && state.started && !state.shopOpen) {
+        tryJump();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    const touchState = { up: false, down: false, left: false, right: false };
+    function bindHold(id, dir) {
+      const btn = document.getElementById(id);
+      const start = (e) => { e.preventDefault(); sfx.init(); touchState[dir] = true; btn.classList.add('active'); };
+      const end = (e) => { e.preventDefault(); touchState[dir] = false; btn.classList.remove('active'); };
+      btn.addEventListener('pointerdown', start);
+      btn.addEventListener('pointerup', end);
+      btn.addEventListener('pointerleave', end);
+      btn.addEventListener('pointercancel', end);
+    }
+    bindHold('btn-up', 'up');
+    bindHold('btn-down', 'down');
+    bindHold('btn-left', 'left');
+    bindHold('btn-right', 'right');
+
+    const btnJump = document.getElementById('btn-jump');
+    btnJump.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      sfx.init();
+      if (state.started && !state.shopOpen) tryJump();
+    });
+
+    function tryJump() {
+      if (playerPhys.grounded) {
+        const jumpPower = 12.2 + (state.jumpLevel - 1) * 2.5;
+        playerPhys.vy = jumpPower;
+        playerPhys.grounded = false;
+        playerPhys.squash = 1.42;
+        sfx.playJump(state.jumpLevel);
+        spawnBurst(player.position.clone().add(new THREE.Vector3(0, 0.2, 0)), 0xbae6fd, 7);
+      }
+    }
+
+    // =========================================================
+    // 10. MAIN GAME LOOP
+    // =========================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      // Animate Ocean Waves
+      for (let i = 0; i < oceanPosAttr.count; i++) {
+        const ox = oceanPosAttr.getX(i);
+        const oz = oceanPosAttr.getZ(i);
+        oceanPosAttr.setY(i, baseOceanY[i] + getWaveHeight(ox, oz, t));
+      }
+      oceanPosAttr.needsUpdate = true;
+
+      // Drift Clouds
+      clouds.forEach((c) => {
+        c.group.position.x += c.speed * dt;
+        if (c.group.position.x > 80) c.group.position.x = -80;
+      });
+
+      // Reset circle occupancy
+      circles.forEach((c) => {
+        c.hasNPC = false;
+        c.group.position.y = getWaveHeight(c.x, c.z, t) + 0.26;
+      });
+
+      // Update NPC Blobs
+      let anyNpcInCircle = false;
+      npcs.forEach((npc) => {
+        if (npc.hitCooldown > 0) npc.hitCooldown -= dt;
+
+        const pos = npc.meshObj.root.position;
+        const dx = npc.targetX - pos.x;
+        const dz = npc.targetZ - pos.z;
+        const dist = Math.hypot(dx, dz);
+
+        if (dist < 1.2) {
+          npc.waitTimer -= dt;
+          if (npc.waitTimer <= 0) {
+            // Frequently head into one of the glowing circles!
+            if (Math.random() < 0.78) {
+              const targetCircle = circles[Math.floor(Math.random() * circles.length)];
+              const a = Math.random() * Math.PI * 2;
+              const r = Math.random() * (targetCircle.r - 1.4);
+              npc.targetX = targetCircle.x + Math.cos(a) * r;
+              npc.targetZ = targetCircle.z + Math.sin(a) * r;
+            } else {
+              const a = Math.random() * Math.PI * 2;
+              const r = 6 + Math.random() * 26;
+              npc.targetX = Math.cos(a) * r;
+              npc.targetZ = Math.sin(a) * r;
+            }
+            npc.waitTimer = 1.6 + Math.random() * 2.5;
+          }
+        } else {
+          pos.x += (dx / dist) * npc.speed * dt;
+          pos.z += (dz / dist) * npc.speed * dt;
+          npc.meshObj.root.rotation.y = Math.atan2(dx, dz);
+        }
+
+        const waveY = getWaveHeight(pos.x, pos.z, t);
+        const hop = Math.abs(Math.sin(t * 3.4 + npc.hopPhase)) * 0.55;
+        pos.y = waveY + hop;
+        const s = 1 + Math.sin(t * 6.8 + npc.hopPhase) * 0.08;
+        npc.meshObj.squashGroup.scale.set(1 / Math.sqrt(s), s, 1 / Math.sqrt(s));
+
+        // Check if NPC is inside any circle
+        npc.inCircle = false;
+        for (const c of circles) {
+          const cd = Math.hypot(pos.x - c.x, pos.z - c.z);
+          if (cd < c.r - 0.5) {
+            npc.inCircle = true;
+            c.hasNPC = true;
+            anyNpcInCircle = true;
+            break;
+          }
+        }
+      });
+
+      // Highlight Circles when an NPC is inside
+      circles.forEach((c) => {
+        if (c.hasNPC) {
+          const pulse = 0.65 + Math.sin(t * 7) * 0.25;
+          c.ringMat.color.setHex(0xfde047);
+          c.ringMat.emissive.setHex(0x10b981);
+          c.ringMat.emissiveIntensity = pulse;
+          c.discMat.color.setHex(0x6ee7b7);
+          c.discMat.opacity = 0.36;
+          c.ring.scale.setScalar(1.0 + Math.sin(t * 6) * 0.03);
+        } else {
+          c.ringMat.color.setHex(0x7dd3fc);
+          c.ringMat.emissive.setHex(0x0284c7);
+          c.ringMat.emissiveIntensity = 0.4;
+          c.discMat.color.setHex(0xe0f2fe);
+          c.discMat.opacity = 0.18;
+          c.ring.scale.setScalar(1.0);
+        }
+      });
+
+      if (state.started && !state.shopOpen) {
+        circleTip.classList.toggle('hidden', !anyNpcInCircle);
+
+        // Combo decay
+        if (state.comboTimer > 0) {
+          state.comboTimer -= dt;
+          if (state.comboTimer <= 0) {
+            state.combo = 0;
+            updateHUD();
+          }
+        }
+
+        // Player Movement
+        let moveX = 0;
+        let moveZ = 0;
+        if (keys['KeyW'] || keys['ArrowUp'] || touchState.up) moveZ -= 1;
+        if (keys['KeyS'] || keys['ArrowDown'] || touchState.down) moveZ += 1;
+        if (keys['KeyA'] || keys['ArrowLeft'] || touchState.left) moveX -= 1;
+        if (keys['KeyD'] || keys['ArrowRight'] || touchState.right) moveX += 1;
+
+        const moveSpeed = 10.5 + (state.speedLevel - 1) * 2.4;
+        if (moveX !== 0 || moveZ !== 0) {
+          const len = Math.hypot(moveX, moveZ);
+          moveX /= len;
+          moveZ /= len;
+          player.position.x += moveX * moveSpeed * dt;
+          player.position.z += moveZ * moveSpeed * dt;
+
+          const targetAngle = Math.atan2(moveX, moveZ);
+          let diff = targetAngle - playerPhys.facing;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          playerPhys.facing += diff * Math.min(1, dt * 12);
+          player.rotation.y = playerPhys.facing;
+
+          // Speed trail bubbles at higher levels
+          if (state.speedLevel >= 2) {
+            playerPhys.speedTrailTimer -= dt;
+            if (playerPhys.speedTrailTimer <= 0) {
+              spawnBurst(player.position.clone().add(new THREE.Vector3(0, 0.5, 0)), 0xbae6fd, 1);
+              playerPhys.speedTrailTimer = Math.max(0.05, 0.22 - state.speedLevel * 0.02);
+            }
+          }
+        }
+
+        // Keep player inside ocean arena
+        const pDist = Math.hypot(player.position.x, player.position.z);
+        if (pDist > ARENA_RADIUS - 1.5) {
+          const s = (ARENA_RADIUS - 1.5) / pDist;
+          player.position.x *= s;
+          player.position.z *= s;
+        }
+
+        // Player Physics & Gravity
+        const groundY = getWaveHeight(player.position.x, player.position.z, t);
+        if (!playerPhys.grounded) {
+          playerPhys.vy -= 28 * dt;
+          player.position.y += playerPhys.vy * dt;
+          if (player.position.y <= groundY) {
+            player.position.y = groundY;
+            if (playerPhys.vy < -5) {
+              sfx.playSplash();
+              spawnBurst(player.position, 0x7dd3fc, 8);
+              playerPhys.squash = 0.65;
+            }
+            playerPhys.vy = 0;
+            playerPhys.grounded = true;
+          }
+        } else {
+          player.position.y = groundY;
+        }
+
+        // Jump on NPC Blobs!
+        npcs.forEach((npc) => {
+          if (npc.hitCooldown > 0) return;
+          const nPos = npc.meshObj.root.position;
+          const horiz = Math.hypot(player.position.x - nPos.x, player.position.z - nPos.z);
+          const vert = player.position.y - nPos.y;
+          if (horiz < 2.25 && vert > 0.25 && vert < 2.4 && playerPhys.vy <= 2) {
+            npc.hitCooldown = 0.65;
+            state.bounces++;
+            state.combo++;
+            state.comboTimer = 4.2;
+
+            const bounceBoost = 15.5 + (state.jumpLevel - 1) * 2.2;
+            playerPhys.vy = npc.inCircle ? bounceBoost * 1.18 : bounceBoost * 0.92;
+            playerPhys.grounded = false;
+            playerPhys.squash = 1.5;
+
+            const baseReward = npc.inCircle ? 25 : 5;
+            const totalReward = baseReward + Math.min(state.combo - 1, 5) * (npc.inCircle ? 5 : 2);
+            state.coins += totalReward;
+
+            sfx.playBoing(npc.inCircle);
+            spawnBurst(nPos.clone().add(new THREE.Vector3(0, 1.5, 0)), npc.inCircle ? 0xfde047 : 0xf9a8d4, npc.inCircle ? 22 : 10);
+            spawnPopup(
+              npc.inCircle ? `BOING! +${totalReward}` : `+${totalReward}`,
+              nPos.clone().add(new THREE.Vector3(0, 2.6, 0)),
+              npc.inCircle ? '#fde047' : '#ffffff',
+              npc.inCircle ? '1.9rem' : '1.4rem'
+            );
+            updateHUD();
+          }
+        });
+
+        // Squash & Stretch recovery
+        playerPhys.squash += (1 - playerPhys.squash) * Math.min(1, dt * 10);
+        const sq = playerPhys.squash;
+        playerObj.squashGroup.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+
+        // Coins animation, magnet pull, and pickup
+        const magnetRange = state.magnetLevel > 0 ? 3.5 + state.magnetLevel * 2.4 : 0;
+        coins.forEach((coin) => {
+          coin.mesh.rotation.y += 2.2 * dt;
+          const bob = Math.sin(t * 2.6 + coin.phase) * 0.32;
+          coin.mesh.position.y = coin.baseY + bob;
+
+          const dist = coin.mesh.position.distanceTo(player.position.clone().add(new THREE.Vector3(0, 1, 0)));
+          if (magnetRange > 0 && dist < magnetRange) {
+            const dir = player.position.clone().add(new THREE.Vector3(0, 1, 0)).sub(coin.mesh.position).normalize();
+            coin.mesh.position.addScaledVector(dir, (8 + state.magnetLevel * 2) * dt);
+          }
+
+          if (dist < 2.2) {
+            state.coins += 5;
+            sfx.playCoin();
+            spawnBurst(coin.mesh.position, 0xfde047, 8);
+            spawnPopup('+5 🪙', coin.mesh.position, '#fef08a', '1.3rem');
+            // Respawn coin somewhere new
+            const a = Math.random() * Math.PI * 2;
+            const r = 6 + Math.random() * 28;
+            coin.mesh.position.set(Math.cos(a) * r, 2.0 + Math.random() * 3.5, Math.sin(a) * r);
+            coin.baseY = coin.mesh.position.y;
+            updateHUD();
+          }
+        });
+      }
+
+      // Update Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.life -= dt;
+        if (pt.life <= 0) {
+          scene.remove(pt.mesh);
+          particles.splice(i, 1);
+          continue;
+        }
+        pt.vy -= 14 * dt;
+        pt.mesh.position.x += pt.vx * dt;
+        pt.mesh.position.y += pt.vy * dt;
+        pt.mesh.position.z += pt.vz * dt;
+        pt.mesh.material.opacity = pt.life / pt.maxLife;
+        pt.mesh.scale.setScalar(pt.life / pt.maxLife);
+      }
+
+      // Smooth Third-Person Camera
+      if (!state.started) {
+        camera.position.set(Math.sin(t * 0.25) * 26, 13, Math.cos(t * 0.25) * 26);
+        camera.lookAt(0, 1, 0);
+      } else {
+        const camOffset = new THREE.Vector3(0, 10.5, 16.5);
+        const targetPos = player.position.clone().add(camOffset);
+        camera.position.lerp(targetPos, Math.min(1, dt * 6));
+        camera.lookAt(player.position.x, player.position.y + 1.4, player.position.z);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // Handle Window Resize
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    window.onload = function () {
+      updateHUD();
+      animate();
+    };
+  </script>
+</body>
+</html>

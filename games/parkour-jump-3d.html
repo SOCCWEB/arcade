@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Parkour Jump — Endless 3D Robot Runner</title>
+  <!-- Tailwind CSS for crisp minimal HUD -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Clean futuristic font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #f4f4f4;
+      color: #0a0a0a;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .font-mono-tech {
+      font-family: 'Space Mono', monospace;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* Subtle CRT/grid scanline accent for futuristic feel */
+    .bw-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid #0a0a0a;
+      box-shadow: 4px 4px 0px #0a0a0a;
+    }
+
+    .bw-card-dark {
+      background: rgba(10, 10, 10, 0.92);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.35);
+    }
+
+    .bw-btn {
+      background: #0a0a0a;
+      color: #ffffff;
+      border: 2px solid #0a0a0a;
+      box-shadow: 4px 4px 0px #555555;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+      cursor: pointer;
+    }
+
+    .bw-btn:hover {
+      background: #222222;
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0px #555555;
+    }
+
+    .bw-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0px #555555;
+    }
+
+    .bw-btn-light {
+      background: #ffffff;
+      color: #0a0a0a;
+      border: 2px solid #0a0a0a;
+      box-shadow: 3px 3px 0px #0a0a0a;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      cursor: pointer;
+    }
+
+    .bw-btn-light:hover {
+      background: #eaeaea;
+    }
+
+    .bw-btn-light:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #0a0a0a;
+    }
+
+    /* Pulsing mic button when listening */
+    @keyframes pulse-ring {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(10, 10, 10, 0.7); }
+      70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(10, 10, 10, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(10, 10, 10, 0); }
+    }
+
+    .listening-pulse {
+      animation: pulse-ring 1.2s infinite;
+      background: #0a0a0a !important;
+      color: #ffffff !important;
+    }
+
+    /* Custom cursor reticle */
+    #cursor-reticle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 20;
+      transform: translate(-50%, -50%);
+      width: 34px;
+      height: 34px;
+      transition: width 0.08s ease, height 0.08s ease;
+    }
+
+    .target-tag {
+      position: fixed;
+      pointer-events: none;
+      z-index: 19;
+      transform: translate(-50%, -50%);
+      white-space: nowrap;
+    }
+
+    /* Hide scrollbar & allow typing in bot input */
+    #bot-input {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    @keyframes float-slow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .float-slow {
+      animation: float-slow 3s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+  <!-- Main 3D Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Custom Cursor Aim Reticle -->
+  <div id="cursor-reticle" class="hidden">
+    <svg viewBox="0 0 40 40" class="w-full h-full">
+      <circle cx="20" cy="20" r="14" fill="none" stroke="#0a0a0a" stroke-width="2" stroke-dasharray="6 4"/>
+      <circle cx="20" cy="20" r="14" fill="none" stroke="#ffffff" stroke-width="1"/>
+      <circle cx="20" cy="20" r="2.5" fill="#0a0a0a"/>
+      <line x1="2" y1="20" x2="10" y2="20" stroke="#0a0a0a" stroke-width="2"/>
+      <line x1="30" y1="20" x2="38" y2="20" stroke="#0a0a0a" stroke-width="2"/>
+      <line x1="20" y1="2" x2="20" y2="10" stroke="#0a0a0a" stroke-width="2"/>
+      <line x1="20" y1="30" x2="20" y2="38" stroke="#0a0a0a" stroke-width="2"/>
+    </svg>
+  </div>
+
+  <!-- Dynamic Target Lock Indicators (Grapple & Hook) -->
+  <div id="grapple-indicator" class="target-tag hidden">
+    <div class="px-2 py-0.5 bg-black text-white text-[10px] font-mono-tech font-bold border border-white rounded shadow">
+      [L-CLICK / Q] GRAPPLE
+    </div>
+  </div>
+  <div id="hook-indicator" class="target-tag hidden">
+    <div class="px-2 py-0.5 bg-white text-black text-[10px] font-mono-tech font-bold border-2 border-black rounded shadow">
+      [R-CLICK / E] HOOK
+    </div>
+  </div>
+
+  <!-- Top HUD Bar -->
+  <div id="hud-top" class="fixed top-3 left-3 right-3 z-30 flex flex-wrap items-start justify-between gap-2 pointer-events-none hidden">
+    <!-- Distance & Speed Stats -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <div class="bw-card rounded-lg px-3 py-1.5 min-w-[96px]">
+        <div class="text-[10px] font-mono-tech uppercase tracking-wider text-neutral-500">Distance</div>
+        <div id="hud-distance" class="text-xl font-bold font-mono-tech leading-tight">0m</div>
+      </div>
+      <div class="bw-card rounded-lg px-3 py-1.5 min-w-[84px]">
+        <div class="text-[10px] font-mono-tech uppercase tracking-wider text-neutral-500">Best</div>
+        <div id="hud-best" class="text-xl font-bold font-mono-tech leading-tight">0m</div>
+      </div>
+      <div class="bw-card rounded-lg px-3 py-1.5 hidden sm:block min-w-[84px]">
+        <div class="text-[10px] font-mono-tech uppercase tracking-wider text-neutral-500">Speed</div>
+        <div id="hud-speed" class="text-xl font-bold font-mono-tech leading-tight">1.0x</div>
+      </div>
+    </div>
+
+    <!-- Arm Status & Audio Toggle -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <div class="bw-card rounded-lg px-2.5 py-1.5 hidden md:flex items-center gap-3 text-[11px] font-mono-tech font-bold">
+        <span id="status-left-arm" class="flex items-center gap-1">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-black"></span> L: GRAPPLE
+        </span>
+        <span class="text-neutral-300">|</span>
+        <span id="status-right-arm" class="flex items-center gap-1">
+          <span class="inline-block w-2.5 h-2.5 rounded-sm border-2 border-black bg-white"></span> R: HOOK
+        </span>
+      </div>
+      <button id="mute-btn" class="bw-btn-light rounded-lg px-3 py-2 text-xs font-mono-tech font-bold flex items-center gap-1.5" title="Toggle Sound">
+        <svg id="mute-icon-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="mute-icon-off" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+        <span class="hidden sm:inline" id="mute-label">SFX ON</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Helper Robot Speech Bubble HUD -->
+  <div id="bot-speech-bubble" class="fixed top-20 right-4 z-30 max-w-xs sm:max-w-sm bw-card-dark rounded-2xl px-4 py-3 transition-all duration-300 opacity-0 pointer-events-none translate-y-2">
+    <div class="flex items-center gap-2 mb-1">
+      <span class="inline-block w-2 h-2 rounded-full bg-white animate-pulse"></span>
+      <span class="text-[10px] font-mono-tech uppercase tracking-widest text-neutral-300">Helper Bot // UNIT-01</span>
+    </div>
+    <p id="bot-speech-text" class="text-sm font-medium leading-snug">
+      Hi runner! Ready to jump into the future?
+    </p>
+  </div>
+
+  <!-- Respawn / Safe Bounce Toast -->
+  <div id="respawn-toast" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div class="bw-card rounded-xl px-5 py-2.5 font-mono-tech font-bold text-sm tracking-wide">
+      SAFE REBOOT — KEEP RUNNING!
+    </div>
+  </div>
+
+  <!-- Bottom HUD: Voice/Chat with Helper Robot + Controls Legend -->
+  <div id="hud-bottom" class="fixed bottom-3 left-3 right-3 z-30 flex flex-col items-center gap-2 pointer-events-none hidden">
+    <!-- Voice / Text Assistant Bar -->
+    <div class="bw-card rounded-xl px-2.5 py-2 flex items-center gap-2 w-full max-w-md pointer-events-auto">
+      <button id="mic-btn" class="bw-btn-light rounded-lg px-3 py-2 flex items-center gap-1.5 text-xs font-mono-tech font-bold shrink-0" title="Ask Helper Bot (Shortcut: M or V)">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+          <line x1="12" y1="19" x2="12" y2="23"></line>
+          <line x1="8" y1="23" x2="16" y2="23"></line>
+        </svg>
+        <span id="mic-label">ASK (M)</span>
+      </button>
+      <input
+        id="bot-input"
+        type="text"
+        placeholder="Ask Helper Bot anything..."
+        class="w-full bg-neutral-100 border-2 border-neutral-300 focus:border-black rounded-lg px-2.5 py-1.5 text-xs sm:text-sm outline-none font-medium"
+      />
+      <button id="bot-send-btn" class="bw-btn rounded-lg px-3 py-1.5 text-xs font-mono-tech font-bold shrink-0">
+        SEND
+      </button>
+    </div>
+
+    <!-- Compact Controls Legend -->
+    <div class="bw-card rounded-lg px-3 py-1 text-[10px] sm:text-[11px] font-mono-tech flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 pointer-events-auto">
+      <span><strong>L-CLICK / Q:</strong> Grapple Gun</span>
+      <span><strong>R-CLICK / E:</strong> Hook</span>
+      <span><strong>SPACE:</strong> Jump (x2)</span>
+      <span><strong>A / D:</strong> Move</span>
+      <span><strong>M:</strong> Talk to Bot</span>
+    </div>
+  </div>
+
+  <!-- Start Screen Overlay -->
+  <div id="start-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-white/80 backdrop-blur-sm">
+    <div class="bw-card rounded-2xl p-6 sm:p-8 max-w-lg w-full text-center relative overflow-hidden">
+      <!-- Minimalist futuristic robot icon -->
+      <div class="mx-auto mb-4 w-20 h-20 rounded-2xl bg-black flex items-center justify-center float-slow shadow-[4px_4px_0px_#999]">
+        <svg viewBox="0 0 64 64" class="w-12 h-12">
+          <rect x="12" y="18" width="40" height="30" rx="8" fill="#ffffff"/>
+          <rect x="18" y="26" width="28" height="14" rx="4" fill="#0a0a0a"/>
+          <rect x="23" y="30" width="6" height="6" rx="1" fill="#ffffff"/>
+          <rect x="35" y="30" width="6" height="6" rx="1" fill="#ffffff"/>
+          <line x1="32" y1="18" x2="32" y2="10" stroke="#ffffff" stroke-width="3"/>
+          <circle cx="32" cy="8" r="3.5" fill="#ffffff"/>
+        </svg>
+      </div>
+
+      <div class="text-xs font-mono-tech uppercase tracking-[0.25em] text-neutral-500 mb-1">
+        Endless 3D Robot Runner
+      </div>
+      <h1 class="text-4xl sm:text-5xl font-bold tracking-tight mb-3">
+        PARKOUR JUMP
+      </h1>
+      <p class="text-sm sm:text-base text-neutral-700 mb-5 leading-relaxed">
+        Run forever across a futuristic black-and-white skyline. Control your <strong>Grapple Gun</strong> and <strong>Mechanical Hook</strong> with the cursor, and talk to your floating <strong>Helper Robot</strong> using your mic!
+      </p>
+
+      <!-- Mini Controls Grid -->
+      <div class="grid grid-cols-2 gap-2 text-left text-xs font-mono-tech mb-6">
+        <div class="bg-neutral-100 border-2 border-black rounded-lg p-2.5">
+          <div class="font-bold">LEFT CLICK / Q</div>
+          <div class="text-neutral-600">Fire Grapple Gun</div>
+        </div>
+        <div class="bg-neutral-100 border-2 border-black rounded-lg p-2.5">
+          <div class="font-bold">RIGHT CLICK / E</div>
+          <div class="text-neutral-600">Fire Mechanical Hook</div>
+        </div>
+        <div class="bg-neutral-100 border-2 border-black rounded-lg p-2.5">
+          <div class="font-bold">SPACEBAR</div>
+          <div class="text-neutral-600">Jump / Double Jump</div>
+        </div>
+        <div class="bg-neutral-100 border-2 border-black rounded-lg p-2.5">
+          <div class="font-bold">A / D or ARROWS</div>
+          <div class="text-neutral-600">Steer Left &amp; Right</div>
+        </div>
+      </div>
+
+      <button id="start-btn" class="bw-btn rounded-xl w-full py-3.5 text-lg font-mono-tech font-bold tracking-wider">
+        START RUN →
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * PARKOUR JUMP — Single-File 3D First-Person Endless Robot Parkour Game
+     * Built with Three.js, Web Audio API, and Web Speech API
+     *************************************************************************/
+
+    // =========================================================================
+    // 1. SOUND ENGINE (Web Audio API — Zero External Audio Files)
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      playTone(freqStart, freqEnd, duration, type = 'sine', volume = 0.08) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      footstep() {
+        this.playTone(130 + Math.random() * 25, 65, 0.05, 'triangle', 0.035);
+      }
+
+      jump(isDouble = false) {
+        if (isDouble) {
+          this.playTone(340, 680, 0.14, 'sine', 0.09);
+        } else {
+          this.playTone(190, 420, 0.13, 'triangle', 0.09);
+        }
+      }
+
+      grappleFire() {
+        this.playTone(900, 280, 0.16, 'sawtooth', 0.06);
+        this.playTone(500, 1100, 0.12, 'sine', 0.05);
+      }
+
+      hookFire() {
+        this.playTone(220, 110, 0.12, 'square', 0.07);
+        setTimeout(() => this.playTone(420, 260, 0.08, 'triangle', 0.07), 55);
+      }
+
+      respawn() {
+        this.playTone(300, 150, 0.18, 'triangle', 0.08);
+        setTimeout(() => this.playTone(350, 700, 0.2, 'sine', 0.08), 160);
+      }
+
+      botBeep() {
+        this.playTone(520, 780, 0.08, 'sine', 0.07);
+        setTimeout(() => this.playTone(680, 960, 0.1, 'sine', 0.07), 85);
+      }
+    }
+
+    const sfx = new SoundEngine();
+
+    // =========================================================================
+    // 2. THREE.JS SCENE & BLACK-AND-WHITE FUTURISTIC AESTHETIC
+    // =========================================================================
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf2f2f2);
+    scene.fog = new THREE.FogExp2(0xf2f2f2, 0.0115);
+
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 220);
+    scene.add(camera);
+
+    // Crisp monochrome lighting
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x333333, 0.95);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    dirLight.position.set(18, 40, 20);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 120;
+    const d = 30;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    // Procedural black-and-white grid texture for futuristic platforms
+    function createGridTexture(bg = '#ffffff', line = '#111111', step = 64, lineWidth = 3) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = line;
+      ctx.lineWidth = lineWidth;
+      for (let i = 0; i <= 256; i += step) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, 256);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, i);
+        ctx.lineTo(256, i);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    const platformTex = createGridTexture('#ffffff', '#141414', 64, 3);
+    const darkPlatformTex = createGridTexture('#181818', '#ffffff', 64, 2);
+
+    const matPlatformWhite = new THREE.MeshStandardMaterial({
+      map: platformTex,
+      roughness: 0.7,
+      metalness: 0.1
+    });
+
+    const matPlatformDark = new THREE.MeshStandardMaterial({
+      map: darkPlatformTex,
+      roughness: 0.5,
+      metalness: 0.25
+    });
+
+    const matBlack = new THREE.MeshStandardMaterial({ color: 0x0d0d0d, roughness: 0.35, metalness: 0.4 });
+    const matWhite = new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.25, metalness: 0.15 });
+    const matGray = new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.5, metalness: 0.2 });
+    const matEdgeBlack = new THREE.LineBasicMaterial({ color: 0x0a0a0a });
+    const matEdgeWhite = new THREE.LineBasicMaterial({ color: 0xffffff });
+
+    // Helper: add crisp wireframe border to any box/mesh
+    function addEdges(mesh, isDark = false) {
+      const edges = new THREE.EdgesGeometry(mesh.geometry);
+      const line = new THREE.LineSegments(edges, isDark ? matEdgeWhite : matEdgeBlack);
+      mesh.add(line);
+    }
+
+    // =========================================================================
+    // 3. FIRST-PERSON DUAL ROBOTIC ARMS (Grapple Gun & Mechanical Hook)
+    // =========================================================================
+    // Left Arm: Sleek Grapple Gun
+    const leftArmGroup = new THREE.Group();
+    leftArmGroup.position.set(-0.62, -0.44, -0.82);
+
+    const lUpper = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.55), matWhite);
+    addEdges(lUpper);
+    leftArmGroup.add(lUpper);
+
+    const lBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 0.55, 12), matBlack);
+    lBarrel.rotation.x = Math.PI / 2;
+    lBarrel.position.set(0, 0.03, -0.35);
+    leftArmGroup.add(lBarrel);
+
+    const lEmitterRing = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.016, 8, 16), matWhite);
+    lEmitterRing.position.set(0, 0.03, -0.6);
+    leftArmGroup.add(lEmitterRing);
+
+    const lCore = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.28), matWhite);
+    lCore.position.set(0, 0.1, -0.1);
+    addEdges(lCore);
+    leftArmGroup.add(lCore);
+
+    camera.add(leftArmGroup);
+
+    // Right Arm: Chunky Mechanical Hook
+    const rightArmGroup = new THREE.Group();
+    rightArmGroup.position.set(0.62, -0.44, -0.82);
+
+    const rBody = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 0.52), matBlack);
+    addEdges(rBody, true);
+    rightArmGroup.add(rBody);
+
+    const rShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.42, 8), matWhite);
+    rShaft.rotation.x = Math.PI / 2;
+    rShaft.position.set(0, 0.02, -0.34);
+    rightArmGroup.add(rShaft);
+
+    // Mechanical dual-prong hook claw
+    const clawGroup = new THREE.Group();
+    clawGroup.position.set(0, 0.02, -0.56);
+
+    const clawLeft = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.09, 0.22), matWhite);
+    clawLeft.position.set(-0.08, 0, -0.06);
+    clawLeft.rotation.y = 0.45;
+    addEdges(clawLeft);
+    clawGroup.add(clawLeft);
+
+    const clawRight = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.09, 0.22), matWhite);
+    clawRight.position.set(0.08, 0, -0.06);
+    clawRight.rotation.y = -0.45;
+    addEdges(clawRight);
+    clawGroup.add(clawRight);
+
+    const clawTop = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.11, 0.18), matBlack);
+    clawTop.position.set(0, 0.08, -0.04);
+    clawTop.rotation.x = 0.4;
+    addEdges(clawTop, true);
+    clawGroup.add(clawTop);
+
+    rightArmGroup.add(clawGroup);
+    camera.add(rightArmGroup);
+
+    // Tether Lines (world space)
+    const grappleLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+    const grappleLineMat = new THREE.LineBasicMaterial({ color: 0x0a0a0a, linewidth: 3 });
+    const grappleLine = new THREE.Line(grappleLineGeo, grappleLineMat);
+    grappleLine.visible = false;
+    scene.add(grappleLine);
+
+    const hookLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+    const hookLineMat = new THREE.LineBasicMaterial({ color: 0x333333, linewidth: 3 });
+    const hookLine = new THREE.Line(hookLineGeo, hookLineMat);
+    hookLine.visible = false;
+    scene.add(hookLine);
+
+    // =========================================================================
+    // 4. HELPER ROBOT COMPANION (UNIT-01)
+    // =========================================================================
+    const helperBot = new THREE.Group();
+
+    const botHead = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.78, 0.8), matWhite);
+    addEdges(botHead);
+    helperBot.add(botHead);
+
+    const botVisor = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.42, 0.08), matBlack);
+    botVisor.position.set(0, 0.02, 0.4);
+    helperBot.add(botVisor);
+
+    // Animated pixel eyes
+    const eyeGeo = new THREE.BoxGeometry(0.14, 0.16, 0.05);
+    const leftEye = new THREE.Mesh(eyeGeo, matWhite);
+    leftEye.position.set(-0.18, 0.04, 0.43);
+    helperBot.add(leftEye);
+
+    const rightEye = new THREE.Mesh(eyeGeo, matWhite);
+    rightEye.position.set(0.18, 0.04, 0.43);
+    helperBot.add(rightEye);
+
+    // Antenna
+    const antennaPole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.35, 8), matBlack);
+    antennaPole.position.set(0, 0.55, 0);
+    helperBot.add(antennaPole);
+
+    const antennaTip = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), matBlack);
+    antennaTip.position.set(0, 0.75, 0);
+    helperBot.add(antennaTip);
+
+    // Side mini floating wings/ears
+    const earGeo = new THREE.BoxGeometry(0.14, 0.34, 0.24);
+    const earL = new THREE.Mesh(earGeo, matBlack);
+    earL.position.set(-0.56, 0, 0);
+    helperBot.add(earL);
+    const earR = new THREE.Mesh(earGeo, matBlack);
+    earR.position.set(0.56, 0, 0);
+    helperBot.add(earR);
+
+    helperBot.position.set(2.4, 2.5, -5.5);
+    scene.add(helperBot);
+
+    let botSpinTimer = 0;
+    let botBlinkTimer = 2.0;
+
+    // =========================================================================
+    // 5. WORLD GENERATION (Infinite Platforms, Grapple Rings, Hook Nodes, Skyline)
+    // =========================================================================
+    const platforms = [];      // { mesh, minX, maxX, minZ, maxZ, topY }
+    const grappleNodes = [];   // { mesh, pos, ring } (Left Arm - Grapple Gun)
+    const hookNodes = [];      // { mesh, pos }       (Right Arm - Hook)
+    const skylinePillars = []; // Decorative futuristic towers
+
+    let nextSpawnZ = 10;
+    let lastSpawnX = 0;
+    let lastSpawnY = 0;
+
+    function createPlatform(x, y, z, w, h, d, isDark = false) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mesh = new THREE.Mesh(geo, isDark ? matPlatformDark : matPlatformWhite);
+      mesh.position.set(x, y - h / 2, z - d / 2);
+      mesh.receiveShadow = true;
+      mesh.castShadow = true;
+      addEdges(mesh, isDark);
+      scene.add(mesh);
+
+      const p = {
+        mesh,
+        minX: x - w / 2,
+        maxX: x + w / 2,
+        minZ: z - d,
+        maxZ: z,
+        topY: y
+      };
+      platforms.push(p);
+      return p;
+    }
+
+    function createGrappleNode(x, y, z) {
+      const group = new THREE.Group();
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.14, 10, 24), matBlack);
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), matWhite);
+      addEdges(core);
+      group.add(ring);
+      group.add(core);
+      group.position.set(x, y, z);
+      scene.add(group);
+      grappleNodes.push({ mesh: group, ring, core, pos: group.position });
+    }
+
+    function createHookNode(x, y, z) {
+      const group = new THREE.Group();
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.35, 0.35), matWhite);
+      addEdges(bar);
+      const capL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.65, 0.55), matBlack);
+      capL.position.x = -0.85;
+      const capR = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.65, 0.55), matBlack);
+      capR.position.x = 0.85;
+      group.add(bar, capL, capR);
+      group.position.set(x, y, z);
+      scene.add(group);
+      hookNodes.push({ mesh: group, pos: group.position });
+    }
+
+    function spawnSkylinePair(z) {
+      [-1, 1].forEach((side) => {
+        const dist = 24 + Math.random() * 22;
+        const w = 5 + Math.random() * 10;
+        const h = 35 + Math.random() * 65;
+        const d = 5 + Math.random() * 10;
+        const geo = new THREE.BoxGeometry(w, h, d);
+        const isDark = Math.random() > 0.55;
+        const mesh = new THREE.Mesh(geo, isDark ? matBlack : matWhite);
+        mesh.position.set(side * dist, h / 2 - 28, z);
+        addEdges(mesh, isDark);
+        scene.add(mesh);
+        skylinePillars.push(mesh);
+      });
+    }
+
+    function spawnSegment(isFirst = false) {
+      if (isFirst) {
+        // Wide safe starting runway
+        createPlatform(0, 0, 12, 8.5, 1.5, 36, false);
+        createGrappleNode(-2.6, 5.2, -16);
+        createHookNode(3.2, 4.6, -20);
+        nextSpawnZ = -24;
+        lastSpawnX = 0;
+        lastSpawnY = 0;
+        return;
+      }
+
+      const pattern = Math.random();
+      const gap = 4.5 + Math.random() * 3.8;
+      const length = 12 + Math.random() * 12;
+      const width = 4.8 + Math.random() * 3.6;
+      const shiftX = (Math.random() - 0.5) * 6.5;
+      const targetX = THREE.MathUtils.clamp(lastSpawnX + shiftX, -8, 8);
+      const targetY = THREE.MathUtils.clamp(lastSpawnY + (Math.random() - 0.45) * 1.4, -1.5, 3.2);
+      const isDark = Math.random() > 0.65;
+
+      const startZ = nextSpawnZ - gap;
+      createPlatform(targetX, targetY, startZ, width, 1.5, length, isDark);
+
+      // Add overhead Grapple Ring or Side Hook Node
+      if (pattern < 0.45) {
+        createGrappleNode(targetX - 1.2, targetY + 5.2, startZ + gap * 0.4);
+      } else if (pattern < 0.85) {
+        const side = Math.random() > 0.5 ? 1 : -1;
+        createHookNode(targetX + side * 2.8, targetY + 4.4, startZ + gap * 0.35);
+      } else {
+        // Dual node showcase!
+        createGrappleNode(targetX - 2.4, targetY + 5.5, startZ + gap * 0.3);
+        createHookNode(targetX + 2.4, targetY + 4.8, startZ - length * 0.4);
+      }
+
+      // Decorative skyline towers on the sides
+      spawnSkylinePair(startZ - length * 0.5);
+
+      nextSpawnZ = startZ - length;
+      lastSpawnX = targetX;
+      lastSpawnY = targetY;
+    }
+
+    function resetWorld() {
+      platforms.forEach((p) => scene.remove(p.mesh));
+      grappleNodes.forEach((n) => scene.remove(n.mesh));
+      hookNodes.forEach((n) => scene.remove(n.mesh));
+      skylinePillars.forEach((s) => scene.remove(s));
+      platforms.length = 0;
+      grappleNodes.length = 0;
+      hookNodes.length = 0;
+      skylinePillars.length = 0;
+
+      spawnSegment(true);
+      for (let i = 0; i < 12; i++) {
+        spawnSegment(false);
+      }
+    }
+
+    resetWorld();
+
+    // =========================================================================
+    // 6. PLAYER STATE, PHYSICS & CONTROLS
+    // =========================================================================
+    let gameStarted = false;
+    const player = {
+      pos: new THREE.Vector3(0, 2.2, 4),
+      vel: new THREE.Vector3(0, 0, 0),
+      eyeHeight: 1.85,
+      grounded: false,
+      coyoteTimer: 0,
+      jumpsLeft: 2,
+      baseSpeed: 13.5,
+      speedMultiplier: 1.0,
+      distance: 0,
+      bestDistance: Number(localStorage.getItem('parkour_jump_best') || 0),
+      stepTimer: 0,
+      lastSafePos: new THREE.Vector3(0, 2.2, 4)
+    };
+
+    const activeGrapple = { active: false, target: null, timer: 0 };
+    const activeHook = { active: false, target: null, timer: 0 };
+
+    const keys = { left: false, right: false };
+    const mouseNDC = new THREE.Vector2(0, 0);
+    const mouseScreen = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+    // HUD Elements
+    const startScreen = document.getElementById('start-screen');
+    const startBtn = document.getElementById('start-btn');
+    const hudTop = document.getElementById('hud-top');
+    const hudBottom = document.getElementById('hud-bottom');
+    const hudDistance = document.getElementById('hud-distance');
+    const hudBest = document.getElementById('hud-best');
+    const hudSpeed = document.getElementById('hud-speed');
+    const cursorReticle = document.getElementById('cursor-reticle');
+    const grappleIndicator = document.getElementById('grapple-indicator');
+    const hookIndicator = document.getElementById('hook-indicator');
+    const respawnToast = document.getElementById('respawn-toast');
+    const muteBtn = document.getElementById('mute-btn');
+    const muteIconOn = document.getElementById('mute-icon-on');
+    const muteIconOff = document.getElementById('mute-icon-off');
+    const muteLabel = document.getElementById('mute-label');
+
+    hudBest.textContent = `${player.bestDistance}m`;
+
+    // Find best valid node near cursor in screen space
+    function findBestTarget(nodes, maxDist = 42, maxScreenRadius = 0.42) {
+      let bestNode = null;
+      let bestScore = Infinity;
+      const tempV = new THREE.Vector3();
+
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        // Only target nodes ahead of the player
+        if (n.pos.z > player.pos.z - 1.5) continue;
+        const dist = player.pos.distanceTo(n.pos);
+        if (dist > maxDist) continue;
+
+        tempV.copy(n.pos).project(camera);
+        if (tempV.z < -1 || tempV.z > 1) continue;
+
+        const screenDist = Math.hypot(tempV.x - mouseNDC.x, tempV.y - mouseNDC.y);
+        if (screenDist > maxScreenRadius) continue;
+
+        const score = screenDist * 1.4 + (dist / maxDist) * 0.45;
+        if (score < bestScore) {
+          bestScore = score;
+          bestNode = {
+            node: n,
+            screenX: (tempV.x * 0.5 + 0.5) * window.innerWidth,
+            screenY: (-tempV.y * 0.5 + 0.5) * window.innerHeight
+          };
+        }
+      }
+      return bestNode;
+    }
+
+    function fireLeftGrapple() {
+      if (!gameStarted) return;
+      const target = findBestTarget(grappleNodes, 48, 0.72) || findBestTarget(hookNodes, 48, 0.72);
+      if (!target) return;
+      activeGrapple.active = true;
+      activeGrapple.target = target.node.pos.clone();
+      activeGrapple.timer = 0.48;
+      player.jumpsLeft = 1; // Refund a jump for fun aerial combos!
+      sfx.grappleFire();
+    }
+
+    function fireRightHook() {
+      if (!gameStarted) return;
+      const target = findBestTarget(hookNodes, 48, 0.72) || findBestTarget(grappleNodes, 48, 0.72);
+      if (!target) return;
+      activeHook.active = true;
+      activeHook.target = target.node.pos.clone();
+      activeHook.timer = 0.45;
+      player.jumpsLeft = 1;
+      sfx.hookFire();
+    }
+
+    function triggerJump() {
+      if (!gameStarted) return;
+      if (player.grounded || player.coyoteTimer > 0) {
+        player.vel.y = 11.8;
+        player.grounded = false;
+        player.coyoteTimer = 0;
+        player.jumpsLeft = 1;
+        sfx.jump(false);
+      } else if (player.jumpsLeft > 0) {
+        player.vel.y = 11.2;
+        player.jumpsLeft--;
+        sfx.jump(true);
+      }
+    }
+
+    // Event Listeners
+    window.addEventListener('mousemove', (e) => {
+      mouseScreen.x = e.clientX;
+      mouseScreen.y = e.clientY;
+      mouseNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouseNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      if (gameStarted) {
+        cursorReticle.style.left = `${e.clientX}px`;
+        cursorReticle.style.top = `${e.clientY}px`;
+      }
+    });
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (!gameStarted) return;
+      sfx.init();
+      if (e.button === 0) {
+        fireLeftGrapple();
+      } else if (e.button === 2) {
+        fireRightHook();
+      }
+    });
+
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    window.addEventListener('keydown', (e) => {
+      // Allow normal typing when focused on the helper bot text box
+      if (document.activeElement && document.activeElement.id === 'bot-input') {
+        if (e.key === 'Enter') {
+          handleBotQuestion(document.activeElement.value);
+          document.activeElement.value = '';
+          document.activeElement.blur();
+        }
+        return;
+      }
+
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        triggerJump();
+      }
+      if (e.code === 'KeyQ') fireLeftGrapple();
+      if (e.code === 'KeyE') fireRightHook();
+      if (e.code === 'KeyM' || e.code === 'KeyV') {
+        if (gameStarted) startVoiceRecognition();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    muteBtn.addEventListener('click', () => {
+      sfx.init();
+      const muted = sfx.toggleMute();
+      muteIconOn.classList.toggle('hidden', muted);
+      muteIconOff.classList.toggle('hidden', !muted);
+      muteLabel.textContent = muted ? 'MUTED' : 'SFX ON';
+    });
+
+    startBtn.addEventListener('click', () => {
+      sfx.init();
+      gameStarted = true;
+      startScreen.classList.add('hidden');
+      hudTop.classList.remove('hidden');
+      hudBottom.classList.remove('hidden');
+      cursorReticle.classList.remove('hidden');
+      showBotMessage("Let's go, runner! Left-click to Grapple, Right-click to Hook, or press M to ask me anything!");
+    });
+
+    // =========================================================================
+    // 7. HELPER ROBOT VOICE & Q&A SYSTEM (Web Speech API)
+    // =========================================================================
+    const botBubble = document.getElementById('bot-speech-bubble');
+    const botSpeechText = document.getElementById('bot-speech-text');
+    const micBtn = document.getElementById('mic-btn');
+    const micLabel = document.getElementById('mic-label');
+    const botInput = document.getElementById('bot-input');
+    const botSendBtn = document.getElementById('bot-send-btn');
+
+    let botBubbleTimeout = null;
+    let isListening = false;
+
+    function speakText(text) {
+      if (!('speechSynthesis' in window) || sfx.muted) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 1.08;
+        utter.pitch = 1.25;
+        utter.volume = 0.9;
+        window.speechSynthesis.speak(utter);
+      } catch (_) {
+        // Ignore speech synthesis errors on restricted devices
+      }
+    }
+
+    function showBotMessage(text, shouldSpeak = true) {
+      botSpeechText.textContent = text;
+      botBubble.classList.remove('opacity-0', 'translate-y-2');
+      botBubble.classList.add('opacity-100', 'translate-y-0');
+      botSpinTimer = 0.8;
+      sfx.botBeep();
+
+      if (shouldSpeak) {
+        speakText(text);
+      }
+
+      clearTimeout(botBubbleTimeout);
+      botBubbleTimeout = setTimeout(() => {
+        botBubble.classList.add('opacity-0', 'translate-y-2');
+        botBubble.classList.remove('opacity-100', 'translate-y-0');
+      }, 6000);
+    }
+
+    function generateBotAnswer(rawQuery) {
+      const q = rawQuery.toLowerCase().trim();
+      const dist = Math.floor(player.distance);
+
+      if (!q) {
+        return "Beep boop! Try asking me how to play, your score, or for a cool robot joke!";
+      }
+      if (q.includes('how') && (q.includes('play') || q.includes('control') || q.includes('work'))) {
+        return "Use A and D to steer, Space to double-jump, Left-Click or Q for your Grapple Gun, and Right-Click or E for your Mechanical Hook!";
+      }
+      if (q.includes('score') || q.includes('distance') || q.includes('far')) {
+        return `You have run ${dist} meters so far! Your best record is ${player.bestDistance} meters. Awesome job!`;
+      }
+      if (q.includes('who are you') || q.includes('your name')) {
+        return "I am UNIT-01, your futuristic black-and-white helper robot! I am here to cheer you on.";
+      }
+      if (q.includes('tip') || q.includes('help') || q.includes('jump')) {
+        return "Pro tip: You have a double jump! Tap Space twice over wide gaps, or aim your cursor at floating rings and click to zoom across.";
+      }
+      if (q.includes('joke') || q.includes('funny')) {
+        return "Why did the robot go to school? To improve its byte-sized brain! Beep boop!";
+      }
+      if (q.includes('hello') || q.includes('hi') || q.includes('hey')) {
+        return "Hello, awesome runner! Keep jumping and swinging through the skyline!";
+      }
+      if (q.includes('grapple') || q.includes('hook') || q.includes('arm')) {
+        return "Your left arm is a Grapple Gun and your right arm is a Mechanical Hook. Point your cursor at any floating node and click!";
+      }
+      return `Great question! I heard "${rawQuery}". Keep running—you are at ${dist} meters and doing amazing!`;
+    }
+
+    function handleBotQuestion(question) {
+      const trimmed = question.trim();
+      if (!trimmed) return;
+      const reply = generateBotAnswer(trimmed);
+      showBotMessage(reply, true);
+    }
+
+    // Speech Recognition setup
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+
+    if (SpeechRec) {
+      recognition = new SpeechRec();
+      recognition.lang = 'en-US';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        isListening = true;
+        micBtn.classList.add('listening-pulse');
+        micLabel.textContent = 'LISTENING...';
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        handleBotQuestion(transcript);
+      };
+
+      recognition.onerror = () => {
+        showBotMessage("I couldn't hear that clearly! You can also type your question in the box next to the mic button.", false);
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        micBtn.classList.remove('listening-pulse');
+        micLabel.textContent = 'ASK (M)';
+      };
+    }
+
+    function startVoiceRecognition() {
+      sfx.init();
+      if (!recognition) {
+        showBotMessage("Voice mic isn't supported in this browser, so type your question in the box and hit Send!", false);
+        botInput.focus();
+        return;
+      }
+      if (isListening) {
+        recognition.stop();
+        return;
+      }
+      try {
+        recognition.start();
+      } catch (_) {
+        // Already active
+      }
+    }
+
+    micBtn.addEventListener('click', startVoiceRecognition);
+    botSendBtn.addEventListener('click', () => {
+      sfx.init();
+      handleBotQuestion(botInput.value);
+      botInput.value = '';
+    });
+
+    // =========================================================================
+    // 8. MAIN GAME LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+    let totalTime = 0;
+
+    function triggerSafeRespawn() {
+      sfx.respawn();
+      activeGrapple.active = false;
+      activeHook.active = false;
+      player.pos.copy(player.lastSafePos);
+      player.pos.y += 2.2;
+      player.vel.set(0, 6.5, 0);
+      player.jumpsLeft = 2;
+
+      respawnToast.classList.remove('opacity-0');
+      respawnToast.classList.add('opacity-100');
+      setTimeout(() => {
+        respawnToast.classList.add('opacity-0');
+        respawnToast.classList.remove('opacity-100');
+      }, 1100);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min(clock.getDelta(), 0.05);
+      totalTime += dt;
+
+      // Animate floating grapple rings & hook bars
+      for (let i = 0; i < grappleNodes.length; i++) {
+        const g = grappleNodes[i];
+        g.ring.rotation.z += dt * 1.4;
+        g.core.rotation.y -= dt * 2.2;
+      }
+
+      if (gameStarted) {
+        // Gradually ramp up speed for exciting endless progression
+        player.speedMultiplier = Math.min(1.85, 1 + player.distance / 1400);
+        const forwardSpeed = player.baseSpeed * player.speedMultiplier;
+
+        // Horizontal strafing
+        let moveX = 0;
+        if (keys.left) moveX -= 1;
+        if (keys.right) moveX += 1;
+        player.vel.x = THREE.MathUtils.lerp(player.vel.x, moveX * 11.5, dt * 10);
+
+        // Apply active Grapple Gun pull
+        if (activeGrapple.active) {
+          activeGrapple.timer -= dt;
+          const dir = new THREE.Vector3().subVectors(activeGrapple.target, player.pos).normalize();
+          player.vel.addScaledVector(dir, 52 * dt);
+          player.vel.y = Math.max(player.vel.y, 4.5);
+          if (activeGrapple.timer <= 0 || player.pos.distanceTo(activeGrapple.target) < 3.0) {
+            activeGrapple.active = false;
+          }
+        }
+
+        // Apply active Mechanical Hook pull
+        if (activeHook.active) {
+          activeHook.timer -= dt;
+          const dir = new THREE.Vector3().subVectors(activeHook.target, player.pos).normalize();
+          player.vel.addScaledVector(dir, 48 * dt);
+          player.vel.y = Math.max(player.vel.y, 4.2);
+          if (activeHook.timer <= 0 || player.pos.distanceTo(activeHook.target) < 3.0) {
+            activeHook.active = false;
+          }
+        }
+
+        // Gravity
+        player.vel.y -= 28.0 * dt;
+
+        // Integrate position
+        const prevY = player.pos.y;
+        player.pos.x += player.vel.x * dt;
+        player.pos.y += player.vel.y * dt;
+        player.pos.z -= forwardSpeed * dt;
+
+        // Platform collision check
+        let onGround = false;
+        for (let i = 0; i < platforms.length; i++) {
+          const p = platforms[i];
+          if (
+            player.pos.x >= p.minX - 0.35 &&
+            player.pos.x <= p.maxX + 0.35 &&
+            player.pos.z >= p.minZ - 0.3 &&
+            player.pos.z <= p.maxZ + 0.3
+          ) {
+            const feetY = player.pos.y - player.eyeHeight;
+            const prevFeetY = prevY - player.eyeHeight;
+            if (prevFeetY >= p.topY - 0.65 && feetY <= p.topY && player.vel.y <= 0) {
+              player.pos.y = p.topY + player.eyeHeight;
+              player.vel.y = 0;
+              onGround = true;
+              player.lastSafePos.set((p.minX + p.maxX) * 0.5, p.topY + player.eyeHeight, player.pos.z);
+              break;
+            }
+          }
+        }
+
+        player.grounded = onGround;
+        if (onGround) {
+          player.coyoteTimer = 0.14;
+          player.jumpsLeft = 2;
+          player.stepTimer -= dt * player.speedMultiplier;
+          if (player.stepTimer <= 0) {
+            sfx.footstep();
+            player.stepTimer = 0.32;
+          }
+        } else {
+          player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
+        }
+
+        // Kid-friendly safe respawn if falling below world
+        if (player.pos.y < -12) {
+          triggerSafeRespawn();
+        }
+
+        // Update distance & best score
+        player.distance = Math.max(player.distance, 4 - player.pos.z);
+        const distInt = Math.floor(player.distance);
+        hudDistance.textContent = `${distInt}m`;
+        hudSpeed.textContent = `${player.speedMultiplier.toFixed(1)}x`;
+        if (distInt > player.bestDistance) {
+          player.bestDistance = distInt;
+          localStorage.setItem('parkour_jump_best', player.bestDistance);
+          hudBest.textContent = `${player.bestDistance}m`;
+        }
+
+        // Infinite world generation & cleanup
+        while (nextSpawnZ > player.pos.z - 140) {
+          spawnSegment(false);
+        }
+        for (let i = platforms.length - 1; i >= 0; i--) {
+          if (platforms[i].minZ > player.pos.z + 30) {
+            scene.remove(platforms[i].mesh);
+            platforms.splice(i, 1);
+          }
+        }
+        for (let i = grappleNodes.length - 1; i >= 0; i--) {
+          if (grappleNodes[i].pos.z > player.pos.z + 25) {
+            scene.remove(grappleNodes[i].mesh);
+            grappleNodes.splice(i, 1);
+          }
+        }
+        for (let i = hookNodes.length - 1; i >= 0; i--) {
+          if (hookNodes[i].pos.z > player.pos.z + 25) {
+            scene.remove(hookNodes[i].mesh);
+            hookNodes.splice(i, 1);
+          }
+        }
+        for (let i = skylinePillars.length - 1; i >= 0; i--) {
+          if (skylinePillars[i].position.z > player.pos.z + 40) {
+            scene.remove(skylinePillars[i]);
+            skylinePillars.splice(i, 1);
+          }
+        }
+      }
+
+      // First-person camera with subtle head-bob & dynamic FOV boost
+      const bobY = gameStarted && player.grounded ? Math.sin(totalTime * 11 * player.speedMultiplier) * 0.09 : 0;
+      const bobX = gameStarted && player.grounded ? Math.cos(totalTime * 5.5 * player.speedMultiplier) * 0.045 : 0;
+      camera.position.set(player.pos.x + bobX, player.pos.y + bobY, player.pos.z);
+
+      // Subtle tilt when strafing
+      camera.rotation.z = THREE.MathUtils.lerp(camera.rotation.z, -player.vel.x * 0.008, dt * 8);
+      camera.rotation.y = THREE.MathUtils.lerp(camera.rotation.y, -mouseNDC.x * 0.08, dt * 6);
+      camera.rotation.x = THREE.MathUtils.lerp(camera.rotation.x, mouseNDC.y * 0.06, dt * 6);
+
+      const targetFov = activeGrapple.active || activeHook.active ? 86 : 75 + (player.speedMultiplier - 1) * 8;
+      camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, dt * 6);
+      camera.updateProjectionMatrix();
+
+      // Update directional light to follow player for crisp shadows
+      dirLight.position.set(player.pos.x + 18, player.pos.y + 38, player.pos.z + 18);
+      dirLight.target.position.copy(player.pos);
+      dirLight.target.updateMatrixWorld();
+
+      // Dual robotic arms visibly track the mouse cursor!
+      const armRecoilL = activeGrapple.active ? 0.14 : 0;
+      const armRecoilR = activeHook.active ? 0.14 : 0;
+      leftArmGroup.rotation.y = THREE.MathUtils.lerp(leftArmGroup.rotation.y, -mouseNDC.x * 0.38, dt * 14);
+      leftArmGroup.rotation.x = THREE.MathUtils.lerp(leftArmGroup.rotation.x, mouseNDC.y * 0.32, dt * 14);
+      leftArmGroup.position.z = THREE.MathUtils.lerp(leftArmGroup.position.z, -0.82 + armRecoilL, dt * 16);
+
+      rightArmGroup.rotation.y = THREE.MathUtils.lerp(rightArmGroup.rotation.y, -mouseNDC.x * 0.38, dt * 14);
+      rightArmGroup.rotation.x = THREE.MathUtils.lerp(rightArmGroup.rotation.x, mouseNDC.y * 0.32, dt * 14);
+      rightArmGroup.position.z = THREE.MathUtils.lerp(rightArmGroup.position.z, -0.82 + armRecoilR, dt * 16);
+      clawGroup.rotation.z += activeHook.active ? dt * 10 : dt * 0.8;
+
+      // Update tether line visuals
+      if (activeGrapple.active && activeGrapple.target) {
+        const startWorld = new THREE.Vector3(-0.55, -0.4, -1.3).applyMatrix4(camera.matrixWorld);
+        grappleLine.geometry.setFromPoints([startWorld, activeGrapple.target]);
+        grappleLine.visible = true;
+      } else {
+        grappleLine.visible = false;
+      }
+
+      if (activeHook.active && activeHook.target) {
+        const startWorld = new THREE.Vector3(0.55, -0.4, -1.3).applyMatrix4(camera.matrixWorld);
+        hookLine.geometry.setFromPoints([startWorld, activeHook.target]);
+        hookLine.visible = true;
+      } else {
+        hookLine.visible = false;
+      }
+
+      // Helper Robot Companion smoothly hovers beside & slightly ahead of the player
+      const botTargetX = player.pos.x + 2.35;
+      const botTargetY = player.pos.y + 0.9 + Math.sin(totalTime * 2.8) * 0.32;
+      const botTargetZ = player.pos.z - 5.2;
+      helperBot.position.x = THREE.MathUtils.lerp(helperBot.position.x, botTargetX, dt * 4.5);
+      helperBot.position.y = THREE.MathUtils.lerp(helperBot.position.y, botTargetY, dt * 5.0);
+      helperBot.position.z = THREE.MathUtils.lerp(helperBot.position.z, botTargetZ, dt * 8.0);
+
+      if (botSpinTimer > 0) {
+        botSpinTimer -= dt;
+        helperBot.rotation.y += dt * 12;
+      } else {
+        helperBot.lookAt(camera.position);
+      }
+
+      // Cute robot eye blinking
+      botBlinkTimer -= dt;
+      if (botBlinkTimer <= 0) {
+        leftEye.scale.y = 0.15;
+        rightEye.scale.y = 0.15;
+        if (botBlinkTimer < -0.14) {
+          leftEye.scale.y = 1;
+          rightEye.scale.y = 1;
+          botBlinkTimer = 2.4 + Math.random() * 2.2;
+        }
+      }
+
+      // Update screen-space target lock indicators
+      if (gameStarted) {
+        const bestG = findBestTarget(grappleNodes, 48, 0.72);
+        if (bestG) {
+          grappleIndicator.classList.remove('hidden');
+          grappleIndicator.style.left = `${bestG.screenX}px`;
+          grappleIndicator.style.top = `${bestG.screenY - 22}px`;
+        } else {
+          grappleIndicator.classList.add('hidden');
+        }
+
+        const bestH = findBestTarget(hookNodes, 48, 0.72);
+        if (bestH) {
+          hookIndicator.classList.remove('hidden');
+          hookIndicator.style.left = `${bestH.screenX}px`;
+          hookIndicator.style.top = `${bestH.screenY + 22}px`;
+        } else {
+          hookIndicator.classList.add('hidden');
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = () => {
+      animate();
+    };
+  </script>
+</body>
+</html>
