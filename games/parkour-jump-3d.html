@@ -113,12 +113,6 @@
       white-space: nowrap;
     }
 
-    /* Hide scrollbar & allow typing in bot input */
-    #bot-input {
-      user-select: text;
-      -webkit-user-select: text;
-    }
-
     @keyframes float-slow {
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-6px); }
@@ -221,19 +215,17 @@
     </div>
   </div>
 
-  <!-- Bottom HUD: Chat with Helper Robot + Controls Legend -->
+  <!-- Bottom HUD: Helper Robot Quick Options + Controls Legend -->
   <div id="hud-bottom" class="fixed bottom-3 left-3 right-3 z-30 flex flex-col items-center gap-2 pointer-events-none hidden">
-    <!-- Text Assistant Bar -->
-    <div class="bw-card rounded-xl px-2.5 py-2 flex items-center gap-2 w-full max-w-md pointer-events-auto">
-      <input
-        id="bot-input"
-        type="text"
-        placeholder="Ask Helper Bot anything..."
-        class="w-full bg-neutral-100 border-2 border-neutral-300 focus:border-black rounded-lg px-2.5 py-1.5 text-xs sm:text-sm outline-none font-medium"
-      />
-      <button id="bot-send-btn" class="bw-btn rounded-lg px-3 py-1.5 text-xs font-mono-tech font-bold shrink-0">
-        SEND
-      </button>
+    <!-- Helper Robot Selectable Prompt Bar -->
+    <div id="bot-options" class="bw-card rounded-xl px-2.5 py-2 flex flex-wrap items-center justify-center gap-1.5 max-w-2xl pointer-events-auto">
+      <span class="text-[10px] font-mono-tech font-bold uppercase tracking-wider text-neutral-500 px-1">UNIT-01:</span>
+      <button type="button" data-bot-topic="controls" class="bw-btn-light rounded-lg px-2.5 py-1 text-[11px] font-mono-tech font-bold">HOW TO PLAY</button>
+      <button type="button" data-bot-topic="score" class="bw-btn-light rounded-lg px-2.5 py-1 text-[11px] font-mono-tech font-bold">MY SCORE</button>
+      <button type="button" data-bot-topic="tip" class="bw-btn-light rounded-lg px-2.5 py-1 text-[11px] font-mono-tech font-bold">PRO TIP</button>
+      <button type="button" data-bot-topic="grapple" class="bw-btn-light rounded-lg px-2.5 py-1 text-[11px] font-mono-tech font-bold">GRAPPLE &amp; HOOK</button>
+      <button type="button" data-bot-topic="joke" class="bw-btn-light rounded-lg px-2.5 py-1 text-[11px] font-mono-tech font-bold">ROBOT JOKE</button>
+      <button type="button" data-bot-topic="about" class="bw-btn-light rounded-lg px-2.5 py-1 text-[11px] font-mono-tech font-bold">WHO ARE YOU?</button>
     </div>
 
     <!-- Compact Controls Legend -->
@@ -267,7 +259,7 @@
         PARKOUR JUMP
       </h1>
       <p class="text-sm sm:text-base text-neutral-700 mb-5 leading-relaxed">
-        Run forever across a futuristic black-and-white skyline. Control your <strong>Grapple Gun</strong> and <strong>Mechanical Hook</strong> with the cursor, and chat with your floating <strong>Helper Robot</strong> anytime!
+        Run forever across a futuristic black-and-white skyline. Control your <strong>Grapple Gun</strong> and <strong>Mechanical Hook</strong> with the cursor, and tap quick prompts to get tips from your floating <strong>Helper Robot</strong>!
       </p>
 
       <!-- Mini Controls Grid -->
@@ -871,16 +863,6 @@
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
     window.addEventListener('keydown', (e) => {
-      // Allow normal typing when focused on the helper bot text box
-      if (document.activeElement && document.activeElement.id === 'bot-input') {
-        if (e.key === 'Enter') {
-          handleBotQuestion(document.activeElement.value);
-          document.activeElement.value = '';
-          document.activeElement.blur();
-        }
-        return;
-      }
-
       if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
       if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
       if (e.code === 'Space') {
@@ -917,18 +899,23 @@
       hudTop.classList.remove('hidden');
       hudBottom.classList.remove('hidden');
       cursorReticle.classList.remove('hidden');
-      showBotMessage("Let's go, runner! Left-click to Grapple, Right-click to Hook, or ask me anything below!");
+      showBotMessage("Let's go, runner! Left-click to Grapple, Right-click to Hook, or tap a button below for tips!");
     });
 
     // =========================================================================
-    // 7. HELPER ROBOT Q&A SYSTEM
+    // 7. HELPER ROBOT Q&A SYSTEM (Selectable Options Only)
     // =========================================================================
     const botBubble = document.getElementById('bot-speech-bubble');
     const botSpeechText = document.getElementById('bot-speech-text');
-    const botInput = document.getElementById('bot-input');
-    const botSendBtn = document.getElementById('bot-send-btn');
+    const botOptions = document.getElementById('bot-options');
 
     let botBubbleTimeout = null;
+    let jokeIndex = 0;
+    const BOT_JOKES = [
+      "Why did the robot go to school? To improve its byte-sized brain! Beep boop!",
+      "What is a parkour robot's favorite dance? The robo-hop! Beep boop!",
+      "Why was the robot never tired of running? It had a fully charged battery!"
+    ];
 
     function speakText(text) {
       if (!('speechSynthesis' in window) || sfx.muted) return;
@@ -962,48 +949,35 @@
       }, 6000);
     }
 
-    function generateBotAnswer(rawQuery) {
-      const q = rawQuery.toLowerCase().trim();
+    function getBotResponse(topic) {
       const dist = Math.floor(player.distance);
-
-      if (!q) {
-        return "Beep boop! Try asking me how to play, your score, or for a cool robot joke!";
+      switch (topic) {
+        case 'controls':
+          return "Use A and D to steer, Space to double-jump, Left-Click or Q for your Grapple Gun, and Right-Click or E for your Mechanical Hook!";
+        case 'score':
+          return `You have run ${dist} meters so far! Your best record is ${player.bestDistance} meters. Awesome job!`;
+        case 'tip':
+          return "Pro tip: You have a double jump! Tap Space twice over wide gaps, or aim your cursor at floating rings and click to zoom across.";
+        case 'grapple':
+          return "Your left arm is a Grapple Gun and your right arm is a Mechanical Hook. Point your cursor at any floating node and click!";
+        case 'joke': {
+          const joke = BOT_JOKES[jokeIndex % BOT_JOKES.length];
+          jokeIndex++;
+          return joke;
+        }
+        case 'about':
+          return "I am UNIT-01, your futuristic black-and-white helper robot! I am here to cheer you on.";
+        default:
+          return "Beep boop! Keep jumping and swinging through the skyline!";
       }
-      if (q.includes('how') && (q.includes('play') || q.includes('control') || q.includes('work'))) {
-        return "Use A and D to steer, Space to double-jump, Left-Click or Q for your Grapple Gun, and Right-Click or E for your Mechanical Hook!";
-      }
-      if (q.includes('score') || q.includes('distance') || q.includes('far')) {
-        return `You have run ${dist} meters so far! Your best record is ${player.bestDistance} meters. Awesome job!`;
-      }
-      if (q.includes('who are you') || q.includes('your name')) {
-        return "I am UNIT-01, your futuristic black-and-white helper robot! I am here to cheer you on.";
-      }
-      if (q.includes('tip') || q.includes('help') || q.includes('jump')) {
-        return "Pro tip: You have a double jump! Tap Space twice over wide gaps, or aim your cursor at floating rings and click to zoom across.";
-      }
-      if (q.includes('joke') || q.includes('funny')) {
-        return "Why did the robot go to school? To improve its byte-sized brain! Beep boop!";
-      }
-      if (q.includes('hello') || q.includes('hi') || q.includes('hey')) {
-        return "Hello, awesome runner! Keep jumping and swinging through the skyline!";
-      }
-      if (q.includes('grapple') || q.includes('hook') || q.includes('arm')) {
-        return "Your left arm is a Grapple Gun and your right arm is a Mechanical Hook. Point your cursor at any floating node and click!";
-      }
-      return `Great question! You asked "${rawQuery}". Keep running—you are at ${dist} meters and doing amazing!`;
     }
 
-    function handleBotQuestion(question) {
-      const trimmed = question.trim();
-      if (!trimmed) return;
-      const reply = generateBotAnswer(trimmed);
-      showBotMessage(reply, true);
-    }
-
-    botSendBtn.addEventListener('click', () => {
+    botOptions.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-bot-topic]');
+      if (!btn) return;
       sfx.init();
-      handleBotQuestion(botInput.value);
-      botInput.value = '';
+      btn.blur();
+      showBotMessage(getBotResponse(btn.dataset.botTopic), true);
     });
 
     // =========================================================================
