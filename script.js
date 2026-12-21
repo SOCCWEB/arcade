@@ -34,9 +34,11 @@ const games = [
   {number:28,title:'Space Simulator',creator:'',laptop:true,mobile:true,art:'🚀',color:'#6366f1',href:'games/space-simulator.html',addedAt:'2026-12-18'},
   {number:29,title:'Steal Christmas 3D',creator:'',laptop:true,mobile:true,art:'🎄',color:'#dc4c4c',href:'games/steal-christmas-3d-maze-game.html',addedAt:'2026-12-18'},
   {number:30,title:'Summer Time Splash!',creator:'',laptop:true,mobile:true,art:'💦',color:'#fb923c',href:'games/summer-time-splash.html',addedAt:'2026-12-18'},
-  ...Array.from({length:15},(_,i)=>({number:i+31,title:`Game slot ${String(i+31).padStart(2,'0')}`,creator:'SOCC Creator',laptop:true,mobile:true}))
+  {number:31,title:'SOCC Clicker',creator:'SOCC',laptop:true,mobile:true,art:'🏫',color:'#16a34a',href:'games/socc-clicker.html',addedAt:'2026-12-21'},
+  ...Array.from({length:14},(_,i)=>({number:i+32,title:`Game slot ${String(i+32).padStart(2,'0')}`,creator:'SOCC Creator',laptop:true,mobile:true}))
 ];
 const newest = [
+  {number:31,icon:'🏫',title:'SOCC Clicker',art:'🏫',color:'#16a34a',href:'games/socc-clicker.html'},
   {number:24,icon:'🎈',title:'Balloon Splash!',art:'🎈',color:'#38bdf8',href:'games/balloon-splash.html'},
   {number:25,icon:'🫧',title:'Blob Jump 3D',art:'🫧',color:'#2dd4bf',href:'games/blob-jump-3d.html'},
   {number:26,icon:'🤖',title:'Parkour Jump 3D',art:'🤖',color:'#64748b',href:'games/parkour-jump-3d.html'},
@@ -47,8 +49,7 @@ const newest = [
   {number:23,icon:'🏙️',title:'Skyline Flow 2088',art:'🏙️',color:'#ff6b2b',href:'games/skyline-flow-2088.html'},
   {number:22,icon:'💖',title:'Sister Fun Day',art:'💖',color:'#ec6fa6',href:'games/sister-fun-day.html'},
   {number:14,icon:'⚽',title:"Ari's Soccer World 3D",art:'⚽',color:'#49b66b',href:'games/aris-soccer-world-3d.html'},
-  {number:15,icon:'🐉',title:'Dragon Kingdom',art:'🐉',color:'#d95b5b',href:'games/dragon-kingdom.html'},
-  {number:16,icon:'🤸‍♀️',title:'Gymnastics Fame!',art:'🤸‍♀️',color:'#e06db0',href:'games/gymnastics-fame.html'}
+  {number:15,icon:'🐉',title:'Dragon Kingdom',art:'🐉',color:'#d95b5b',href:'games/dragon-kingdom.html'}
 ];
 const gameGrid=document.querySelector('#games-grid');
 const filter=document.querySelector('#support-filter');

@@ -1,0 +1,2964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>SOCC Clicker — Woodman Park School Tycoon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1e293b;
+    --bg: #eef7ff;
+    --panel: #ffffff;
+    --panel-soft: #f6fbff;
+    --green: #16a34a;
+    --green-dark: #15803d;
+    --green-soft: #dcfce7;
+    --brick: #c24136;
+    --brick-dark: #992a22;
+    --gold: #f59e0b;
+    --gold-bright: #facc15;
+    --sky: #38bdf8;
+    --purple: #7c3aed;
+    --coral: #fb7185;
+    --border: #1e293b;
+    --shadow: 0 5px 0 rgba(30, 41, 59, 0.16);
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    font-family: 'Nunito', system-ui, sans-serif;
+    background: linear-gradient(160deg, #dff3ff 0%, #f0fdf4 55%, #fefce8 100%);
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  /* ===== APP LAYOUT ===== */
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    width: 100%;
+  }
+
+  /* ===== TOP HEADER BAR ===== */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px;
+    background: linear-gradient(90deg, #14532d 0%, #166534 45%, #15803d 100%);
+    color: #fff;
+    border-bottom: 3px solid var(--ink);
+    flex-shrink: 0;
+    z-index: 20;
+  }
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: #fef9c3;
+    color: var(--ink);
+    text-decoration: none;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    border: 2.5px solid var(--ink);
+    box-shadow: 0 2px 0 var(--ink);
+    transition: transform .1s;
+    flex-shrink: 0;
+  }
+  .back-btn:active { transform: translateY(2px); }
+  .brand-title {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    line-height: 1.05;
+    text-shadow: 0 2px 0 rgba(0,0,0,0.35);
+    white-space: nowrap;
+  }
+  .brand-sub {
+    font-size: 11.5px;
+    opacity: 0.92;
+    font-weight: 700;
+    color: #bbf7d0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .top-controls {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .hud-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.16);
+    border: 2px solid rgba(255,255,255,0.45);
+    color: #fff;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: transform .1s, background .15s;
+  }
+  .hud-pill:hover { background: rgba(255,255,255,0.26); }
+  .hud-pill:active { transform: scale(0.95); }
+  .hud-pill.gold {
+    background: #facc15;
+    color: var(--ink);
+    border-color: var(--ink);
+    box-shadow: 0 2px 0 var(--ink);
+  }
+
+  /* ===== MAIN TWO-COLUMN WORKSPACE ===== */
+  .main-grid {
+    display: grid;
+    grid-template-columns: minmax(340px, 1.15fr) minmax(350px, 0.95fr);
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* ===== LEFT STAGE: WOODMAN PARK SCHOOL ===== */
+  .stage-col {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px 12px 14px;
+    gap: 10px;
+    min-height: 0;
+    position: relative;
+  }
+  .score-banner {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 10px;
+    background: #fff;
+    border: 3px solid var(--ink);
+    border-radius: 20px;
+    padding: 10px 16px;
+    box-shadow: var(--shadow);
+  }
+  .star-count-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .star-total {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.05;
+  }
+  .star-label {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: #b45309;
+  }
+  .rate-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #475569;
+  }
+  .rate-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    border: 1.5px solid #cbd5e1;
+  }
+  .rate-chip.sps { background: #dcfce7; border-color: #86efac; color: #166534; }
+  .rate-chip.spc { background: #fef9c3; border-color: #fde047; color: #854d0e; }
+  .rate-chip.mult { background: #f3e8ff; border-color: #d8b4fe; color: #6b21a8; }
+
+  .active-boost-box {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .boost-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #fde047, #fb923c);
+    border: 2px solid var(--ink);
+    font-family: 'Fredoka', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    animation: pulsePop 0.9s infinite alternate;
+  }
+  .boost-badge.hidden { display: none; }
+  @keyframes pulsePop {
+    from { transform: scale(1); }
+    to { transform: scale(1.05); }
+  }
+
+  /* Canvas Card */
+  .campus-card {
+    position: relative;
+    flex: 1;
+    min-height: 260px;
+    background: #bae6fd;
+    border: 3.5px solid var(--ink);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 7px 0 rgba(30, 41, 59, 0.18);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  #schoolCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .campus-hint {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 255, 255, 0.92);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    padding: 4px 13px;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    pointer-events: none;
+    white-space: nowrap;
+    box-shadow: 0 2px 0 rgba(30,41,59,0.2);
+  }
+
+  /* Recess Fever Meter Bar */
+  .fever-bar-wrap {
+    background: #fff;
+    border: 3px solid var(--ink);
+    border-radius: 16px;
+    padding: 7px 12px;
+    box-shadow: 0 4px 0 rgba(30,41,59,0.14);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .fever-label {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 13.5px;
+    white-space: nowrap;
+    min-width: 128px;
+  }
+  .fever-track {
+    flex: 1;
+    height: 16px;
+    background: #e2e8f0;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+  }
+  .fever-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #4ade80, #facc15, #fb923c, #f43f5e);
+    transition: width 0.08s linear;
+  }
+  .fever-mult {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #fef08a;
+    border: 2px solid var(--ink);
+    min-width: 56px;
+    text-align: center;
+  }
+  .fever-mult.hot {
+    background: linear-gradient(135deg, #fb7185, #facc15);
+    color: var(--ink);
+    animation: pulsePop 0.4s infinite alternate;
+  }
+
+  /* Ticker / News Marquee */
+  .news-ticker {
+    background: #fffbeb;
+    border: 2.5px solid var(--ink);
+    border-radius: 14px;
+    padding: 5px 12px;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #78350f;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .news-tag {
+    background: var(--brick);
+    color: #fff;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+
+  /* ===== RIGHT PANEL: TYCOON TABS & STORE ===== */
+  .shop-col {
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border-left: 3.5px solid var(--ink);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .tab-bar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    padding: 10px 10px 8px 10px;
+    background: #f1f5f9;
+    border-bottom: 3px solid var(--ink);
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 7px 4px;
+    border-radius: 13px;
+    border: 2.5px solid var(--ink);
+    background: #fff;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 11.5px;
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(30,41,59,0.18);
+    transition: transform .1s, background .15s;
+    position: relative;
+  }
+  .tab-btn .t-ico { font-size: 17px; line-height: 1; }
+  .tab-btn.active {
+    background: #16a34a;
+    color: #fff;
+    transform: translateY(1px);
+    box-shadow: 0 1px 0 var(--ink);
+  }
+  .tab-dot {
+    position: absolute;
+    top: -4px; right: -4px;
+    min-width: 18px; height: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 800;
+    border: 2px solid var(--ink);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tab-dot.hidden { display: none; }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    background: #f8fafc;
+    border-bottom: 2px solid #e2e8f0;
+    flex-shrink: 0;
+    gap: 8px;
+  }
+  .panel-title {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .bulk-row {
+    display: inline-flex;
+    gap: 4px;
+  }
+  .bulk-btn {
+    padding: 3px 9px;
+    border-radius: 8px;
+    border: 2px solid var(--ink);
+    background: #fff;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .bulk-btn.active { background: #facc15; }
+
+  .panel-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 12px 18px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  /* Building Cards */
+  .bldg-card {
+    display: grid;
+    grid-template-columns: 52px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: #fff;
+    border: 2.5px solid var(--ink);
+    border-radius: 16px;
+    box-shadow: 0 4px 0 rgba(30,41,59,0.12);
+    cursor: pointer;
+    transition: transform .1s, background .12s;
+    text-align: left;
+    width: 100%;
+  }
+  .bldg-card:hover:not(.locked) { background: #f0fdf4; transform: translateY(-1px); }
+  .bldg-card:active:not(.locked) { transform: translateY(2px); }
+  .bldg-card.locked { opacity: 0.62; background: #f8fafc; cursor: not-allowed; }
+  .bldg-icon {
+    width: 50px; height: 50px;
+    border-radius: 14px;
+    border: 2.5px solid var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    background: #fef9c3;
+    flex-shrink: 0;
+  }
+  .bldg-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .bldg-name {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .bldg-visual-tag {
+    font-size: 10px;
+    font-weight: 900;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    border: 1.5px solid #93c5fd;
+  }
+  .bldg-desc {
+    font-size: 12px;
+    font-weight: 700;
+    color: #64748b;
+    margin-top: 1px;
+  }
+  .bldg-meta {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .bldg-sps { color: #15803d; }
+  .bldg-cost-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .bldg-owned {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+    color: #166534;
+    line-height: 1;
+  }
+  .cost-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    border: 2px solid var(--ink);
+    background: #dcfce7;
+    color: #14532d;
+  }
+  .bldg-card.locked .cost-pill {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  /* Upgrade Cards */
+  .upg-card {
+    display: grid;
+    grid-template-columns: 46px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+    border: 2.5px solid var(--ink);
+    border-radius: 15px;
+    background: #fffbeb;
+    box-shadow: 0 3px 0 rgba(30,41,59,0.12);
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    transition: transform .1s;
+  }
+  .upg-card:hover:not(.locked) { background: #fef3c7; transform: translateY(-1px); }
+  .upg-card.locked { opacity: 0.6; background: #f8fafc; cursor: not-allowed; }
+  .upg-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    border: 2px solid var(--ink);
+    background: #fde047;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  .upg-done-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .upg-chip-done {
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: #dcfce7;
+    border: 1.5px solid #16a34a;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #14532d;
+  }
+
+  /* Minigame Launcher Cards */
+  .mg-card {
+    background: linear-gradient(135deg, #f8fafc, #ffffff);
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+    padding: 13px 14px;
+    box-shadow: 0 4px 0 rgba(30,41,59,0.14);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mg-top {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+  .mg-ico {
+    width: 52px; height: 52px;
+    border-radius: 15px;
+    border: 2.5px solid var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    flex-shrink: 0;
+  }
+  .mg-title { font-family: 'Fredoka', sans-serif; font-size: 17px; font-weight: 700; }
+  .mg-sub { font-size: 12.5px; font-weight: 700; color: #475569; }
+  .mg-reward {
+    font-size: 12px;
+    font-weight: 800;
+    color: #15803d;
+    background: #dcfce7;
+    border: 1.5px solid #86efac;
+    border-radius: 10px;
+    padding: 5px 9px;
+  }
+  .play-mg-btn {
+    padding: 9px 14px;
+    border-radius: 12px;
+    border: 2.5px solid var(--ink);
+    background: linear-gradient(180deg, #4ade80, #16a34a);
+    color: #fff;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 3px 0 var(--ink);
+    text-shadow: 0 1px 0 rgba(0,0,0,0.25);
+  }
+  .play-mg-btn:disabled {
+    background: #cbd5e1;
+    color: #475569;
+    box-shadow: none;
+    cursor: not-allowed;
+    text-shadow: none;
+  }
+  .play-mg-btn:active:not(:disabled) { transform: translateY(2px); }
+
+  /* Achievements */
+  .ach-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .ach-card {
+    border: 2.5px solid var(--ink);
+    border-radius: 14px;
+    padding: 9px;
+    background: #f8fafc;
+    opacity: 0.58;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .ach-card.earned {
+    opacity: 1;
+    background: linear-gradient(145deg, #fefce8, #dcfce7);
+    box-shadow: 0 3px 0 rgba(30,41,59,0.14);
+  }
+  .ach-head { display: flex; align-items: center; gap: 6px; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 13.5px; }
+  .ach-desc { font-size: 11.5px; font-weight: 700; color: #475569; }
+
+  /* Prestige Box */
+  .prestige-hero {
+    background: linear-gradient(135deg, #fef08a 0%, #bbf7d0 100%);
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+    padding: 14px;
+    text-align: center;
+    box-shadow: 0 4px 0 rgba(30,41,59,0.14);
+  }
+  .prestige-hero h3 { margin: 0 0 6px; font-family: 'Fredoka', sans-serif; font-size: 20px; }
+  .prestige-hero p { margin: 4px 0; font-size: 13px; font-weight: 700; color: #334155; }
+  .grad-btn {
+    margin-top: 10px;
+    width: 100%;
+    padding: 11px 16px;
+    border-radius: 14px;
+    border: 3px solid var(--ink);
+    background: linear-gradient(180deg, #facc15, #f59e0b);
+    color: var(--ink);
+    font-family: 'Fredoka', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 0 var(--ink);
+  }
+  .grad-btn:disabled { background: #e2e8f0; color: #64748b; cursor: not-allowed; box-shadow: none; }
+
+  /* ===== MODALS ===== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.62);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: min(560px, 100%);
+    max-height: 92vh;
+    overflow-y: auto;
+    background: #fff;
+    border: 3.5px solid var(--ink);
+    border-radius: 24px;
+    padding: 16px 18px 18px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .modal-title { font-family: 'Fredoka', sans-serif; font-size: 21px; font-weight: 700; }
+  .close-btn {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: 2.5px solid var(--ink);
+    background: #fee2e2;
+    color: var(--ink);
+    font-weight: 900;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .mg-hud-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: #f1f5f9;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    padding: 6px 12px;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .mg-canvas-wrap {
+    width: 100%;
+    border: 3px solid var(--ink);
+    border-radius: 16px;
+    overflow: hidden;
+    background: #e0f2fe;
+    touch-action: none;
+  }
+  .mg-canvas-wrap canvas { display: block; width: 100%; height: auto; }
+
+  /* Memory Minigame Grid */
+  .memory-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9px;
+    padding: 6px;
+  }
+  .mem-card {
+    aspect-ratio: 1;
+    border-radius: 14px;
+    border: 3px solid var(--ink);
+    background: linear-gradient(135deg, #16a34a, #15803d);
+    color: #fef08a;
+    font-size: 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(30,41,59,0.22);
+    transition: transform .15s, background .15s;
+    font-family: 'Fredoka', sans-serif;
+  }
+  .mem-card.flipped, .mem-card.matched {
+    background: #fffbeb;
+    color: var(--ink);
+    transform: scale(0.98);
+  }
+  .mem-card.matched {
+    background: #dcfce7;
+    border-color: #16a34a;
+  }
+  .mem-lbl { font-size: 10.5px; font-weight: 700; margin-top: 2px; color: #334155; }
+
+  .mg-action-btn {
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 3px solid var(--ink);
+    background: linear-gradient(180deg, #fde047, #f59e0b);
+    font-family: 'Fredoka', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: 0 4px 0 var(--ink);
+  }
+  .mg-action-btn:active { transform: translateY(2px); }
+
+  /* Toast Notification */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translate(-50%, 120%);
+    background: #1e293b;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: 2.5px solid #facc15;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    z-index: 200;
+    transition: transform .25s ease;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    max-width: 92vw;
+    text-align: center;
+  }
+  .toast.show { transform: translate(-50%, 0); }
+
+  /* Responsive Mobile Stack */
+  @media (max-width: 860px) {
+    html, body { overflow: auto; }
+    .app-shell { height: auto; min-height: 100dvh; }
+    .main-grid {
+      grid-template-columns: 1fr;
+      overflow: visible;
+    }
+    .campus-card { min-height: 310px; height: 340px; flex: none; }
+    .shop-col {
+      border-left: none;
+      border-top: 3.5px solid var(--ink);
+      min-height: 460px;
+    }
+    .panel-scroll { max-height: 520px; }
+    .star-total { font-size: 26px; }
+    .brand-title { font-size: 17px; }
+    .brand-sub { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- TOP HEADER -->
+  <header class="top-bar">
+    <div class="brand-wrap">
+      <a class="back-btn" href="../index.html">← Arcade</a>
+      <div>
+        <div class="brand-title">🏫 SOCC CLICKER</div>
+        <div class="brand-sub">Woodman Park Elementary • 11 Towle Ave, Dover, NH</div>
+      </div>
+    </div>
+    <div class="top-controls">
+      <button class="hud-pill" id="seasonBtn" title="Change New England Season & Sky">☀️ Sunny Day</button>
+      <button class="hud-pill" id="soundBtn" title="Toggle Sound Effects">🔊 Sound On</button>
+      <button class="hud-pill gold" id="diplomaTopBtn" title="School Year Prestige">🎓 0</button>
+      <button class="hud-pill" id="settingsBtn" title="Save & Options">💾 Save</button>
+    </div>
+  </header>
+
+  <!-- MAIN TWO-COLUMN TYCOON -->
+  <main class="main-grid">
+    <!-- LEFT: INTERACTIVE WOODMAN PARK ELEMENTARY CANVAS -->
+    <section class="stage-col">
+      <div class="score-banner">
+        <div>
+          <div class="star-count-row">
+            <span class="star-total" id="starsDisplay">0</span>
+            <span class="star-label">⭐ SOCC Stars</span>
+          </div>
+          <div class="rate-row">
+            <span class="rate-chip sps" id="spsDisplay">⚡ 0 / sec</span>
+            <span class="rate-chip spc" id="spcDisplay">👆 +1 / click</span>
+            <span class="rate-chip mult" id="spiritDisplay">💚 100% Spirit</span>
+          </div>
+        </div>
+        <div class="active-boost-box">
+          <div class="boost-badge hidden" id="boostBadge">🔥 2x BOOST (15s)</div>
+        </div>
+      </div>
+
+      <div class="campus-card" id="campusCard" role="button" aria-label="Click Woodman Park Elementary School to earn SOCC Stars">
+        <canvas id="schoolCanvas"></canvas>
+        <div class="campus-hint" id="campusHint">👆 Click Woodman Park School! Watch for Golden Buses &amp; 1951 Time Capsules!</div>
+      </div>
+
+      <div class="fever-bar-wrap">
+        <div class="fever-label" id="feverLabel">🔔 Recess Fever</div>
+        <div class="fever-track"><div class="fever-fill" id="feverFill"></div></div>
+        <div class="fever-mult" id="feverMult">x1</div>
+      </div>
+
+      <div class="news-ticker">
+        <span class="news-tag">DOVER NEWS</span>
+        <span id="newsText">Welcome to Woodman Park Elementary School in Dover, NH! Tap the school to earn SOCC Stars!</span>
+      </div>
+    </section>
+
+    <!-- RIGHT: EXPANSIVE TYCOON STORE, MINIGAMES, TROPHIES & PRESTIGE -->
+    <aside class="shop-col">
+      <nav class="tab-bar" role="tablist">
+        <button class="tab-btn active" data-tab="campus"><span class="t-ico">🏫</span><span>Campus</span></button>
+        <button class="tab-btn" data-tab="upgrades"><span class="t-ico">⚡</span><span>Upgrades</span><span class="tab-dot hidden" id="upgDot">0</span></button>
+        <button class="tab-btn" data-tab="minigames"><span class="t-ico">🎮</span><span>Minigames</span><span class="tab-dot hidden" id="mgDot">!</span></button>
+        <button class="tab-btn" data-tab="trophies"><span class="t-ico">🏆</span><span>Trophies</span></button>
+        <button class="tab-btn" data-tab="prestige"><span class="t-ico">🎓</span><span>Graduate</span><span class="tab-dot hidden" id="gradDot">!</span></button>
+      </nav>
+
+      <div class="panel-header">
+        <div class="panel-title" id="panelTitle">🏫 Build Woodman Park Campus</div>
+        <div class="bulk-row" id="bulkRow">
+          <button class="bulk-btn active" data-bulk="1">1x</button>
+          <button class="bulk-btn" data-bulk="10">10x</button>
+          <button class="bulk-btn" data-bulk="max">MAX</button>
+        </div>
+      </div>
+
+      <div class="panel-scroll" id="panelContent"></div>
+    </aside>
+  </main>
+</div>
+
+<!-- MINIGAME 1: CAFETERIA TRAY CATCH -->
+<div class="modal-backdrop" id="catchModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title">🍎 Cafeteria Pizza Friday Catch!</div>
+      <button class="close-btn" data-close="catchModal">✕</button>
+    </div>
+    <div class="mg-hud-row">
+      <span id="catchScore">🍕 Caught: 0</span>
+      <span id="catchCombo">✨ Combo: x1</span>
+      <span id="catchTimer">⏱️ 25s</span>
+    </div>
+    <div class="mg-canvas-wrap">
+      <canvas id="catchCanvas" width="520" height="340"></canvas>
+    </div>
+    <div style="font-size:12.5px;font-weight:700;color:#475569;text-align:center;">
+      Move your lunch tray with mouse, finger, or ⬅️ ➡️ keys! Catch 🍕🍎⭐🧁 — dodge 🥦 spill clouds!
+    </div>
+  </div>
+</div>
+
+<!-- MINIGAME 2: RECESS HOOPS -->
+<div class="modal-backdrop" id="hoopsModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title">🏀 Woodman Park Recess Hoops!</div>
+      <button class="close-btn" data-close="hoopsModal">✕</button>
+    </div>
+    <div class="mg-hud-row">
+      <span id="hoopsScore">🏀 Baskets: 0</span>
+      <span id="hoopsStreak">🔥 Streak: 0</span>
+      <span id="hoopsTimer">⏱️ 25s</span>
+    </div>
+    <div class="mg-canvas-wrap">
+      <canvas id="hoopsCanvas" width="520" height="310"></canvas>
+    </div>
+    <button class="mg-action-btn" id="shootHoopBtn">🏀 SHOOT! (Tap or Press Space)</button>
+  </div>
+</div>
+
+<!-- MINIGAME 3: SOCC MEMORY MATCH -->
+<div class="modal-backdrop" id="memoryModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title">🧠 Woodman Park Memory Match!</div>
+      <button class="close-btn" data-close="memoryModal">✕</button>
+    </div>
+    <div class="mg-hud-row">
+      <span id="memPairs">⭐ Pairs: 0 / 6</span>
+      <span id="memMoves">👆 Moves: 0</span>
+      <span id="memTimer">⏱️ 45s</span>
+    </div>
+    <div class="memory-grid" id="memoryGrid"></div>
+    <div style="font-size:12.5px;font-weight:700;color:#475569;text-align:center;">
+      Match all 6 Dover &amp; Woodman Park pairs! Fewer moves = bigger Star Jackpot!
+    </div>
+  </div>
+</div>
+
+<!-- SAVE & OPTIONS MODAL -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title">💾 Woodman Park Progress &amp; Options</div>
+      <button class="close-btn" data-close="settingsModal">✕</button>
+    </div>
+    <div id="statsSummary" style="background:#f8fafc;border:2px solid #cbd5e1;border-radius:14px;padding:12px;font-size:13.5px;font-weight:700;line-height:1.65;"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="play-mg-btn" id="manualSaveBtn" style="flex:1;">💾 Save Game Now</button>
+      <button class="mg-action-btn" id="resetConfirmBtn" style="background:#fecaca;font-size:14px;padding:9px 14px;">🗑️ Reset Save</button>
+    </div>
+    <div id="resetConfirmBox" style="display:none;background:#fef2f2;border:2px solid #ef4444;border-radius:12px;padding:10px;text-align:center;font-weight:700;font-size:13px;">
+      Are you sure you want to start a brand-new school from 0 Stars?
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;">
+        <button class="bulk-btn" id="cancelResetBtn">Cancel</button>
+        <button class="bulk-btn" id="doResetBtn" style="background:#ef4444;color:#fff;">Yes, Reset Everything</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WELCOME BACK OFFLINE MODAL -->
+<div class="modal-backdrop" id="offlineModal">
+  <div class="modal-box" style="text-align:center;">
+    <div class="modal-head">
+      <div class="modal-title">🎒 Welcome Back to Woodman Park!</div>
+      <button class="close-btn" data-close="offlineModal">✕</button>
+    </div>
+    <div id="offlineText" style="font-size:15px;font-weight:700;color:#334155;padding:6px 0;"></div>
+    <button class="play-mg-btn" id="claimOfflineBtn">⭐ Collect My SOCC Stars!</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. AUDIO ENGINE (GENTLE KID-FRIENDLY WEB AUDIO SYNTH)
+  // =========================================================================
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!state.soundOn) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function playTone(freq, dur = 0.09, type = 'triangle', vol = 0.11, slideTo = null) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.01);
+  }
+  function sfxClick(feverLevel) {
+    const base = 440 + Math.min(feverLevel, 5) * 55 + (Math.random() - 0.5) * 30;
+    playTone(base, 0.075, 'triangle', 0.1, base * 1.25);
+  }
+  function sfxBuy() {
+    playTone(523.25, 0.08, 'triangle', 0.11);
+    setTimeout(() => playTone(659.25, 0.09, 'triangle', 0.11), 55);
+    setTimeout(() => playTone(783.99, 0.13, 'triangle', 0.12), 115);
+  }
+  function sfxGolden() {
+    [587.33, 739.99, 880, 1174.66].forEach((f, i) =>
+      setTimeout(() => playTone(f, 0.14, 'sine', 0.13), i * 65)
+    );
+  }
+  function sfxTrophy() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+      setTimeout(() => playTone(f, 0.16, 'triangle', 0.12), i * 80)
+    );
+  }
+  function sfxOops() {
+    playTone(240, 0.16, 'sawtooth', 0.08, 130);
+  }
+
+  // =========================================================================
+  // 2. TYCOON CATALOG: BUILDINGS, UPGRADES, PRESTIGE PERKS & TROPHIES
+  // =========================================================================
+  const SEASONS = [
+    { id: 'sunny',  label: '☀️ Sunny Day',     skyTop: '#38bdf8', skyBot: '#e0f2fe', grassTop: '#4ade80', grassBot: '#22c55e', foliage: ['#22c55e', '#16a34a', '#4ade80'], night: false, snow: false, leaves: false },
+    { id: 'autumn', label: '🍁 NH Autumn',     skyTop: '#60a5fa', skyBot: '#fed7aa', grassTop: '#84cc16', grassBot: '#65a30d', foliage: ['#ea580c', '#f59e0b', '#dc2626'], night: false, snow: false, leaves: true },
+    { id: 'winter', label: '❄️ Snowy Dover',   skyTop: '#64748b', skyBot: '#e2e8f0', grassTop: '#f1f5f9', grassBot: '#cbd5e1', foliage: ['#0f766e', '#115e59', '#e2e8f0'], night: false, snow: true,  leaves: false },
+    { id: 'night',  label: '🌙 Starry Gala',   skyTop: '#0f172a', skyBot: '#312e81', grassTop: '#166534', grassBot: '#14532d', foliage: ['#14532d', '#166534', '#15803d'], night: true,  snow: false, leaves: false }
+  ];
+
+  const BUILDINGS = [
+    { id: 'helpers',     name: 'Hallway Helpers',      icon: '✏️', color: '#fef08a', baseCost: 15,         baseSps: 0.5,     desc: 'Friendly Woodman Park kids handing out gold stars!', visual: null },
+    { id: 'library',     name: 'Library Book Cart',    icon: '📚', color: '#bfdbfe', baseCost: 100,        baseSps: 3,       desc: 'Cozy reading rugs & picture books on Towle Ave.', visual: null },
+    { id: 'art',         name: 'Art & Craft Tables',   icon: '🎨', color: '#fbcfe8', baseCost: 550,        baseSps: 14,      desc: 'Colored pencils, papier-mâché & glitter glue!', visual: null },
+    { id: 'playground',  name: 'Recess Playground',    icon: '🛝', color: '#bbf7d0', baseCost: 2600,       baseSps: 55,      desc: 'Slides, swings & four-square courts on the lawn!', visual: 'Campus Visual!' },
+    { id: 'pizza',       name: 'Pizza Friday Kitchen', icon: '🍕', color: '#fed7aa', baseCost: 11500,      baseSps: 210,     desc: 'Legendary Dover cafeteria cheesy pizza slices!', visual: null },
+    { id: 'gym',         name: 'Basketball Court',     icon: '🏀', color: '#fde68a', baseCost: 50000,      baseSps: 820,     desc: 'Outdoor hoops, dodgeball & rainbow parachute day!', visual: 'Campus Visual!' },
+    { id: 'coding',      name: 'SOCC Coding Lab',      icon: '💻', color: '#ddd6fe', baseCost: 220000,     baseSps: 3300,    desc: 'SOCC students building awesome arcade games!', visual: 'Campus Visual!' },
+    { id: 'band',        name: 'School Band & Chorus', icon: '🎺', color: '#fecdd3', baseCost: 980000,     baseSps: 14000,   desc: 'Music floating out of the Woodman Park auditorium!', visual: 'Campus Visual!' },
+    { id: 'garden',      name: 'Seacoast Greenhouse',  icon: '🌻', color: '#d9f99d', baseCost: 4600000,    baseSps: 60000,   desc: 'Sunflowers, pumpkins & NH maple saplings!', visual: 'Campus Visual!' },
+    { id: 'buses',       name: 'Dover Bus Fleet',      icon: '🚌', color: '#fef08a', baseCost: 23000000,   baseSps: 265000,  desc: 'Bright yellow buses zooming down Towle Ave!', visual: 'Campus Visual!' },
+    { id: 'solar',       name: 'Green Wave Solar Roof',icon: '☀️', color: '#bae6fd', baseCost: 120000000,  baseSps: 1250000, desc: 'Clean sunshine powering every classroom!', visual: 'Campus Visual!' },
+    { id: 'observatory', name: 'SOCC Star Observatory',icon: '🚀', color: '#e9d5ff', baseCost: 680000000,  baseSps: 6800000, desc: 'Rooftop telescope dome spotting Seacoast galaxies!', visual: 'Campus Visual!' }
+  ];
+
+  const UPGRADES = [
+    // Click power upgrades
+    { id: 'u_chalk',    name: 'Shiny Gold Chalk',       icon: '🖍️', cost: 50,         desc: 'Clicks earn +2 extra base Stars!', req: () => state.totalClicks >= 10, effect: { type: 'clickAdd', val: 2 } },
+    { id: 'u_bell',     name: 'Brass Recess Bell',      icon: '🔔', cost: 350,        desc: 'Doubles your Click Power (2x)!', req: () => state.totalClicks >= 35, effect: { type: 'clickMult', val: 2 } },
+    { id: 'u_highfive', name: 'Dover High-Five',        icon: '🙌', cost: 2200,       desc: 'Each click also adds +2% of your Stars/sec!', req: () => getBaseSps() >= 10, effect: { type: 'clickSpsPct', val: 0.02 } },
+    { id: 'u_mega',     name: 'Principal Megaphone',    icon: '📣', cost: 18000,      desc: 'Doubles Click Power (2x) & boosts Fever speed!', req: () => state.totalClicks >= 120, effect: { type: 'clickMult', val: 2 } },
+    { id: 'u_socc_pro', name: 'SOCC Turbo Mouse',       icon: '🖱️', cost: 180000,     desc: 'Each click adds +4% more of your Stars/sec!', req: () => getBaseSps() >= 500, effect: { type: 'clickSpsPct', val: 0.04 } },
+    { id: 'u_liberty',  name: 'Statue of Liberty Spirit',icon:'🗽', cost: 2500000,    desc: 'All Star income & Clicks x2! Woodman Park pride!', req: () => state.lifetimeStars >= 500000, effect: { type: 'globalMult', val: 2 } },
+
+    // Building 2x upgrades
+    { id: 'u_help1',  name: 'Sticker Charts',          icon: '⭐', cost: 150,        desc: 'Hallway Helpers produce 2x Stars!', req: () => state.buildings.helpers >= 5, effect: { type: 'bldgMult', id: 'helpers', val: 2 } },
+    { id: 'u_help2',  name: 'Safety Patrol Sashes',    icon: '🦺', cost: 1800,       desc: 'Hallway Helpers produce 2x Stars!', req: () => state.buildings.helpers >= 20, effect: { type: 'bldgMult', id: 'helpers', val: 2 } },
+    { id: 'u_lib1',   name: 'Storytime Beanbags',      icon: '📖', cost: 900,        desc: 'Library Book Carts produce 2x Stars!', req: () => state.buildings.library >= 5, effect: { type: 'bldgMult', id: 'library', val: 2 } },
+    { id: 'u_art1',   name: 'Rainbow Paint Set',       icon: '🖌️', cost: 5000,       desc: 'Art & Craft Tables produce 2x Stars!', req: () => state.buildings.art >= 5, effect: { type: 'bldgMult', id: 'art', val: 2 } },
+    { id: 'u_play1',  name: 'Extra Long Twisty Slide', icon: '🎢', cost: 24000,      desc: 'Recess Playground produces 2x Stars!', req: () => state.buildings.playground >= 5, effect: { type: 'bldgMult', id: 'playground', val: 2 } },
+    { id: 'u_pizza1', name: 'Extra Cheesy Crust',      icon: '🧀', cost: 110000,     desc: 'Pizza Friday Kitchen produces 2x Stars!', req: () => state.buildings.pizza >= 5, effect: { type: 'bldgMult', id: 'pizza', val: 2 } },
+    { id: 'u_gym1',   name: 'Rainbow Parachute Day',   icon: '🌈', cost: 480000,     desc: 'Basketball Court produces 2x Stars!', req: () => state.buildings.gym >= 5, effect: { type: 'bldgMult', id: 'gym', val: 2 } },
+    { id: 'u_code1',  name: 'Arcade Jam Hackathon',    icon: '👾', cost: 2100000,    desc: 'SOCC Coding Lab produces 2x Stars!', req: () => state.buildings.coding >= 5, effect: { type: 'bldgMult', id: 'coding', val: 2 } },
+    { id: 'u_band1',  name: 'Golden Trumpets',         icon: '🎵', cost: 9500000,    desc: 'School Band & Chorus produces 2x Stars!', req: () => state.buildings.band >= 5, effect: { type: 'bldgMult', id: 'band', val: 2 } },
+    { id: 'u_gard1',  name: 'NH Maple Syrup Tap',      icon: '🍁', cost: 44000000,   desc: 'Seacoast Greenhouse produces 2x Stars!', req: () => state.buildings.garden >= 5, effect: { type: 'bldgMult', id: 'garden', val: 2 } },
+    { id: 'u_bus1',   name: 'Express Towle Ave Lane',  icon: '🚦', cost: 220000000,  desc: 'Dover Bus Fleet produces 2x Stars!', req: () => state.buildings.buses >= 5, effect: { type: 'bldgMult', id: 'buses', val: 2 } },
+    { id: 'u_sol1',   name: 'Seacoast Sun Mirrors',    icon: '⚡', cost: 1100000000, desc: 'Green Wave Solar Roof produces 2x Stars!', req: () => state.buildings.solar >= 5, effect: { type: 'bldgMult', id: 'solar', val: 2 } },
+    { id: 'u_obs1',   name: 'Super Star Lens',         icon: '🔭', cost: 6200000000, desc: 'SOCC Star Observatory produces 2x Stars!', req: () => state.buildings.observatory >= 5, effect: { type: 'bldgMult', id: 'observatory', val: 2 } },
+
+    // Special local Dover / Woodman Park global upgrades
+    { id: 'u_capsule', name: '1951 Time Capsule Exhibit', icon: '📦', cost: 75000,    desc: 'Displays the real 1951 Time Capsule on the lawn! Global +35% Stars!', req: () => state.lifetimeStars >= 25000, effect: { type: 'globalMult', val: 1.35 } },
+    { id: 'u_wave',    name: 'Dover Green Wave Banner',   icon: '💚', cost: 850000,   desc: 'Global +50% Star production across Woodman Park!', req: () => state.lifetimeStars >= 300000, effect: { type: 'globalMult', val: 1.5 } },
+    { id: 'u_cocheco', name: 'Cocheco River Field Trip',  icon: '🌊', cost: 15000000, desc: 'Global x2 Star production & longer Golden Events!', req: () => state.lifetimeStars >= 5000000, effect: { type: 'globalMult', val: 2 } }
+  ];
+
+  const PRESTIGE_PERKS = [
+    { id: 'p_starter', name: 'Backpack Starter Pack', icon: '🎒', cost: 1, desc: 'Start every new school year with 500 ⭐ & 3 Hallway Helpers!' },
+    { id: 'p_fever',   name: 'Hyper Recess Fever',    icon: '🔥', cost: 2, desc: 'Max Recess Fever reaches x6 instead of x4!' },
+    { id: 'p_golden',  name: 'Lucky 1951 Relics',     icon: '✨', cost: 3, desc: 'Golden Buses & Time Capsules appear 40% more often & pay 2x!' },
+    { id: 'p_games',   name: 'Minigame Champion',     icon: '🎮', cost: 4, desc: 'All 3 Minigames pay 2x Stars & cooldowns are cut in half!' }
+  ];
+
+  const ACHIEVEMENTS = [
+    { id: 'a_click1',   icon: '🏫', name: 'First Bell!',          desc: 'Click Woodman Park School 1 time.', check: () => state.totalClicks >= 1 },
+    { id: 'a_click100', icon: '👆', name: 'Super Tapper',         desc: 'Click Woodman Park 100 times.', check: () => state.totalClicks >= 100 },
+    { id: 'a_click500', icon: '⚡', name: 'Recess Legend',        desc: 'Click Woodman Park 500 times.', check: () => state.totalClicks >= 500 },
+    { id: 'a_1k',       icon: '⭐', name: 'Star Student',         desc: 'Earn 1,000 total SOCC Stars.', check: () => state.lifetimeStars >= 1000 },
+    { id: 'a_100k',     icon: '🌟', name: 'Honor Roll',           desc: 'Earn 100,000 total SOCC Stars.', check: () => state.lifetimeStars >= 100000 },
+    { id: 'a_1m',       icon: '💎', name: 'SOCC Millionaire',     desc: 'Earn 1,000,000 total SOCC Stars.', check: () => state.lifetimeStars >= 1000000 },
+    { id: 'a_1b',       icon: '👑', name: 'Dover Tycoon',         desc: 'Earn 1 Billion total SOCC Stars.', check: () => state.lifetimeStars >= 1e9 },
+    { id: 'a_play',     icon: '🛝', name: 'Recess Builder',       desc: 'Build the Recess Playground.', check: () => state.buildings.playground >= 1 },
+    { id: 'a_pizza',    icon: '🍕', name: 'Pizza Friday Hero',    desc: 'Own 5 Pizza Friday Kitchens.', check: () => state.buildings.pizza >= 5 },
+    { id: 'a_coding',   icon: '💻', name: 'SOCC Game Dev',        desc: 'Unlock the SOCC Coding Lab.', check: () => state.buildings.coding >= 1 },
+    { id: 'a_solar',    icon: '☀️', name: 'Green Wave Energy',    desc: 'Install the Solar Panel Roof.', check: () => state.buildings.solar >= 1 },
+    { id: 'a_obs',      icon: '🚀', name: 'Reach for the Stars',  desc: 'Build the SOCC Star Observatory.', check: () => state.buildings.observatory >= 1 },
+    { id: 'a_b25',      icon: '🏗️', name: 'Busy Campus',          desc: 'Own 25 total Campus buildings.', check: () => totalBuildings() >= 25 },
+    { id: 'a_b100',     icon: '🌆', name: 'Mega School',          desc: 'Own 100 total Campus buildings.', check: () => totalBuildings() >= 100 },
+    { id: 'a_fever',    icon: '🔥', name: 'MAX Fever!',           desc: 'Reach max Recess Fever combo.', check: () => state.hitMaxFever },
+    { id: 'a_golden',   icon: '🚌', name: 'Golden Catch',         desc: 'Tap a Golden Bus, Balloon, or Time Capsule.', check: () => state.goldenClicks >= 1 },
+    { id: 'a_capsule',  icon: '📦', name: '1951 Historian',       desc: 'Unlock the 1951 Time Capsule Exhibit.', check: () => !!state.upgrades.u_capsule },
+    { id: 'a_mg1',      icon: '🎮', name: 'Arcade Player',        desc: 'Finish any built-in Minigame.', check: () => state.minigamesPlayed >= 1 },
+    { id: 'a_mg5',      icon: '🏅', name: 'Minigame Whiz',        desc: 'Finish 5 built-in Minigames.', check: () => state.minigamesPlayed >= 5 },
+    { id: 'a_grad',     icon: '🎓', name: 'Moving Up Day!',       desc: 'Graduate to a New School Year.', check: () => state.graduations >= 1 }
+  ];
+
+  const DOVER_NEWS = [
+    'Welcome to Woodman Park Elementary School at 11 Towle Ave, Dover, NH!',
+    'Fun Fact: Woodman Park opened in 1953 and was once the biggest elementary school in New Hampshire!',
+    'Fun Fact: A real 1951 Time Capsule was discovered during Woodman Park’s 2006 renovation!',
+    'Pizza Friday alert! The cafeteria smells AMAZING across all of Dover!',
+    'SOCC Coding Club just shipped another hit game to the SOCC Arcade!',
+    'Go Dover Green Wave! Every Trophy you unlock boosts your School Spirit by +2%!',
+    'Tip: Tap Woodman Park fast to fill the Recess Fever bar for up to x4 (or x6!) Star clicks!',
+    'Tip: Play Cafeteria Catch, Recess Hoops, or Memory Match in the 🎮 Minigames tab for big boosts!',
+    'Watch the sky & lawn for Golden School Buses, SOCC Balloons, and 1951 Time Capsules!'
+  ];
+
+  // =========================================================================
+  // 3. GAME STATE & PERSISTENCE
+  // =========================================================================
+  const SAVE_KEY = 'socc_clicker_save_v1';
+
+  function makeFreshState() {
+    const b = {};
+    BUILDINGS.forEach(x => b[x.id] = 0);
+    return {
+      stars: 0,
+      runStars: 0,
+      lifetimeStars: 0,
+      totalClicks: 0,
+      buildings: b,
+      upgrades: {},
+      achievements: {},
+      diplomas: 0,
+      totalDiplomasEarned: 0,
+      graduations: 0,
+      perks: {},
+      seasonIdx: 0,
+      soundOn: true,
+      goldenClicks: 0,
+      minigamesPlayed: 0,
+      bestCatch: 0,
+      bestHoops: 0,
+      bestMemoryMoves: 99,
+      hitMaxFever: false,
+      boostMult: 1,
+      boostTimer: 0,
+      boostName: '',
+      mgCooldowns: { catch: 0, hoops: 0, memory: 0 },
+      lastSaved: Date.now()
+    };
+  }
+
+  let state = makeFreshState();
+  let currentTab = 'campus';
+  let bulkMode = 1; // 1, 10, 'max'
+  let feverVal = 0; // 0..100
+  let schoolBounce = 0; // spring velocity/displacement
+  let schoolScale = 1;
+  let newsIdx = 0;
+  let goldenEvent = null;
+  let goldenSpawnTimer = 18;
+  let busAnim = { active: false, x: -160, dir: 1, wait: 10 };
+  let floaters = [];
+  let sparkles = [];
+  let weatherParticles = Array.from({ length: 42 }, (_, i) => ({
+    x: (i * 97) % 800,
+    y: (i * 61) % 520,
+    vx: 14 + (i % 5) * 6,
+    vy: 22 + (i % 4) * 11,
+    size: 3 + (i % 4) * 1.4,
+    rot: i * 0.7,
+    col: ['#ea580c', '#f59e0b', '#dc2626', '#facc15'][i % 4]
+  }));
+
+  function saveGame(showMsg = false) {
+    try {
+      state.lastSaved = Date.now();
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      if (showMsg) showToast('💾 Progress saved to this device!');
+    } catch (e) {}
+  }
+
+  function loadGame() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return 0;
+      const parsed = JSON.parse(raw);
+      const fresh = makeFreshState();
+      state = {
+        ...fresh,
+        ...parsed,
+        buildings: { ...fresh.buildings, ...(parsed.buildings || {}) },
+        upgrades: { ...(parsed.upgrades || {}) },
+        achievements: { ...(parsed.achievements || {}) },
+        perks: { ...(parsed.perks || {}) },
+        mgCooldowns: { ...fresh.mgCooldowns, ...(parsed.mgCooldowns || {}) }
+      };
+      const elapsedSec = Math.min(4 * 3600, Math.max(0, (Date.now() - (state.lastSaved || Date.now())) / 1000));
+      return elapsedSec;
+    } catch (e) {
+      state = makeFreshState();
+      return 0;
+    }
+  }
+
+  // =========================================================================
+  // 4. TYCOON MATH & FORMATTING
+  // =========================================================================
+  function fmt(n) {
+    if (!Number.isFinite(n)) return '0';
+    if (n < 1000) return Math.floor(n).toLocaleString();
+    const units = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
+    let u = 0;
+    let v = n;
+    while (v >= 1000 && u < units.length - 1) { v /= 1000; u++; }
+    return (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)) + units[u];
+  }
+
+  function totalBuildings() {
+    return Object.values(state.buildings).reduce((a, b) => a + b, 0);
+  }
+
+  function getSpiritMultiplier() {
+    const achCount = Object.keys(state.achievements).length;
+    const achBonus = 1 + achCount * 0.02;
+    const diplomaBonus = 1 + state.diplomas * 0.25;
+    let globalUpg = 1;
+    UPGRADES.forEach(u => {
+      if (state.upgrades[u.id] && u.effect.type === 'globalMult') globalUpg *= u.effect.val;
+    });
+    return achBonus * diplomaBonus * globalUpg;
+  }
+
+  function getBuildingSps(b) {
+    let mult = 1;
+    UPGRADES.forEach(u => {
+      if (state.upgrades[u.id] && u.effect.type === 'bldgMult' && u.effect.id === b.id) mult *= u.effect.val;
+    });
+    // Milestone bonus: every 25 owned gives +50%
+    const owned = state.buildings[b.id] || 0;
+    const milestone = 1 + Math.floor(owned / 25) * 0.5;
+    return b.baseSps * mult * milestone;
+  }
+
+  function getBaseSps() {
+    let sum = 0;
+    BUILDINGS.forEach(b => {
+      sum += (state.buildings[b.id] || 0) * getBuildingSps(b);
+    });
+    return sum * getSpiritMultiplier();
+  }
+
+  function getEffectiveSps() {
+    return getBaseSps() * (state.boostTimer > 0 ? state.boostMult : 1);
+  }
+
+  function getFeverMultiplier() {
+    const maxF = state.perks.p_fever ? 6 : 4;
+    if (feverVal >= 95) return maxF;
+    if (feverVal >= 65) return Math.min(maxF, 3);
+    if (feverVal >= 35) return 2;
+    return 1;
+  }
+
+  function getClickPower() {
+    let add = 1;
+    let mult = 1;
+    let spsPct = 0;
+    UPGRADES.forEach(u => {
+      if (!state.upgrades[u.id]) return;
+      if (u.effect.type === 'clickAdd') add += u.effect.val;
+      if (u.effect.type === 'clickMult') mult *= u.effect.val;
+      if (u.effect.type === 'clickSpsPct') spsPct += u.effect.val;
+    });
+    const base = (add * mult * getSpiritMultiplier()) + getBaseSps() * spsPct;
+    const boost = state.boostTimer > 0 ? state.boostMult : 1;
+    return Math.max(1, base * boost * getFeverMultiplier());
+  }
+
+  function getBuildingCost(b, count = 1) {
+    const owned = state.buildings[b.id] || 0;
+    let total = 0;
+    for (let i = 0; i < count; i++) {
+      total += Math.floor(b.baseCost * Math.pow(1.15, owned + i));
+    }
+    return total;
+  }
+
+  function getMaxAffordable(b) {
+    let owned = state.buildings[b.id] || 0;
+    let budget = state.stars;
+    let count = 0;
+    let total = 0;
+    while (count < 100) {
+      const next = Math.floor(b.baseCost * Math.pow(1.15, owned + count));
+      if (total + next > budget) break;
+      total += next;
+      count++;
+    }
+    return { count: Math.max(1, count), cost: count > 0 ? total : Math.floor(b.baseCost * Math.pow(1.15, owned)) };
+  }
+
+  function getPendingDiplomas() {
+    const earnedTotal = Math.floor(Math.sqrt(state.lifetimeStars / 50000));
+    return Math.max(0, earnedTotal - state.totalDiplomasEarned);
+  }
+
+  function addStars(amount) {
+    if (amount <= 0 || !Number.isFinite(amount)) return;
+    state.stars += amount;
+    state.runStars += amount;
+    state.lifetimeStars += amount;
+  }
+
+  function triggerBoost(mult, seconds, name) {
+    state.boostMult = Math.max(state.boostMult, mult);
+    state.boostTimer = Math.max(state.boostTimer, seconds);
+    state.boostName = name;
+    updateBoostUI();
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  // =========================================================================
+  // 5. DRAWING WOODMAN PARK ELEMENTARY SCHOOL (DOVER, NEW HAMPSHIRE)
+  // =========================================================================
+  const canvas = document.getElementById('schoolCanvas');
+  const ctx = canvas.getContext('2d');
+  let cw = 640, ch = 440;
+
+  function resizeSchoolCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cw = Math.max(320, Math.floor(rect.width));
+    ch = Math.max(260, Math.floor(rect.height));
+    canvas.width = Math.floor(cw * dpr);
+    canvas.height = Math.floor(ch * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function rr(c, x, y, w, h, r, fill, stroke, lw = 2.4) {
+    c.beginPath();
+    c.roundRect(x, y, w, h, r);
+    if (fill) { c.fillStyle = fill; c.fill(); }
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+  }
+
+  function drawStarShape(c, x, y, r, fill, stroke = '#1e293b', rot = 0) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(rot);
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const rad = i % 2 === 0 ? r : r * 0.45;
+      const a = (i * Math.PI) / 5 - Math.PI / 2;
+      if (i === 0) c.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      else c.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    c.closePath();
+    c.fillStyle = fill; c.fill();
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1.8; c.stroke(); }
+    c.restore();
+  }
+
+  function drawCloud(c, x, y, sc = 1) {
+    c.save();
+    c.translate(x, y);
+    c.scale(sc, sc);
+    c.fillStyle = 'rgba(255,255,255,0.92)';
+    c.strokeStyle = '#1e293b';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(-22, 4, 15, Math.PI * 0.5, Math.PI * 1.5);
+    c.arc(-4, -8, 19, Math.PI, Math.PI * 2);
+    c.arc(20, -2, 16, Math.PI * 1.1, Math.PI * 0.5);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.restore();
+  }
+
+  function drawTree(c, x, y, sc, foliage) {
+    c.save();
+    c.translate(x, y);
+    c.scale(sc, sc);
+    rr(c, -6, -18, 12, 34, 4, '#78350f', '#1e293b', 2);
+    const puffs = [[-16, -24, 17, foliage[0]], [16, -24, 17, foliage[1]], [0, -38, 21, foliage[2]]];
+    puffs.forEach(([ox, oy, r, col]) => {
+      c.fillStyle = col; c.strokeStyle = '#1e293b'; c.lineWidth = 2;
+      c.beginPath(); c.arc(ox, oy, r, 0, Math.PI * 2); c.fill(); c.stroke();
+    });
+    c.restore();
+  }
+
+  function drawBrickPattern(c, x, y, w, h, brickBase, brickDark) {
+    rr(c, x, y, w, h, 6, brickBase, '#1e293b', 2.6);
+    c.save();
+    c.beginPath(); c.roundRect(x + 2, y + 2, w - 4, h - 4, 4); c.clip();
+    c.strokeStyle = 'rgba(255, 236, 224, 0.24)';
+    c.lineWidth = 1;
+    const rowH = 9;
+    for (let r = 0, py = y + rowH; py < y + h; r++, py += rowH) {
+      c.beginPath(); c.moveTo(x, py); c.lineTo(x + w, py); c.stroke();
+      const off = (r % 2) * 11;
+      for (let px = x + off; px < x + w; px += 22) {
+        c.beginPath(); c.moveTo(px, py - rowH); c.lineTo(px, py); c.stroke();
+      }
+    }
+    // Subtle darker brick accents for classic 1950s New England character
+    c.fillStyle = brickDark;
+    c.globalAlpha = 0.28;
+    for (let i = 0; i < 12; i++) {
+      const bx = x + ((i * 53) % Math.max(12, Math.floor(w - 18)));
+      const by = y + ((i * 27) % Math.max(10, Math.floor(h - 10)));
+      c.fillRect(bx, by, 14, 7);
+    }
+    c.restore();
+    rr(c, x, y, w, h, 6, null, '#1e293b', 2.6);
+  }
+
+  function drawSchoolWindow(c, x, y, w, h, lit, codingGlow = false) {
+    const glass = codingGlow ? '#a7f3d0' : (lit ? '#fef08a' : '#bae6fd');
+    rr(c, x, y, w, h, 4, '#ffffff', '#1e293b', 2);
+    rr(c, x + 3, y + 3, w - 6, h - 6, 2, glass, '#1e293b', 1.4);
+    // Mid-century multi-pane mullions
+    c.strokeStyle = '#ffffff'; c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(x + w / 2, y + 3); c.lineTo(x + w / 2, y + h - 3);
+    c.moveTo(x + 3, y + h * 0.52); c.lineTo(x + w - 3, y + h * 0.52);
+    c.stroke();
+    // Diagonal sheen
+    c.fillStyle = 'rgba(255,255,255,0.45)';
+    c.beginPath();
+    c.moveTo(x + 5, y + 4); c.lineTo(x + 11, y + 4); c.lineTo(x + 6, y + h - 4); c.lineTo(x + 4, y + h - 4);
+    c.closePath(); c.fill();
+  }
+
+  function drawSchoolBus(c, x, y, sc = 1) {
+    c.save();
+    c.translate(x, y);
+    c.scale(sc, sc);
+    rr(c, -46, -24, 92, 32, 7, '#facc15', '#1e293b', 2.4);
+    // Bus hood
+    rr(c, 36, -12, 18, 20, 5, '#eab308', '#1e293b', 2.2);
+    // Black stripe
+    c.fillStyle = '#1e293b'; c.fillRect(-44, -6, 86, 4);
+    // Windows
+    for (let i = 0; i < 4; i++) {
+      rr(c, -38 + i * 19, -20, 14, 11, 2, '#e0f2fe', '#1e293b', 1.5);
+    }
+    // Text
+    c.fillStyle = '#1e293b'; c.font = '900 7px Nunito, sans-serif'; c.textAlign = 'center';
+    c.fillText('DOVER • SOCC', -4, 4);
+    // Wheels
+    [-26, 28].forEach(wx => {
+      c.fillStyle = '#1e293b'; c.beginPath(); c.arc(wx, 10, 9, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#cbd5e1'; c.beginPath(); c.arc(wx, 10, 4, 0, Math.PI * 2); c.fill();
+    });
+    c.restore();
+  }
+
+  function drawWoodmanParkScene(now) {
+    const sea = SEASONS[state.seasonIdx];
+    const fever = getFeverMultiplier();
+
+    // 1. Sky Gradient
+    const skyG = ctx.createLinearGradient(0, 0, 0, ch * 0.66);
+    skyG.addColorStop(0, sea.skyTop);
+    skyG.addColorStop(1, sea.skyBot);
+    ctx.fillStyle = skyG;
+    ctx.fillRect(0, 0, cw, ch);
+
+    // Sun or Moon & Twinkling Stars
+    if (sea.night) {
+      for (let i = 0; i < 28; i++) {
+        const sx = ((i * 113 + 31) % cw);
+        const sy = ((i * 59 + 19) % (ch * 0.45));
+        const tw = 0.45 + 0.55 * Math.sin(now / 380 + i * 1.3);
+        ctx.fillStyle = `rgba(254, 240, 138, ${tw})`;
+        ctx.beginPath(); ctx.arc(sx, sy, 1.8 + (i % 2), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cw - 66, 52, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.save();
+      ctx.translate(cw - 68, 54);
+      ctx.rotate(now / 2600);
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
+      ctx.beginPath(); ctx.arc(0, 0, 38, 0, Math.PI * 2); ctx.fill();
+      for (let i = 0; i < 10; i++) {
+        const a = (i * Math.PI * 2) / 10;
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(Math.cos(a) * 26, Math.sin(a) * 26); ctx.lineTo(Math.cos(a) * 36, Math.sin(a) * 36); ctx.stroke();
+      }
+      ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      // Fluffy drifting clouds
+      const c1x = ((now * 0.015) % (cw + 160)) - 80;
+      const c2x = ((now * 0.01 + cw * 0.55) % (cw + 160)) - 80;
+      drawCloud(ctx, c1x, 54, 0.85);
+      drawCloud(ctx, c2x, 86, 0.72);
+    }
+
+    // 2. Rolling New Hampshire Lawn & Towle Ave Front Drive
+    const horizonY = ch * 0.62;
+    const grassG = ctx.createLinearGradient(0, horizonY, 0, ch);
+    grassG.addColorStop(0, sea.grassTop);
+    grassG.addColorStop(1, sea.grassBot);
+    ctx.fillStyle = grassG;
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY + 10);
+    ctx.quadraticCurveTo(cw * 0.5, horizonY - 22, cw, horizonY + 10);
+    ctx.lineTo(cw, ch); ctx.lineTo(0, ch); ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY + 10);
+    ctx.quadraticCurveTo(cw * 0.5, horizonY - 22, cw, horizonY + 10);
+    ctx.stroke();
+
+    // Towle Ave circular drop-off driveway at bottom
+    const roadY = ch - 52;
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(0, roadY, cw, 34);
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(0, roadY); ctx.lineTo(cw, roadY); ctx.moveTo(0, roadY + 34); ctx.lineTo(cw, roadY + 34); ctx.stroke();
+    ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.4; ctx.setLineDash([14, 12]);
+    ctx.beginPath(); ctx.moveTo(0, roadY + 17); ctx.lineTo(cw, roadY + 17); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Front paved walkway leading up to Woodman Park entrance
+    ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(cw * 0.5 - 26, horizonY + 38);
+    ctx.lineTo(cw * 0.5 + 26, horizonY + 38);
+    ctx.lineTo(cw * 0.5 + 48, roadY);
+    ctx.lineTo(cw * 0.5 - 48, roadY);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // 3. Surrounding Dover Maple & Pine Trees
+    drawTree(ctx, cw * 0.08, horizonY + 12, 0.95, sea.foliage);
+    drawTree(ctx, cw * 0.92, horizonY + 14, 0.95, sea.foliage);
+
+    // 4. Visual Tycoon Unlocks on the Lawn!
+    // Playground (Left Lawn)
+    if (state.buildings.playground > 0) {
+      const px = cw * 0.14, py = horizonY + 46;
+      // Swing set A-frame
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(px - 28, py + 12); ctx.lineTo(px - 16, py - 22); ctx.lineTo(px + 22, py - 22); ctx.lineTo(px + 34, py + 12);
+      ctx.stroke();
+      const sw = Math.sin(now / 360) * 6;
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(px - 6, py - 22); ctx.lineTo(px - 6 + sw, py); ctx.moveTo(px + 10, py - 22); ctx.lineTo(px + 10 - sw, py); ctx.stroke();
+      rr(ctx, px - 12 + sw, py - 2, 12, 5, 2, '#ef4444', '#1e293b', 1.4);
+      rr(ctx, px + 4 - sw, py - 2, 12, 5, 2, '#38bdf8', '#1e293b', 1.4);
+      // Twisty slide
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(px - 36, py - 14); ctx.quadraticCurveTo(px - 44, py + 2, px - 56, py + 12); ctx.stroke();
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+
+    // Outdoor Basketball Court (Right Lawn)
+    if (state.buildings.gym > 0) {
+      const gx = cw * 0.85, gy = horizonY + 48;
+      rr(ctx, gx - 42, gy - 6, 84, 28, 6, '#94a3b8', '#1e293b', 2);
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(gx + 28, gy + 4); ctx.lineTo(gx + 28, gy - 32); ctx.stroke();
+      rr(ctx, gx + 14, gy - 40, 26, 16, 3, '#fff', '#1e293b', 2);
+      ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(gx + 16, gy - 26); ctx.lineTo(gx + 6, gy - 26); ctx.stroke();
+      // Bouncing basketball!
+      const bBounce = Math.abs(Math.sin(now / 260)) * 16;
+      ctx.fillStyle = '#f97316'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(gx - 8, gy + 4 - bBounce, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    // Seacoast Greenhouse Garden (Front-Right Flower Bed)
+    if (state.buildings.garden > 0) {
+      const fx = cw * 0.72, fy = horizonY + 62;
+      rr(ctx, fx - 38, fy - 4, 76, 18, 5, '#92400e', '#1e293b', 2);
+      for (let i = 0; i < 5; i++) {
+        const bx = fx - 28 + i * 14;
+        ctx.fillStyle = '#22c55e'; ctx.fillRect(bx - 1.5, fy - 14, 3, 12);
+        ctx.fillStyle = ['#facc15', '#fb7185', '#f97316', '#a855f7', '#facc15'][i];
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.arc(bx, fy - 16, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+
+    // 1951 Time Capsule Monument (Front-Left Lawn!)
+    if (state.upgrades.u_capsule) {
+      const cx = cw * 0.31, cy = horizonY + 56;
+      rr(ctx, cx - 18, cy - 6, 36, 18, 4, '#cbd5e1', '#1e293b', 2);
+      rr(ctx, cx - 13, cy - 18, 26, 14, 6, '#facc15', '#1e293b', 2);
+      ctx.fillStyle = '#1e293b'; ctx.font = '800 8px Nunito, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('1951', cx, cy - 8);
+    }
+
+    // =========================================================================
+    // 5. CLICKABLE HERO: HAND-DRAWN WOODMAN PARK ELEMENTARY SCHOOL (DOVER, NH)
+    // =========================================================================
+    const baseScale = Math.min(cw / 560, ch / 380, 1.18);
+    const sx = schoolScale * (1 + (schoolScale - 1) * 0.45);
+    const sy = 2 - sx; // playful squash-and-stretch!
+    const anchorX = cw * 0.5;
+    const anchorY = horizonY + 34;
+
+    ctx.save();
+    ctx.translate(anchorX, anchorY);
+    ctx.scale(baseScale * sx, baseScale * sy);
+
+    // Soft Fever Aura Halo behind school when combo is active!
+    if (fever > 1 || state.boostTimer > 0) {
+      const auraR = 195 + Math.sin(now / 150) * 10;
+      const g = ctx.createRadialGradient(0, -70, 30, 0, -70, auraR);
+      g.addColorStop(0, state.boostTimer > 0 ? 'rgba(250, 204, 21, 0.52)' : 'rgba(74, 222, 128, 0.38)');
+      g.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, -70, auraR, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Ground contact shadow
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+    ctx.beginPath(); ctx.ellipse(0, 6, 215, 16, 0, 0, Math.PI * 2); ctx.fill();
+
+    // --- A. ROOFLINE UNLOCKS ---
+    // SOCC Star Observatory Dome (if unlocked)
+    if (state.buildings.observatory > 0) {
+      ctx.save();
+      ctx.translate(105, -142);
+      ctx.fillStyle = '#e9d5ff'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(0, 0, 32, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(8, -18); ctx.lineTo(34, -36); ctx.stroke();
+      drawStarShape(ctx, 38, -39, 7, '#facc15', '#1e293b', now / 600);
+      ctx.restore();
+    }
+
+    // --- B. WEST WING (Original 1950s Classic Red-Brick Mid-Century Wing) ---
+    drawBrickPattern(ctx, -206, -98, 124, 98, '#c24136', '#992a22');
+    // Cream limestone parapet roof coping
+    rr(ctx, -210, -106, 132, 11, 3, '#f8fafc', '#1e293b', 2.4);
+    // Mid-century horizontal window bank (2 rows x 3 windows)
+    const lit = sea.night;
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 3; c++) {
+        drawSchoolWindow(ctx, -194 + c * 36, -86 + r * 40, 28, 30, lit, false);
+      }
+    }
+
+    // --- C. EAST WING (2006 Modernized 2-Story Classroom Addition!) ---
+    drawBrickPattern(ctx, 82, -138, 124, 138, '#b93b30', '#8c241b');
+    // Architectural gable pediment accent on modernized wing
+    ctx.fillStyle = '#166534'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(76, -136); ctx.lineTo(144, -162); ctx.lineTo(212, -136); ctx.closePath(); ctx.fill(); ctx.stroke();
+    rr(ctx, 78, -142, 132, 10, 3, '#f8fafc', '#1e293b', 2.4);
+    // 2nd floor & 1st floor windows (glow mint-green when SOCC Coding Lab is unlocked!)
+    const hasCoding = state.buildings.coding > 0;
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        drawSchoolWindow(ctx, 94 + c * 36, -124 + r * 40, 28, 30, lit, hasCoding && r === 1);
+      }
+    }
+
+    // Green Wave Solar Panels on Roof (if unlocked)
+    if (state.buildings.solar > 0) {
+      for (let i = 0; i < 3; i++) {
+        rr(ctx, -198 + i * 38, -120, 32, 15, 3, '#0284c7', '#1e293b', 2);
+        ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-198 + i * 38 + 16, -120); ctx.lineTo(-198 + i * 38 + 16, -105);
+        ctx.moveTo(-198 + i * 38, -112.5); ctx.lineTo(-166 + i * 38, -112.5);
+        ctx.stroke();
+      }
+    }
+
+    // --- D. CENTRAL MAIN BUILDING & ICONIC CLOCK TOWER / FRONT ENTRANCE ---
+    drawBrickPattern(ctx, -88, -124, 176, 124, '#cc473b', '#992a22');
+    // Roof trim + Dover Green Wave Accent Band
+    rr(ctx, -94, -134, 188, 13, 4, '#f8fafc', '#1e293b', 2.6);
+    rr(ctx, -84, -121, 168, 10, 2, '#166534', '#1e293b', 1.8);
+
+    // Classic Center Clock Pediment
+    rr(ctx, -36, -162, 72, 34, 8, '#f8fafc', '#1e293b', 2.6);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(0, -145, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Working schoolhouse clock hands!
+    const handAng = (now / 1200) % (Math.PI * 2);
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, -145); ctx.lineTo(Math.cos(handAng) * 8, -145 + Math.sin(handAng) * 8);
+    ctx.moveTo(0, -145); ctx.lineTo(0, -153);
+    ctx.stroke();
+
+    // School Name Entablature Banner above Main Entrance!
+    rr(ctx, -78, -104, 156, 26, 6, '#f8fafc', '#1e293b', 2.4);
+    ctx.fillStyle = '#14532d';
+    ctx.font = '700 11.5px Fredoka, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('WOODMAN PARK SCHOOL', 0, -94);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '800 7.5px Nunito, sans-serif';
+    ctx.fillText('EST. 1953  •  DOVER, NEW HAMPSHIRE', 0, -83.5);
+
+    // Modernized Front Vestibule & Covered Green Entry Canopy
+    rr(ctx, -56, -72, 112, 72, 6, '#e2e8f0', '#1e293b', 2.5);
+    rr(ctx, -64, -76, 128, 14, 5, '#16a34a', '#1e293b', 2.5); // Green Wave awning!
+    // Side foyer glass panels
+    drawSchoolWindow(ctx, -50, -56, 22, 46, lit, false);
+    drawSchoolWindow(ctx, 28, -56, 22, 46, lit, false);
+    // Double red-framed front school doors!
+    rr(ctx, -23, -56, 22, 54, 3, '#dc2626', '#1e293b', 2.2);
+    rr(ctx, 1, -56, 22, 54, 3, '#dc2626', '#1e293b', 2.2);
+    rr(ctx, -18, -50, 12, 22, 2, lit ? '#fef08a' : '#bae6fd', '#1e293b', 1.4);
+    rr(ctx, 6, -50, 12, 22, 2, lit ? '#fef08a' : '#bae6fd', '#1e293b', 1.4);
+    // Brass push handles
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(-5, -24, 3, 8); ctx.fillRect(3, -24, 3, 8);
+    // Concrete front steps
+    rr(ctx, -42, -3, 84, 7, 2, '#cbd5e1', '#1e293b', 2);
+
+    // --- E. FLAGPOLE WITH FLUTTERING GREEN WAVE & STAR FLAG ---
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-102, 2); ctx.lineTo(-102, -148); ctx.stroke();
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(-104, 2); ctx.lineTo(-104, -148); ctx.moveTo(-100, 2); ctx.lineTo(-100, -148); ctx.stroke();
+    ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(-102, -150, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Waving flag
+    const wave = Math.sin(now / 260) * 4;
+    ctx.fillStyle = '#16a34a'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-100, -146);
+    ctx.quadraticCurveTo(-82, -149 + wave, -66, -144 - wave * 0.5);
+    ctx.lineTo(-66, -124 - wave * 0.5);
+    ctx.quadraticCurveTo(-82, -129 + wave, -100, -126);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    drawStarShape(ctx, -83, -135 + wave * 0.35, 6, '#facc15', '#1e293b', 0);
+
+    // --- F. FRONT LAWN MARQUEE SIGN ("WOODMAN PARK ELEMENTARY") ---
+    rr(ctx, 64, -36, 78, 36, 6, '#14532d', '#1e293b', 2.4);
+    rr(ctx, 68, -32, 70, 24, 4, '#fffbeb', '#1e293b', 1.6);
+    ctx.fillStyle = '#1e293b'; ctx.font = '800 7.5px Nunito, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('WOODMAN PARK', 103, -24);
+    ctx.fillStyle = '#16a34a'; ctx.font = '900 7px Nunito, sans-serif';
+    ctx.fillText('SOCC ROCKS! ⭐', 103, -14);
+    // Brick sign posts
+    rr(ctx, 72, 0, 8, 10, 2, '#c24136', '#1e293b', 1.6);
+    rr(ctx, 126, 0, 8, 10, 2, '#c24136', '#1e293b', 1.6);
+
+    // --- G. ANIMATED MUSIC NOTES (if School Band unlocked) ---
+    if (state.buildings.band > 0) {
+      for (let i = 0; i < 3; i++) {
+        const t = ((now / 1400) + i * 0.33) % 1;
+        const nx = -165 + i * 26 + Math.sin(t * 6) * 8;
+        const ny = -98 - t * 44;
+        ctx.save();
+        ctx.globalAlpha = 1 - t;
+        ctx.fillStyle = ['#f59e0b', '#ec4899', '#38bdf8'][i];
+        ctx.font = '700 16px Fredoka, sans-serif';
+        ctx.fillText(i % 2 === 0 ? '♪' : '♫', nx, ny);
+        ctx.restore();
+      }
+    }
+
+    ctx.restore(); // End Woodman Park School Transform
+
+    // 6. Animated Yellow Dover School Bus driving along Towle Ave!
+    if (busAnim.active) {
+      drawSchoolBus(ctx, busAnim.x, roadY + 12, 0.92);
+    }
+
+    // 7. Weather Particles (Autumn Maple Leaves or Dover Winter Snow!)
+    if (sea.snow || sea.leaves) {
+      weatherParticles.forEach(p => {
+        ctx.save();
+        ctx.translate(p.x % cw, p.y % ch);
+        if (sea.snow) {
+          ctx.fillStyle = 'rgba(255,255,255,0.9)';
+          ctx.beginPath(); ctx.arc(0, 0, p.size * 0.75, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.col; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.ellipse(0, 0, p.size * 1.4, p.size * 0.85, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+      });
+    }
+
+    // 8. Golden Campus Bonus Event (Clickable Bus, Time Capsule, or Spirit Balloon!)
+    if (goldenEvent) {
+      const g = goldenEvent;
+      const bob = Math.sin(now / 220) * 6;
+      ctx.save();
+      ctx.translate(g.x, g.y + bob);
+      // Glowing aura
+      const aura = ctx.createRadialGradient(0, 0, 6, 0, 0, 40);
+      aura.addColorStop(0, 'rgba(250, 204, 21, 0.95)');
+      aura.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(g.emoji, 0, 1);
+
+      rr(ctx, -46, 26, 92, 18, 9, '#1e293b', '#facc15', 1.8);
+      ctx.fillStyle = '#fef08a'; ctx.font = '700 10px Fredoka, sans-serif';
+      ctx.fillText(g.label, 0, 35.5);
+      ctx.restore();
+    }
+
+    // 9. Click Sparkles & Floating "+Stars!" Popups
+    sparkles.forEach(sp => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, sp.life);
+      drawStarShape(ctx, sp.x, sp.y, sp.r, sp.col, '#1e293b', sp.rot);
+      ctx.restore();
+    });
+    floaters.forEach(f => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, f.life);
+      ctx.font = `700 ${f.big ? 22 : 17}px Fredoka, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#1e293b';
+      ctx.strokeText(f.text, f.x, f.y);
+      ctx.fillStyle = f.col || '#fef08a';
+      ctx.fillText(f.text, f.x, f.y);
+      ctx.restore();
+    });
+  }
+
+  // =========================================================================
+  // 6. INTERACTION: CLICKING WOODMAN PARK & GOLDEN CAMPUS EVENTS
+  // =========================================================================
+  function spawnClickBurst(x, y, text, col = '#fef08a', big = false) {
+    floaters.push({ x, y: y - 10, vy: -64, life: 1.0, text, col, big });
+    const cols = ['#facc15', '#4ade80', '#38bdf8', '#fb7185', '#c084fc'];
+    for (let i = 0; i < (big ? 14 : 6); i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 45 + Math.random() * (big ? 130 : 80);
+      sparkles.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 30,
+        r: 4 + Math.random() * 4,
+        rot: Math.random() * 6,
+        col: cols[i % cols.length],
+        life: 0.75 + Math.random() * 0.35
+      });
+    }
+  }
+
+  function handleCampusTap(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+
+    // 1. Check Golden Bonus Event first!
+    if (goldenEvent && Math.hypot(x - goldenEvent.x, y - goldenEvent.y) < 44) {
+      const g = goldenEvent;
+      goldenEvent = null;
+      state.goldenClicks++;
+      sfxGolden();
+      const perkMult = state.perks.p_golden ? 2 : 1;
+      if (g.kind === 'bus') {
+        const bonus = Math.max(40, Math.floor(getEffectiveSps() * 30 + getClickPower() * 20)) * perkMult;
+        addStars(bonus);
+        spawnClickBurst(x, y, `+${fmt(bonus)} ⭐ BUS BONUS!`, '#facc15', true);
+        showToast(`🚌 Golden Dover Bus! Earned +${fmt(bonus)} SOCC Stars!`);
+      } else if (g.kind === 'capsule') {
+        const bonus = Math.max(75, Math.floor(getEffectiveSps() * 45 + getClickPower() * 30)) * perkMult;
+        addStars(bonus);
+        spawnClickBurst(x, y, `📦 +${fmt(bonus)} ⭐ 1951!`, '#fde047', true);
+        showToast(`📦 Found a 1951 Time Capsule! +${fmt(bonus)} SOCC Stars!`);
+      } else {
+        triggerBoost(2, 20 * perkMult, '🎈 Spirit Frenzy');
+        spawnClickBurst(x, y, `🎈 2x FRENZY!`, '#4ade80', true);
+        showToast(`🎈 SOCC Spirit Balloon! 2x ALL Stars for ${20 * perkMult}s!`);
+      }
+      checkAchievements();
+      updateTopDisplays();
+      return;
+    }
+
+    // 2. Normal School Click!
+    state.totalClicks++;
+    const feverGain = state.upgrades.u_mega ? 12 : 8.5;
+    feverVal = Math.min(100, feverVal + feverGain);
+    if (feverVal >= 95) state.hitMaxFever = true;
+
+    const earned = getClickPower();
+    addStars(earned);
+    schoolBounce = 0.14;
+    sfxClick(getFeverMultiplier());
+    spawnClickBurst(x, y, `+${fmt(earned)} ⭐`, getFeverMultiplier() >= 3 ? '#fb7185' : '#fef08a', getFeverMultiplier() >= 4);
+    checkAchievements();
+    updateTopDisplays();
+  }
+
+  document.getElementById('campusCard').addEventListener('pointerdown', (e) => {
+    handleCampusTap(e.clientX, e.clientY);
+  });
+
+  // =========================================================================
+  // 7. RIGHT PANEL RENDERING (CAMPUS, UPGRADES, MINIGAMES, TROPHIES, PRESTIGE)
+  // =========================================================================
+  function getAvailableUpgrades() {
+    return UPGRADES.filter(u => !state.upgrades[u.id] && u.req());
+  }
+
+  function updateTabDots() {
+    const availUpg = getAvailableUpgrades().filter(u => state.stars >= u.cost).length;
+    const upgDot = document.getElementById('upgDot');
+    upgDot.textContent = String(availUpg);
+    upgDot.classList.toggle('hidden', availUpg === 0);
+
+    const anyMgReady = state.mgCooldowns.catch <= 0 || state.mgCooldowns.hoops <= 0 || state.mgCooldowns.memory <= 0;
+    document.getElementById('mgDot').classList.toggle('hidden', !anyMgReady);
+
+    const pendingGrad = getPendingDiplomas();
+    document.getElementById('gradDot').classList.toggle('hidden', pendingGrad <= 0);
+  }
+
+  function renderPanel() {
+    const wrap = document.getElementById('panelContent');
+    const titleEl = document.getElementById('panelTitle');
+    const bulkRow = document.getElementById('bulkRow');
+    bulkRow.style.display = currentTab === 'campus' ? 'inline-flex' : 'none';
+    wrap.innerHTML = '';
+
+    if (currentTab === 'campus') {
+      titleEl.textContent = '🏫 Build Woodman Park Campus';
+      BUILDINGS.forEach(b => {
+        const owned = state.buildings[b.id] || 0;
+        const info = bulkMode === 'max' ? getMaxAffordable(b) : { count: bulkMode, cost: getBuildingCost(b, bulkMode) };
+        const canAfford = state.stars >= info.cost;
+        const eachSps = getBuildingSps(b) * getSpiritMultiplier();
+
+        const btn = document.createElement('button');
+        btn.className = 'bldg-card' + (canAfford ? '' : ' locked');
+        btn.dataset.bldgId = b.id;
+        btn.innerHTML = `
+          <div class="bldg-icon" style="background:${b.color}">${b.icon}</div>
+          <div>
+            <div class="bldg-name-row">
+              <span class="bldg-name">${b.name}</span>
+              ${b.visual ? `<span class="bldg-visual-tag">✨ ${b.visual}</span>` : ''}
+            </div>
+            <div class="bldg-desc">${b.desc}</div>
+            <div class="bldg-meta">
+              <span class="bldg-sps">+${fmt(eachSps)}/s each</span>
+              ${owned > 0 ? `<span style="color:#475569">Total: ${fmt(eachSps * owned)}/s</span>` : ''}
+            </div>
+          </div>
+          <div class="bldg-cost-col">
+            <span class="bldg-owned">${owned}</span>
+            <span class="cost-pill">⭐ ${fmt(info.cost)}${info.count > 1 ? ` (x${info.count})` : ''}</span>
+          </div>
+        `;
+        btn.addEventListener('click', () => {
+          const buyInfo = bulkMode === 'max' ? getMaxAffordable(b) : { count: bulkMode, cost: getBuildingCost(b, bulkMode) };
+          if (state.stars < buyInfo.cost) return;
+          state.stars -= buyInfo.cost;
+          state.buildings[b.id] = (state.buildings[b.id] || 0) + buyInfo.count;
+          sfxBuy();
+          if (owned === 0 && b.visual) {
+            showToast(`✨ Built ${b.name}! Look at the Woodman Park campus!`);
+          }
+          checkAchievements();
+          updateTopDisplays();
+          renderPanel();
+        });
+        wrap.appendChild(btn);
+      });
+    } else if (currentTab === 'upgrades') {
+      titleEl.textContent = '⚡ School Spirit & Power Upgrades';
+      const avail = getAvailableUpgrades().sort((a, b) => a.cost - b.cost);
+      if (avail.length === 0) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'text-align:center;padding:24px 12px;color:#64748b;font-weight:700;font-size:14px;';
+        empty.textContent = '✨ Keep clicking Woodman Park and building your campus to unlock more upgrades!';
+        wrap.appendChild(empty);
+      } else {
+        avail.forEach(u => {
+          const canAfford = state.stars >= u.cost;
+          const btn = document.createElement('button');
+          btn.className = 'upg-card' + (canAfford ? '' : ' locked');
+          btn.dataset.upgId = u.id;
+          btn.innerHTML = `
+            <div class="upg-icon">${u.icon}</div>
+            <div>
+              <div class="bldg-name">${u.name}</div>
+              <div class="bldg-desc">${u.desc}</div>
+            </div>
+            <span class="cost-pill">⭐ ${fmt(u.cost)}</span>
+          `;
+          btn.addEventListener('click', () => {
+            if (state.stars < u.cost) return;
+            state.stars -= u.cost;
+            state.upgrades[u.id] = true;
+            sfxGolden();
+            showToast(`⚡ Unlocked ${u.name}!`);
+            checkAchievements();
+            updateTopDisplays();
+            renderPanel();
+          });
+          wrap.appendChild(btn);
+        });
+      }
+      const ownedUpgs = UPGRADES.filter(u => state.upgrades[u.id]);
+      if (ownedUpgs.length > 0) {
+        const hdr = document.createElement('div');
+        hdr.style.cssText = 'font-family:Fredoka,sans-serif;font-weight:700;font-size:14px;margin-top:8px;color:#166534;';
+        hdr.textContent = `✅ Owned Upgrades (${ownedUpgs.length}/${UPGRADES.length})`;
+        wrap.appendChild(hdr);
+        const chipWrap = document.createElement('div');
+        chipWrap.className = 'upg-done-grid';
+        ownedUpgs.forEach(u => {
+          const sp = document.createElement('span');
+          sp.className = 'upg-chip-done';
+          sp.textContent = `${u.icon} ${u.name}`;
+          chipWrap.appendChild(sp);
+        });
+        wrap.appendChild(chipWrap);
+      }
+    } else if (currentTab === 'minigames') {
+      titleEl.textContent = '🎮 Woodman Park Minigames!';
+      const multNote = state.perks.p_games ? ' (2x Champion Perk Active!)' : '';
+      const gamesList = [
+        {
+          id: 'catch', icon: '🍕', bg: '#fed7aa', title: 'Cafeteria Pizza Friday Catch',
+          sub: 'Catch falling pizza, apples, stars & cupcakes in your lunch tray!',
+          reward: `Reward: Bonus Stars + 2x Lunch Rush Boost! Best: ${state.bestCatch} pts${multNote}`,
+          launch: openCatchGame
+        },
+        {
+          id: 'hoops', icon: '🏀', bg: '#fde68a', title: 'Recess Free-Throw Hoops',
+          sub: 'Time your shot in the green SWISH zone for blazing streaks!',
+          reward: `Reward: Bonus Stars + 2x Recess Rush Boost! Best: ${state.bestHoops} baskets${multNote}`,
+          launch: openHoopsGame
+        },
+        {
+          id: 'memory', icon: '🧠', bg: '#ddd6fe', title: 'Woodman Park Memory Match',
+          sub: 'Match 6 pairs of Dover & SOCC cards before time runs out!',
+          reward: `Reward: Huge Star Jackpot! Best: ${state.bestMemoryMoves < 99 ? state.bestMemoryMoves + ' moves' : 'Not played yet'}${multNote}`,
+          launch: openMemoryGame
+        }
+      ];
+      gamesList.forEach(g => {
+        const cd = Math.ceil(state.mgCooldowns[g.id] || 0);
+        const card = document.createElement('div');
+        card.className = 'mg-card';
+        card.innerHTML = `
+          <div class="mg-top">
+            <div class="mg-ico" style="background:${g.bg}">${g.icon}</div>
+            <div>
+              <div class="mg-title">${g.title}</div>
+              <div class="mg-sub">${g.sub}</div>
+            </div>
+          </div>
+          <div class="mg-reward">🎁 ${g.reward}</div>
+        `;
+        const btn = document.createElement('button');
+        btn.className = 'play-mg-btn';
+        btn.dataset.mgId = g.id;
+        btn.dataset.mgTitle = g.title;
+        btn.disabled = cd > 0;
+        btn.textContent = cd > 0 ? `⏱️ Ready in ${cd}s` : `▶ Play ${g.title}!`;
+        btn.addEventListener('click', g.launch);
+        card.appendChild(btn);
+        wrap.appendChild(card);
+      });
+    } else if (currentTab === 'trophies') {
+      const earnedCnt = Object.keys(state.achievements).length;
+      titleEl.textContent = `🏆 Trophy Case (${earnedCnt}/${ACHIEVEMENTS.length}) — +${earnedCnt * 2}% Spirit`;
+      const grid = document.createElement('div');
+      grid.className = 'ach-grid';
+      ACHIEVEMENTS.forEach(a => {
+        const got = !!state.achievements[a.id];
+        const card = document.createElement('div');
+        card.className = 'ach-card' + (got ? ' earned' : '');
+        card.innerHTML = `
+          <div class="ach-head"><span>${got ? a.icon : '🔒'}</span><span>${a.name}</span></div>
+          <div class="ach-desc">${a.desc}</div>
+        `;
+        grid.appendChild(card);
+      });
+      wrap.appendChild(grid);
+    } else if (currentTab === 'prestige') {
+      titleEl.textContent = '🎓 Moving Up Day — School Year Prestige';
+      const pending = getPendingDiplomas();
+      const nextAt = Math.pow(state.totalDiplomasEarned + pending + 1, 2) * 50000;
+      const hero = document.createElement('div');
+      hero.className = 'prestige-hero';
+      hero.innerHTML = `
+        <h3>🎓 Golden Diplomas: ${state.diplomas}</h3>
+        <p>Current Permanent Bonus: <b>+${state.diplomas * 25}%</b> to ALL SOCC Stars!</p>
+        <p>Graduating starts a fresh School Year with your new Diplomas, keeping all Trophies &amp; Prestige Perks!</p>
+        <p style="color:#15803d;">Ready to claim: <b>+${pending} 🎓</b> (Next Diploma at ${fmt(nextAt)} lifetime ⭐)</p>
+      `;
+      const gBtn = document.createElement('button');
+      gBtn.className = 'grad-btn';
+      gBtn.disabled = pending <= 0;
+      gBtn.textContent = pending > 0 ? `🎓 Graduate Now (+${pending} Golden Diplomas!)` : `Earn ${fmt(Math.max(0, 50000 - state.lifetimeStars))} more ⭐ to unlock Graduation!`;
+      gBtn.addEventListener('click', doGraduation);
+      hero.appendChild(gBtn);
+      wrap.appendChild(hero);
+
+      const perkHdr = document.createElement('div');
+      perkHdr.style.cssText = 'font-family:Fredoka,sans-serif;font-weight:700;font-size:15px;margin-top:6px;';
+      perkHdr.textContent = '✨ Permanent Alumni Perks (Spend 🎓)';
+      wrap.appendChild(perkHdr);
+
+      PRESTIGE_PERKS.forEach(p => {
+        const owned = !!state.perks[p.id];
+        const canBuy = !owned && state.diplomas >= p.cost;
+        const btn = document.createElement('button');
+        btn.className = 'upg-card' + ((canBuy || owned) ? '' : ' locked');
+        if (owned) btn.style.background = '#dcfce7';
+        btn.innerHTML = `
+          <div class="upg-icon">${p.icon}</div>
+          <div>
+            <div class="bldg-name">${p.name}</div>
+            <div class="bldg-desc">${p.desc}</div>
+          </div>
+          <span class="cost-pill">${owned ? '✅ OWNED' : `🎓 ${p.cost}`}</span>
+        `;
+        btn.addEventListener('click', () => {
+          if (owned || state.diplomas < p.cost) return;
+          state.diplomas -= p.cost;
+          state.perks[p.id] = true;
+          sfxTrophy();
+          showToast(`🎓 Unlocked Alumni Perk: ${p.name}!`);
+          updateTopDisplays();
+          renderPanel();
+        });
+        wrap.appendChild(btn);
+      });
+    }
+  }
+
+  function doGraduation() {
+    const pending = getPendingDiplomas();
+    if (pending <= 0) return;
+    state.diplomas += pending;
+    state.totalDiplomasEarned += pending;
+    state.graduations++;
+    state.stars = state.perks.p_starter ? 500 : 0;
+    state.runStars = 0;
+    BUILDINGS.forEach(b => state.buildings[b.id] = 0);
+    if (state.perks.p_starter) state.buildings.helpers = 3;
+    state.upgrades = {};
+    feverVal = 0;
+    sfxTrophy();
+    checkAchievements();
+    saveGame();
+    updateTopDisplays();
+    renderPanel();
+    showToast(`🎓 Happy Moving Up Day! Earned +${pending} Golden Diplomas!`);
+  }
+
+  function checkAchievements() {
+    let unlockedAny = false;
+    ACHIEVEMENTS.forEach(a => {
+      if (!state.achievements[a.id] && a.check()) {
+        state.achievements[a.id] = true;
+        unlockedAny = true;
+        sfxTrophy();
+        showToast(`🏆 Trophy Unlocked: ${a.name}! (+2% School Spirit)`);
+      }
+    });
+    if (unlockedAny && currentTab === 'trophies') renderPanel();
+  }
+
+  function updateBoostUI() {
+    const badge = document.getElementById('boostBadge');
+    if (state.boostTimer > 0) {
+      badge.classList.remove('hidden');
+      badge.textContent = `${state.boostName || '🔥 BOOST'} ${state.boostMult}x (${Math.ceil(state.boostTimer)}s)`;
+    } else {
+      badge.classList.add('hidden');
+    }
+  }
+
+  function updateTopDisplays() {
+    document.getElementById('starsDisplay').textContent = fmt(state.stars);
+    document.getElementById('spsDisplay').textContent = `⚡ ${fmt(getEffectiveSps())} / sec`;
+    document.getElementById('spcDisplay').textContent = `👆 +${fmt(getClickPower())} / click`;
+    document.getElementById('spiritDisplay').textContent = `💚 ${Math.round(getSpiritMultiplier() * 100)}% Spirit`;
+    document.getElementById('diplomaTopBtn').textContent = `🎓 ${state.diplomas}`;
+
+    const fm = getFeverMultiplier();
+    document.getElementById('feverFill').style.width = `${Math.round(feverVal)}%`;
+    const fmEl = document.getElementById('feverMult');
+    fmEl.textContent = `x${fm}`;
+    fmEl.classList.toggle('hot', fm >= 3);
+    document.getElementById('feverLabel').textContent = fm >= 4 ? '🔥 SUPER RECESS!' : fm >= 2 ? '✨ Recess Fever!' : '🔔 Recess Fever';
+    updateBoostUI();
+    updateTabDots();
+  }
+
+  // =========================================================================
+  // 8. MINIGAME 1: CAFETERIA PIZZA FRIDAY CATCH
+  // =========================================================================
+  const catchMg = { active: false, raf: null, lastTs: 0, time: 25, score: 0, combo: 1, trayX: 260, items: [], spawnT: 0, keys: { l: false, r: false } };
+  const catchCv = document.getElementById('catchCanvas');
+  const catchCtx = catchCv.getContext('2d');
+
+  function openCatchGame() {
+    if (state.mgCooldowns.catch > 0) return;
+    catchMg.active = true;
+    catchMg.time = 25;
+    catchMg.score = 0;
+    catchMg.combo = 1;
+    catchMg.trayX = 260;
+    catchMg.items = [];
+    catchMg.spawnT = 0.2;
+    catchMg.lastTs = performance.now();
+    document.getElementById('catchModal').classList.add('open');
+    if (catchMg.raf) cancelAnimationFrame(catchMg.raf);
+    catchMg.raf = requestAnimationFrame(catchLoop);
+  }
+
+  function finishCatchGame() {
+    catchMg.active = false;
+    if (catchMg.raf) { cancelAnimationFrame(catchMg.raf); catchMg.raf = null; }
+    document.getElementById('catchModal').classList.remove('open');
+    state.minigamesPlayed++;
+    state.bestCatch = Math.max(state.bestCatch, catchMg.score);
+    state.mgCooldowns.catch = state.perks.p_games ? 18 : 35;
+
+    const pMult = state.perks.p_games ? 2 : 1;
+    const baseUnit = Math.max(15, getBaseSps() * 1.6 + getClickPower() * 2);
+    const reward = Math.floor(baseUnit * Math.max(1, catchMg.score * 0.85) * pMult);
+    addStars(reward);
+    if (catchMg.score >= 12) triggerBoost(2, 18, '🍕 Lunch Rush');
+    sfxGolden();
+    checkAchievements();
+    updateTopDisplays();
+    renderPanel();
+    showToast(`🍕 Cafeteria Catch: ${catchMg.score} pts! Won +${fmt(reward)} ⭐${catchMg.score >= 12 ? ' & 2x Lunch Rush!' : '!'}`);
+  }
+
+  function catchLoop(ts) {
+    if (!catchMg.active) return;
+    const dt = Math.min(0.05, (ts - catchMg.lastTs) / 1000);
+    catchMg.lastTs = ts;
+    catchMg.time -= dt;
+    if (catchMg.time <= 0) { finishCatchGame(); return; }
+
+    if (catchMg.keys.l) catchMg.trayX -= 380 * dt;
+    if (catchMg.keys.r) catchMg.trayX += 380 * dt;
+    catchMg.trayX = Math.max(54, Math.min(466, catchMg.trayX));
+
+    catchMg.spawnT -= dt;
+    if (catchMg.spawnT <= 0) {
+      catchMg.spawnT = 0.42 + Math.random() * 0.28;
+      const roll = Math.random();
+      let kind;
+      if (roll < 0.18) kind = { emoji: '🥦', pts: -2, bad: true, spd: 185 };
+      else if (roll < 0.30) kind = { emoji: '🧁', pts: 4, bad: false, spd: 225 };
+      else if (roll < 0.50) kind = { emoji: '⭐', pts: 3, bad: false, spd: 205 };
+      else if (roll < 0.78) kind = { emoji: '🍕', pts: 2, bad: false, spd: 180 };
+      else kind = { emoji: '🍎', pts: 1, bad: false, spd: 165 };
+      catchMg.items.push({ x: 34 + Math.random() * 452, y: -20, ...kind });
+    }
+
+    for (let i = catchMg.items.length - 1; i >= 0; i--) {
+      const it = catchMg.items[i];
+      it.y += it.spd * dt;
+      if (it.y >= 274 && it.y <= 306 && Math.abs(it.x - catchMg.trayX) < 54) {
+        if (it.bad) {
+          catchMg.combo = 1;
+          catchMg.time = Math.max(1, catchMg.time - 2);
+          sfxOops();
+        } else {
+          catchMg.score += it.pts * Math.min(3, Math.ceil(catchMg.combo / 4));
+          catchMg.combo++;
+          playTone(520 + catchMg.combo * 24, 0.08, 'triangle', 0.11);
+        }
+        catchMg.items.splice(i, 1);
+      } else if (it.y > 360) {
+        if (!it.bad) catchMg.combo = 1;
+        catchMg.items.splice(i, 1);
+      }
+    }
+
+    // Draw Cafeteria Background
+    catchCtx.fillStyle = '#fffbeb';
+    catchCtx.fillRect(0, 0, 520, 340);
+    // Tile stripes
+    catchCtx.fillStyle = '#fef3c7';
+    for (let x = 0; x < 520; x += 52) catchCtx.fillRect(x, 0, 26, 340);
+    // Serving counter floor
+    catchCtx.fillStyle = '#dcfce7';
+    catchCtx.fillRect(0, 296, 520, 44);
+    catchCtx.strokeStyle = '#1e293b'; catchCtx.lineWidth = 3;
+    catchCtx.beginPath(); catchCtx.moveTo(0, 296); catchCtx.lineTo(520, 296); catchCtx.stroke();
+
+    // Falling items
+    catchCtx.font = '32px sans-serif'; catchCtx.textAlign = 'center'; catchCtx.textBaseline = 'middle';
+    catchMg.items.forEach(it => catchCtx.fillText(it.emoji, it.x, it.y));
+
+    // Cafeteria Lunch Tray
+    rr(catchCtx, catchMg.trayX - 50, 280, 100, 22, 8, '#16a34a', '#1e293b', 3);
+    rr(catchCtx, catchMg.trayX - 42, 284, 84, 10, 4, '#bbf7d0', '#1e293b', 1.5);
+
+    document.getElementById('catchScore').textContent = `🍕 Caught: ${catchMg.score}`;
+    document.getElementById('catchCombo').textContent = `✨ Combo: x${Math.min(3, Math.ceil(catchMg.combo / 4))}`;
+    document.getElementById('catchTimer').textContent = `⏱️ ${Math.ceil(catchMg.time)}s`;
+
+    catchMg.raf = requestAnimationFrame(catchLoop);
+  }
+
+  catchCv.addEventListener('pointermove', (e) => {
+    if (!catchMg.active) return;
+    const r = catchCv.getBoundingClientRect();
+    catchMg.trayX = Math.max(54, Math.min(466, ((e.clientX - r.left) / r.width) * 520));
+  });
+  catchCv.addEventListener('pointerdown', (e) => {
+    if (!catchMg.active) return;
+    const r = catchCv.getBoundingClientRect();
+    catchMg.trayX = Math.max(54, Math.min(466, ((e.clientX - r.left) / r.width) * 520));
+  });
+
+  // =========================================================================
+  // 9. MINIGAME 2: WOODMAN PARK RECESS HOOPS
+  // =========================================================================
+  const hoopsMg = { active: false, raf: null, lastTs: 0, time: 25, baskets: 0, streak: 0, meter: 0.5, dir: 1, speed: 1.35, ball: null, msg: '', msgT: 0 };
+  const hoopsCv = document.getElementById('hoopsCanvas');
+  const hoopsCtx = hoopsCv.getContext('2d');
+
+  function openHoopsGame() {
+    if (state.mgCooldowns.hoops > 0) return;
+    hoopsMg.active = true;
+    hoopsMg.time = 25;
+    hoopsMg.baskets = 0;
+    hoopsMg.streak = 0;
+    hoopsMg.meter = 0.5;
+    hoopsMg.dir = 1;
+    hoopsMg.speed = 1.3;
+    hoopsMg.ball = null;
+    hoopsMg.msg = 'Aim for the GREEN zone!';
+    hoopsMg.msgT = 1.6;
+    hoopsMg.lastTs = performance.now();
+    document.getElementById('hoopsModal').classList.add('open');
+    if (hoopsMg.raf) cancelAnimationFrame(hoopsMg.raf);
+    hoopsMg.raf = requestAnimationFrame(hoopsLoop);
+  }
+
+  function shootHoop() {
+    if (!hoopsMg.active || hoopsMg.ball) return;
+    const diff = Math.abs(hoopsMg.meter - 0.5);
+    const swish = diff < 0.08;
+    const made = diff < 0.16;
+    hoopsMg.ball = { t: 0, made, swish, missSide: hoopsMg.meter < 0.5 ? -1 : 1 };
+    playTone(340, 0.08, 'sine', 0.1, 480);
+  }
+
+  function finishHoopsGame() {
+    hoopsMg.active = false;
+    if (hoopsMg.raf) { cancelAnimationFrame(hoopsMg.raf); hoopsMg.raf = null; }
+    document.getElementById('hoopsModal').classList.remove('open');
+    state.minigamesPlayed++;
+    state.bestHoops = Math.max(state.bestHoops, hoopsMg.baskets);
+    state.mgCooldowns.hoops = state.perks.p_games ? 18 : 35;
+
+    const pMult = state.perks.p_games ? 2 : 1;
+    const baseUnit = Math.max(20, getBaseSps() * 3.5 + getClickPower() * 4);
+    const reward = Math.floor(baseUnit * Math.max(1, hoopsMg.baskets) * pMult);
+    addStars(reward);
+    if (hoopsMg.baskets >= 5) triggerBoost(2, 20, '🏀 Recess Rush');
+    sfxGolden();
+    checkAchievements();
+    updateTopDisplays();
+    renderPanel();
+    showToast(`🏀 Recess Hoops: ${hoopsMg.baskets} baskets! Won +${fmt(reward)} ⭐${hoopsMg.baskets >= 5 ? ' & 2x Recess Rush!' : '!'}`);
+  }
+
+  function hoopsLoop(ts) {
+    if (!hoopsMg.active) return;
+    const dt = Math.min(0.05, (ts - hoopsMg.lastTs) / 1000);
+    hoopsMg.lastTs = ts;
+    hoopsMg.time -= dt;
+    if (hoopsMg.time <= 0) { finishHoopsGame(); return; }
+
+    if (hoopsMg.msgT > 0) hoopsMg.msgT -= dt;
+
+    if (!hoopsMg.ball) {
+      hoopsMg.meter += hoopsMg.dir * hoopsMg.speed * dt;
+      if (hoopsMg.meter >= 1) { hoopsMg.meter = 1; hoopsMg.dir = -1; }
+      if (hoopsMg.meter <= 0) { hoopsMg.meter = 0; hoopsMg.dir = 1; }
+    } else {
+      hoopsMg.ball.t += dt * 2.1;
+      if (hoopsMg.ball.t >= 1) {
+        if (hoopsMg.ball.made) {
+          hoopsMg.streak++;
+          const pts = hoopsMg.ball.swish ? 2 : 1;
+          hoopsMg.baskets += pts;
+          hoopsMg.speed = Math.min(2.25, 1.3 + hoopsMg.streak * 0.11);
+          hoopsMg.msg = hoopsMg.ball.swish ? '🔥 PERFECT SWISH! +2' : '🏀 NICE SHOT! +1';
+          hoopsMg.msgT = 0.9;
+          sfxBuy();
+        } else {
+          hoopsMg.streak = 0;
+          hoopsMg.speed = 1.3;
+          hoopsMg.msg = 'Clang! Try again!';
+          hoopsMg.msgT = 0.7;
+          sfxOops();
+        }
+        hoopsMg.ball = null;
+      }
+    }
+
+    // Draw Woodman Park Gym Court
+    hoopsCtx.fillStyle = '#e0f2fe';
+    hoopsCtx.fillRect(0, 0, 520, 310);
+    // Gym brick wall & hardwood floor
+    hoopsCtx.fillStyle = '#fef3c7'; hoopsCtx.fillRect(0, 0, 520, 210);
+    hoopsCtx.fillStyle = '#d97706'; hoopsCtx.fillRect(0, 210, 520, 100);
+    hoopsCtx.strokeStyle = '#1e293b'; hoopsCtx.lineWidth = 3;
+    hoopsCtx.beginPath(); hoopsCtx.moveTo(0, 210); hoopsCtx.lineTo(520, 210); hoopsCtx.stroke();
+
+    // Backboard & Hoop
+    rr(hoopsCtx, 195, 36, 130, 86, 8, '#ffffff', '#1e293b', 3);
+    rr(hoopsCtx, 232, 68, 56, 38, 4, null, '#dc2626', 3);
+    // Net
+    hoopsCtx.strokeStyle = '#94a3b8'; hoopsCtx.lineWidth = 2;
+    for (let i = 0; i <= 4; i++) {
+      hoopsCtx.beginPath();
+      hoopsCtx.moveTo(234 + i * 13, 108);
+      hoopsCtx.lineTo(240 + i * 10, 144);
+      hoopsCtx.stroke();
+    }
+    // Rim
+    rr(hoopsCtx, 228, 104, 64, 7, 3, '#ea580c', '#1e293b', 2);
+
+    // Basketball
+    let bx = 260, by = 228, bScale = 1;
+    if (hoopsMg.ball) {
+      const t = hoopsMg.ball.t;
+      const tx = hoopsMg.ball.made ? 260 : 260 + hoopsMg.ball.missSide * 66;
+      const ty = hoopsMg.ball.made ? 124 : 96;
+      bx = 260 + (tx - 260) * t;
+      by = 228 + (ty - 228) * t - Math.sin(t * Math.PI) * 110;
+      bScale = 1 - t * 0.32;
+    }
+    hoopsCtx.save();
+    hoopsCtx.translate(bx, by);
+    hoopsCtx.scale(bScale, bScale);
+    hoopsCtx.fillStyle = '#f97316'; hoopsCtx.strokeStyle = '#1e293b'; hoopsCtx.lineWidth = 2.6;
+    hoopsCtx.beginPath(); hoopsCtx.arc(0, 0, 22, 0, Math.PI * 2); hoopsCtx.fill(); hoopsCtx.stroke();
+    hoopsCtx.beginPath(); hoopsCtx.moveTo(-22, 0); hoopsCtx.lineTo(22, 0); hoopsCtx.moveTo(0, -22); hoopsCtx.lineTo(0, 22); hoopsCtx.stroke();
+    hoopsCtx.restore();
+
+    // Timing Meter at Bottom
+    rr(hoopsCtx, 60, 266, 400, 24, 12, '#fee2e2', '#1e293b', 3);
+    // Made zone (light green) & Swish center (bright green)
+    rr(hoopsCtx, 60 + 400 * 0.34, 268, 400 * 0.32, 20, 6, '#86efac', null);
+    rr(hoopsCtx, 60 + 400 * 0.42, 268, 400 * 0.16, 20, 4, '#16a34a', null);
+    // Moving indicator needle
+    const px = 60 + hoopsMg.meter * 400;
+    rr(hoopsCtx, px - 6, 260, 12, 36, 5, '#facc15', '#1e293b', 2.6);
+
+    if (hoopsMg.msgT > 0) {
+      hoopsCtx.font = '700 20px Fredoka, sans-serif'; hoopsCtx.textAlign = 'center';
+      hoopsCtx.strokeStyle = '#1e293b'; hoopsCtx.lineWidth = 4; hoopsCtx.strokeText(hoopsMg.msg, 260, 182);
+      hoopsCtx.fillStyle = '#fef08a'; hoopsCtx.fillText(hoopsMg.msg, 260, 182);
+    }
+
+    document.getElementById('hoopsScore').textContent = `🏀 Baskets: ${hoopsMg.baskets}`;
+    document.getElementById('hoopsStreak').textContent = `🔥 Streak: ${hoopsMg.streak}`;
+    document.getElementById('hoopsTimer').textContent = `⏱️ ${Math.ceil(hoopsMg.time)}s`;
+
+    hoopsMg.raf = requestAnimationFrame(hoopsLoop);
+  }
+
+  document.getElementById('shootHoopBtn').addEventListener('click', shootHoop);
+  hoopsCv.addEventListener('pointerdown', shootHoop);
+
+  // =========================================================================
+  // 10. MINIGAME 3: WOODMAN PARK MEMORY MATCH
+  // =========================================================================
+  const MEM_PAIRS = [
+    { id: 'school', emoji: '🏫', label: 'Woodman' },
+    { id: 'bus',    emoji: '🚌', label: 'Dover Bus' },
+    { id: 'pizza',  emoji: '🍕', label: 'Pizza Fri' },
+    { id: 'code',   emoji: '💻', label: 'SOCC Lab' },
+    { id: 'maple',  emoji: '🍁', label: 'NH Maple' },
+    { id: 'star',   emoji: '⭐', label: 'SOCC Star' }
+  ];
+  const memMg = { active: false, cards: [], flipped: [], matched: 0, moves: 0, time: 45, lock: false, interval: null };
+
+  function openMemoryGame() {
+    if (state.mgCooldowns.memory > 0) return;
+    const deck = [...MEM_PAIRS, ...MEM_PAIRS].map((c, idx) => ({ ...c, uid: idx, matched: false, flipped: false }));
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    memMg.active = true;
+    memMg.cards = deck;
+    memMg.flipped = [];
+    memMg.matched = 0;
+    memMg.moves = 0;
+    memMg.time = 45;
+    memMg.lock = false;
+    renderMemoryGrid();
+    document.getElementById('memoryModal').classList.add('open');
+    if (memMg.interval) clearInterval(memMg.interval);
+    memMg.interval = setInterval(() => {
+      if (!memMg.active) return;
+      memMg.time--;
+      document.getElementById('memTimer').textContent = `⏱️ ${memMg.time}s`;
+      if (memMg.time <= 0) finishMemoryGame(false);
+    }, 1000);
+  }
+
+  function renderMemoryGrid() {
+    const grid = document.getElementById('memoryGrid');
+    grid.innerHTML = '';
+    document.getElementById('memPairs').textContent = `⭐ Pairs: ${memMg.matched} / 6`;
+    document.getElementById('memMoves').textContent = `👆 Moves: ${memMg.moves}`;
+    document.getElementById('memTimer').textContent = `⏱️ ${memMg.time}s`;
+
+    memMg.cards.forEach((c, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'mem-card' + (c.flipped ? ' flipped' : '') + (c.matched ? ' matched' : '');
+      if (c.flipped || c.matched) {
+        btn.innerHTML = `<span>${c.emoji}</span><span class="mem-lbl">${c.label}</span>`;
+      } else {
+        btn.textContent = '❓';
+      }
+      btn.addEventListener('click', () => flipMemoryCard(idx));
+      grid.appendChild(btn);
+    });
+  }
+
+  function flipMemoryCard(idx) {
+    if (!memMg.active || memMg.lock) return;
+    const card = memMg.cards[idx];
+    if (card.flipped || card.matched) return;
+    card.flipped = true;
+    memMg.flipped.push(idx);
+    playTone(520, 0.06, 'triangle', 0.09);
+    renderMemoryGrid();
+
+    if (memMg.flipped.length === 2) {
+      memMg.moves++;
+      memMg.lock = true;
+      const [a, b] = memMg.flipped;
+      if (memMg.cards[a].id === memMg.cards[b].id) {
+        memMg.cards[a].matched = true;
+        memMg.cards[b].matched = true;
+        memMg.matched++;
+        memMg.flipped = [];
+        memMg.lock = false;
+        sfxBuy();
+        renderMemoryGrid();
+        if (memMg.matched === 6) setTimeout(() => finishMemoryGame(true), 260);
+      } else {
+        setTimeout(() => {
+          memMg.cards[a].flipped = false;
+          memMg.cards[b].flipped = false;
+          memMg.flipped = [];
+          memMg.lock = false;
+          renderMemoryGrid();
+        }, 580);
+      }
+    }
+  }
+
+  function finishMemoryGame(won) {
+    memMg.active = false;
+    if (memMg.interval) { clearInterval(memMg.interval); memMg.interval = null; }
+    document.getElementById('memoryModal').classList.remove('open');
+    state.minigamesPlayed++;
+    state.mgCooldowns.memory = state.perks.p_games ? 20 : 40;
+
+    const pMult = state.perks.p_games ? 2 : 1;
+    const base = Math.max(60, getBaseSps() * 45 + getClickPower() * 25);
+    if (won) {
+      state.bestMemoryMoves = Math.min(state.bestMemoryMoves, memMg.moves);
+      const efficiency = memMg.moves <= 9 ? 1.6 : memMg.moves <= 13 ? 1.25 : 1.0;
+      const reward = Math.floor(base * efficiency * pMult);
+      addStars(reward);
+      triggerBoost(2, 15, '🧠 Smart Spark');
+      sfxTrophy();
+      showToast(`🧠 Memory Match Cleared in ${memMg.moves} moves! Won +${fmt(reward)} ⭐!`);
+    } else {
+      const partial = Math.floor(base * 0.25 * pMult);
+      addStars(partial);
+      showToast(`⏱️ Time's up! Nice try — earned +${fmt(partial)} ⭐!`);
+    }
+    checkAchievements();
+    updateTopDisplays();
+    renderPanel();
+  }
+
+  // =========================================================================
+  // 11. UI WIRING & KEYBOARD SHORTCUTS
+  // =========================================================================
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentTab = btn.dataset.tab;
+      renderPanel();
+    });
+  });
+
+  document.querySelectorAll('.bulk-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.bulk-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      bulkMode = btn.dataset.bulk === 'max' ? 'max' : Number(btn.dataset.bulk);
+      renderPanel();
+    });
+  });
+
+  document.getElementById('seasonBtn').addEventListener('click', () => {
+    state.seasonIdx = (state.seasonIdx + 1) % SEASONS.length;
+    document.getElementById('seasonBtn').textContent = SEASONS[state.seasonIdx].label;
+    playTone(620, 0.08, 'sine', 0.09);
+  });
+
+  document.getElementById('soundBtn').addEventListener('click', () => {
+    state.soundOn = !state.soundOn;
+    document.getElementById('soundBtn').textContent = state.soundOn ? '🔊 Sound On' : '🔇 Muted';
+    if (state.soundOn) playTone(580, 0.08, 'triangle', 0.1);
+  });
+
+  document.getElementById('diplomaTopBtn').addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'prestige'));
+    currentTab = 'prestige';
+    renderPanel();
+  });
+
+  document.getElementById('settingsBtn').addEventListener('click', () => {
+    document.getElementById('resetConfirmBox').style.display = 'none';
+    document.getElementById('statsSummary').innerHTML = `
+      ⭐ Lifetime SOCC Stars: <b>${fmt(state.lifetimeStars)}</b><br>
+      👆 Total School Clicks: <b>${state.totalClicks.toLocaleString()}</b><br>
+      🏗️ Total Campus Buildings: <b>${totalBuildings()}</b><br>
+      🎮 Minigames Played: <b>${state.minigamesPlayed}</b><br>
+      🚌 Golden Events Caught: <b>${state.goldenClicks}</b><br>
+      🎓 School Years Graduated: <b>${state.graduations}</b>
+    `;
+    document.getElementById('settingsModal').classList.add('open');
+  });
+
+  document.getElementById('manualSaveBtn').addEventListener('click', () => saveGame(true));
+  document.getElementById('resetConfirmBtn').addEventListener('click', () => {
+    document.getElementById('resetConfirmBox').style.display = 'block';
+  });
+  document.getElementById('cancelResetBtn').addEventListener('click', () => {
+    document.getElementById('resetConfirmBox').style.display = 'none';
+  });
+  document.getElementById('doResetBtn').addEventListener('click', () => {
+    localStorage.removeItem(SAVE_KEY);
+    state = makeFreshState();
+    feverVal = 0;
+    document.getElementById('settingsModal').classList.remove('open');
+    document.getElementById('seasonBtn').textContent = SEASONS[0].label;
+    updateTopDisplays();
+    renderPanel();
+    showToast('🏫 Started a brand-new Woodman Park School!');
+  });
+
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.close;
+      document.getElementById(id).classList.remove('open');
+      if (id === 'catchModal' && catchMg.active) { catchMg.active = false; cancelAnimationFrame(catchMg.raf); }
+      if (id === 'hoopsModal' && hoopsMg.active) { hoopsMg.active = false; cancelAnimationFrame(hoopsMg.raf); }
+      if (id === 'memoryModal' && memMg.active) { memMg.active = false; clearInterval(memMg.interval); }
+    });
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (catchMg.active) {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') catchMg.keys.l = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') catchMg.keys.r = true;
+      return;
+    }
+    if (hoopsMg.active && (e.key === ' ' || e.key === 'Enter')) {
+      e.preventDefault();
+      shootHoop();
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') catchMg.keys.l = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') catchMg.keys.r = false;
+  });
+
+  // =========================================================================
+  // 12. MAIN GAME LOOP
+  // =========================================================================
+  let lastFrame = performance.now();
+  let uiTick = 0;
+  let saveTick = 0;
+  let newsTick = 0;
+
+  let lastUpgKey = '';
+  let lastPendingGrad = -1;
+
+  function syncPanelLive() {
+    if (currentTab === 'campus') {
+      document.querySelectorAll('.bldg-card[data-bldg-id]').forEach(el => {
+        const b = BUILDINGS.find(x => x.id === el.dataset.bldgId);
+        if (!b) return;
+        const info = bulkMode === 'max' ? getMaxAffordable(b) : { count: bulkMode, cost: getBuildingCost(b, bulkMode) };
+        el.classList.toggle('locked', state.stars < info.cost);
+        const pill = el.querySelector('.cost-pill');
+        if (pill) pill.textContent = `⭐ ${fmt(info.cost)}${info.count > 1 ? ` (x${info.count})` : ''}`;
+      });
+    } else if (currentTab === 'upgrades') {
+      const avail = getAvailableUpgrades();
+      const key = avail.map(u => u.id).join(',');
+      if (key !== lastUpgKey) {
+        lastUpgKey = key;
+        renderPanel();
+        return;
+      }
+      document.querySelectorAll('.upg-card[data-upg-id]').forEach(el => {
+        const u = UPGRADES.find(x => x.id === el.dataset.upgId);
+        if (u) el.classList.toggle('locked', state.stars < u.cost);
+      });
+    } else if (currentTab === 'minigames') {
+      document.querySelectorAll('.play-mg-btn[data-mg-id]').forEach(btn => {
+        const cd = Math.ceil(state.mgCooldowns[btn.dataset.mgId] || 0);
+        btn.disabled = cd > 0;
+        btn.textContent = cd > 0 ? `⏱️ Ready in ${cd}s` : `▶ Play ${btn.dataset.mgTitle}!`;
+      });
+    } else if (currentTab === 'prestige') {
+      const pending = getPendingDiplomas();
+      if (pending !== lastPendingGrad) {
+        lastPendingGrad = pending;
+        renderPanel();
+      }
+    }
+  }
+
+  function stepSimulation(dt, now) {
+    // Passive SPS income
+    const sps = getEffectiveSps();
+    if (sps > 0) addStars(sps * dt);
+
+    // Boost countdown
+    if (state.boostTimer > 0) {
+      state.boostTimer = Math.max(0, state.boostTimer - dt);
+      if (state.boostTimer === 0) state.boostMult = 1;
+    }
+
+    // Minigame cooldowns
+    ['catch', 'hoops', 'memory'].forEach(k => {
+      if (state.mgCooldowns[k] > 0) state.mgCooldowns[k] = Math.max(0, state.mgCooldowns[k] - dt);
+    });
+
+    // Fever gentle decay
+    feverVal = Math.max(0, feverVal - (feverVal > 75 ? 16 : 11) * dt);
+
+    // School spring animation
+    schoolScale += schoolBounce;
+    schoolBounce *= 0.72;
+    schoolScale += (1 - schoolScale) * Math.min(1, dt * 16);
+
+    // Dover school bus drive-by animation
+    if (!busAnim.active) {
+      busAnim.wait -= dt * (state.buildings.buses > 0 ? 2.5 : 1);
+      if (busAnim.wait <= 0) {
+        busAnim.active = true;
+        busAnim.x = -70;
+      }
+    } else {
+      busAnim.x += 95 * dt;
+      if (busAnim.x > cw + 90) {
+        busAnim.active = false;
+        busAnim.wait = 11 + Math.random() * 10;
+      }
+    }
+
+    // Golden Campus Event spawner
+    if (!goldenEvent) {
+      goldenSpawnTimer -= dt * (state.perks.p_golden ? 1.4 : 1);
+      if (goldenSpawnTimer <= 0) {
+        const kinds = [
+          { kind: 'bus',     emoji: '🚌', label: 'GOLDEN BUS!' },
+          { kind: 'capsule', emoji: '📦', label: '1951 CAPSULE!' },
+          { kind: 'balloon', emoji: '🎈', label: '2x BALLOON!' }
+        ];
+        const pick = kinds[Math.floor(Math.random() * kinds.length)];
+        goldenEvent = {
+          ...pick,
+          x: 70 + Math.random() * Math.max(80, cw - 140),
+          y: 65 + Math.random() * Math.max(60, ch * 0.45),
+          vx: (Math.random() < 0.5 ? -1 : 1) * 24,
+          life: state.upgrades.u_cocheco ? 14 : 10
+        };
+        goldenSpawnTimer = 26 + Math.random() * 16;
+      }
+    } else {
+      goldenEvent.x += goldenEvent.vx * dt;
+      if (goldenEvent.x < 50 || goldenEvent.x > cw - 50) goldenEvent.vx *= -1;
+      goldenEvent.life -= dt;
+      if (goldenEvent.life <= 0) goldenEvent = null;
+    }
+
+    // Weather particles
+    weatherParticles.forEach(p => {
+      p.x = (p.x + p.vx * dt + cw) % cw;
+      p.y = (p.y + p.vy * dt + ch) % ch;
+      p.rot += dt * 1.4;
+    });
+
+    // Sparkles & Floaters
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const sp = sparkles[i];
+      sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.vy += 170 * dt; sp.rot += 4 * dt; sp.life -= dt * 1.4;
+      if (sp.life <= 0) sparkles.splice(i, 1);
+    }
+    for (let i = floaters.length - 1; i >= 0; i--) {
+      const f = floaters[i];
+      f.y += f.vy * dt; f.life -= dt * 1.15;
+      if (f.life <= 0) floaters.splice(i, 1);
+    }
+
+    // News ticker rotation
+    newsTick += dt;
+    if (newsTick >= 8) {
+      newsTick = 0;
+      newsIdx = (newsIdx + 1) % DOVER_NEWS.length;
+      document.getElementById('newsText').textContent = DOVER_NEWS[newsIdx];
+    }
+
+    // Periodic UI & Save refresh (in-place DOM sync so rapid clicks & scroll never stutter!)
+    uiTick += dt;
+    if (uiTick >= 0.2) {
+      uiTick = 0;
+      checkAchievements();
+      updateTopDisplays();
+      syncPanelLive();
+    }
+    saveTick += dt;
+    if (saveTick >= 6) {
+      saveTick = 0;
+      saveGame(false);
+    }
+
+    drawWoodmanParkScene(now);
+  }
+
+  function mainLoop(now) {
+    const dt = Math.min(0.1, (now - lastFrame) / 1000);
+    lastFrame = now;
+    stepSimulation(dt, now);
+    requestAnimationFrame(mainLoop);
+  }
+
+  // =========================================================================
+  // 13. BOOTSTRAP
+  // =========================================================================
+  window.addEventListener('resize', resizeSchoolCanvas);
+  const offlineSecs = loadGame();
+  resizeSchoolCanvas();
+  document.getElementById('seasonBtn').textContent = SEASONS[state.seasonIdx]?.label || SEASONS[0].label;
+  document.getElementById('soundBtn').textContent = state.soundOn ? '🔊 Sound On' : '🔇 Muted';
+
+  // Offline progress welcome-back gift
+  const offlineRate = getBaseSps();
+  if (offlineSecs >= 25 && offlineRate > 0) {
+    const earnedAway = Math.floor(offlineRate * offlineSecs * 0.5);
+    if (earnedAway > 0) {
+      const mins = Math.max(1, Math.round(offlineSecs / 60));
+      document.getElementById('offlineText').innerHTML =
+        `While you were away for <b>${mins} minute${mins === 1 ? '' : 's'}</b>, Woodman Park Elementary earned <b>+${fmt(earnedAway)} ⭐ SOCC Stars</b>!`;
+      document.getElementById('offlineModal').classList.add('open');
+      document.getElementById('claimOfflineBtn').onclick = () => {
+        addStars(earnedAway);
+        sfxGolden();
+        document.getElementById('offlineModal').classList.remove('open');
+        updateTopDisplays();
+        renderPanel();
+      };
+    }
+  }
+
+  updateTopDisplays();
+  renderPanel();
+  requestAnimationFrame(mainLoop);
+})();
+</script>
+</body>
+</html>
