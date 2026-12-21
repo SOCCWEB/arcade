@@ -25,7 +25,7 @@ const games = [
   {number:19,title:'Shopping Spree!',creator:'',laptop:true,mobile:true,art:'🛍️',color:'#f0a34a',href:'games/shopping-spree.html',addedAt:'2026-12-07'},
   {number:20,title:'Stick World Adventure',creator:'',laptop:true,mobile:true,art:'🗺️',color:'#70b85a',href:'games/stick-world-adventure.html',addedAt:'2026-12-07',updatedAt:'2026-12-10'},
   {number:21,title:'Stickman Action Fight',creator:'',laptop:true,mobile:true,art:'⚔️',color:'#8d6be8',href:'games/stickman-action-fight.html',addedAt:'2026-12-07'},
-  {number:22,title:'Sister Fun Day',creator:'',laptop:true,mobile:true,art:'💖',color:'#ec6fa6',href:'games/sister-fun-day.html',addedAt:'2026-12-07',updatedAt:'2026-12-18'},
+  {number:22,title:'Sister Fun Day',creator:'',laptop:true,mobile:true,art:'💖',color:'#ec6fa6',href:'games/sister-fun-day.html',addedAt:'2026-12-07',updatedAt:'2026-12-21'},
   {number:23,title:'Skyline Flow 2088',creator:'Mr. Chris',laptop:true,mobile:false,art:'🏙️',color:'#ff6b2b',href:'games/skyline-flow-2088.html',addedAt:'2026-12-07'},
   {number:24,title:'Balloon Splash!',creator:'',laptop:true,mobile:true,art:'🎈',color:'#38bdf8',href:'games/balloon-splash.html',addedAt:'2026-12-18'},
   {number:25,title:'Blob Jump 3D',creator:'',laptop:true,mobile:true,art:'🫧',color:'#2dd4bf',href:'games/blob-jump-3d.html',addedAt:'2026-12-18'},

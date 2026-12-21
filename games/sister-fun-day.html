@@ -434,6 +434,62 @@
   .dlg-btn.secondary { background: #e2eef4; color: var(--ink); }
   body.theme-tiffany .dlg-btn.secondary { background: #46355c; color: #f4ecff; }
 
+  /* Inventory Backpack Modal */
+  .pill-bag {
+    background: linear-gradient(135deg, #f3d53b, #44b856);
+    border-color: var(--ink); color: var(--ink);
+  }
+  .pill-bag.bag-pop { animation: bagPop 0.35s ease; }
+  @keyframes bagPop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.16); }
+    100% { transform: scale(1); }
+  }
+  .inv-active-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: rgba(243, 213, 59, 0.28); border: 2.5px solid var(--ink);
+    border-radius: 14px; padding: 8px 12px; margin-bottom: 12px;
+    font-size: 13px; font-weight: 700;
+  }
+  body.theme-tiffany .inv-active-bar { background: rgba(124, 73, 168, 0.35); }
+  .inv-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+    gap: 10px; margin-top: 8px;
+  }
+  .inv-card {
+    background: rgba(255, 255, 255, 0.9); border: 2.5px solid var(--ink);
+    border-radius: 16px; padding: 11px 9px 10px; text-align: center;
+    position: relative; box-shadow: 2.5px 2.5px 0 var(--ink);
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    color: var(--ink);
+  }
+  body.theme-tiffany .inv-card { background: rgba(54, 39, 74, 0.94); color: #f6eeff; }
+  .inv-card.equipped { box-shadow: 3px 3px 0 var(--ink), 0 0 0 2.5px #f39221; background: #fff7cf; color: var(--ink); }
+  body.theme-tiffany .inv-card.equipped { background: #5a3288; color: #fff; box-shadow: 3px 3px 0 #120b18, 0 0 0 2.5px #f3d53b; }
+  .inv-count {
+    position: absolute; top: 6px; right: 6px;
+    background: #2c82c9; color: #fff; border: 1.5px solid var(--ink);
+    font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+  }
+  .inv-icon-canvas {
+    width: 58px; height: 58px; border-radius: 14px;
+    border: 2px solid var(--ink); background: #eefafd;
+  }
+  body.theme-tiffany .inv-icon-canvas { background: #3b2a52; }
+  .inv-use-btn {
+    margin-top: 4px; width: 100%; padding: 6px 8px; border-radius: 999px;
+    border: 2px solid var(--ink); background: #f39221; color: #fff;
+    font-family: inherit; font-weight: 700; font-size: 12px; cursor: pointer;
+    box-shadow: 1.5px 1.5px 0 var(--ink);
+  }
+  body.theme-tiffany .inv-use-btn { background: #7b46b5; }
+  .inv-use-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .inv-empty {
+    text-align: center; padding: 26px 14px; border-radius: 16px;
+    border: 2.5px dashed rgba(27, 20, 35, 0.35); font-size: 14px; font-weight: 600;
+  }
+  body.theme-tiffany .inv-empty { border-color: rgba(217, 196, 242, 0.35); }
+
   @media (max-width: 640px) {
     .pill { padding: 6px 8px; font-size: 11.5px; }
     .dpad { width: 110px; height: 110px; }
@@ -464,6 +520,7 @@
       <div class="pill" id="starsBadge">⭐ 0</div>
       <div class="pill" id="friendsBadge">💖 0/4</div>
       <div class="pill" id="petsBadge">🐾 0/3</div>
+      <button class="pill pill-bag" id="bagBtn" title="Open Backpack Inventory (Key: I or B)">🎒 Bag (0)</button>
       <button class="pill" id="mapBtn">🗺️ Map</button>
       <button class="pill" id="muteBtn" title="Toggle Sound (Key: M)">🔊</button>
     </div>
@@ -496,6 +553,7 @@
         <button class="mini-action hidden" id="honkBtn">📯 Honk!</button>
         <button class="mini-action hidden" id="exitCarBtn">🚶 Hop Out</button>
         <button class="mini-action" id="danceBtn">💃 Dance &amp; Sing!</button>
+        <button class="mini-action" id="bagQuickBtn">🎒 Bag</button>
         <button class="mini-action" id="dressQuickBtn">👗 Free Outfits</button>
       </div>
     </div>
@@ -597,6 +655,22 @@
       </div>
     </div>
   </div>
+
+  <!-- Backpack Inventory Modal -->
+  <div class="modal-backdrop" id="inventoryModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">🎒 Sisters' Backpack Inventory</div>
+        <button class="close-btn" id="closeInvBtn">✕</button>
+      </div>
+      <div class="inv-active-bar" id="invActiveBar">
+        <span id="invHeldLabel">✨ Tap any food to eat it with animations, or equip toys &amp; gear!</span>
+        <button class="dlg-btn secondary" id="unequipItemBtn" style="display:none;">Put Away Held Item</button>
+      </div>
+      <div class="tabs-row" id="invTabs"></div>
+      <div id="invGridWrap"></div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -666,6 +740,20 @@
     playTone(659.25, 0.1, 'triangle', 0.12, 0);
     playTone(880, 0.12, 'triangle', 0.12, 0.07);
     playTone(1174.66, 0.18, 'sine', 0.13, 0.14);
+  }
+  function sfxChomp() {
+    playTone(230, 0.06, 'triangle', 0.12, 0);
+    playTone(340, 0.05, 'square', 0.05, 0.045);
+    playTone(490, 0.08, 'sine', 0.08, 0.09);
+  }
+  function sfxSip() {
+    playTone(380, 0.08, 'sine', 0.09, 0);
+    playTone(520, 0.09, 'sine', 0.1, 0.06);
+    playTone(680, 0.11, 'triangle', 0.09, 0.12);
+  }
+  function sfxPop() {
+    playTone(520, 0.05, 'sine', 0.11, 0);
+    playTone(860, 0.08, 'triangle', 0.1, 0.04);
   }
 
   // Radio Sequencer (Off -> Pop FM -> Rock FM)
@@ -743,6 +831,40 @@
   ];
 
   // =========================================================
+  // SHOP & KITCHEN ITEM CATALOG (All Stored in Backpack & Usable!)
+  // =========================================================
+  const ITEM_CATALOG = {
+    // --- Foods & Drinks (Custom Hand-Drawn Visuals + Eating/Sipping Animations!) ---
+    moon_cookie:      { id: 'moon_cookie',      name: 'Moon Cookie',        cat: 'food',  isDrink: false, emoji: '🍪', color: '#7c49a8', crumbs: ['#532d7c', '#f3d53b', '#e2ccff'], sub: 'Crunchy purple-glaze star cookie' },
+    berry_punch:      { id: 'berry_punch',      name: 'Purple Berry Punch', cat: 'food',  isDrink: true,  emoji: '🧃', color: '#8d58bd', crumbs: ['#a87de0', '#f472b6', '#ffffff'], sub: 'Sparkling twilight berry drink' },
+    rainbow_cupcake:  { id: 'rainbow_cupcake',  name: 'Rainbow Cupcake',    cat: 'food',  isDrink: false, emoji: '🧁', color: '#f39221', crumbs: ['#f3d53b', '#39a4de', '#44b856', '#e86335'], sub: 'Swirled frosting & sprinkles' },
+    warm_cocoa:       { id: 'warm_cocoa',       name: 'Warm Cloud Cocoa',   cat: 'food',  isDrink: true,  emoji: '☕', color: '#8b5e3c', crumbs: ['#ffffff', '#fde68a', '#f39221'], sub: 'Cozy cocoa with cloud marshmallows' },
+    rainbow_gelato:   { id: 'rainbow_gelato',   name: 'Rainbow Gelato',     cat: 'food',  isDrink: false, emoji: '🍦', color: '#39a4de', crumbs: ['#39a4de', '#f3d53b', '#f472b6'], sub: 'Triple-scoop Mall gelato cone' },
+    sakura_boba:      { id: 'sakura_boba',      name: 'Sakura Boba Tea',    cat: 'food',  isDrink: true,  emoji: '🧋', color: '#f472b6', crumbs: ['#fbcfe8', '#3c1c5e', '#ffffff'], sub: 'Sweet strawberry milk tea & pearls' },
+    pastel_macaron:   { id: 'pastel_macaron',   name: 'Pastel Macaron',     cat: 'food',  isDrink: false, emoji: '🍡', color: '#e86335', crumbs: ['#fbd1c3', '#f3d53b', '#8ad6f5'], sub: 'Crispy French cafe cookie treat' },
+    star_pizza:       { id: 'star_pizza',       name: 'Cheesy Star Pizza',  cat: 'food',  isDrink: false, emoji: '🍕', color: '#f39221', crumbs: ['#f3d53b', '#e86335', '#f59e0b'], sub: 'Hot Food Court cheesy slice' },
+    cotton_candy:     { id: 'cotton_candy',     name: 'Cotton Candy Cloud', cat: 'food',  isDrink: false, emoji: '☁️', color: '#f9a8d4', crumbs: ['#fbcfe8', '#bae6fd', '#ffffff'], sub: 'Fluffy spun-sugar cloud on a cone' },
+    frosted_donut:    { id: 'frosted_donut',    name: 'Frosted Donut',      cat: 'food',  isDrink: false, emoji: '🍩', color: '#ec4899', crumbs: ['#f472b6', '#f3d53b', '#39a4de'], sub: 'Walmart Bakery sprinkle donut' },
+    iced_cocoa:       { id: 'iced_cocoa',       name: 'Target Iced Cocoa',  cat: 'food',  isDrink: true,  emoji: '🧋', color: '#b45309', crumbs: ['#fef08a', '#ffffff', '#e86335'], sub: 'Chilled chocolate & whipped cream' },
+    strawberries:     { id: 'strawberries',     name: 'Fresh Strawberries', cat: 'food',  isDrink: false, emoji: '🍓', color: '#e86335', crumbs: ['#ef4444', '#44b856', '#fef08a'], sub: 'Juicy Hannaford berry basket' },
+    sprinkle_cake:    { id: 'sprinkle_cake',    name: 'Sprinkle Cake Slice',cat: 'food',  isDrink: false, emoji: '🎂', color: '#f3d53b', crumbs: ['#ffffff', '#e86335', '#39a4de', '#44b856'], sub: 'Hannaford rainbow celebration slice' },
+    ice_cream_bar:    { id: 'ice_cream_bar',    name: 'Star Ice Cream Bar', cat: 'food',  isDrink: false, emoji: '🍨', color: '#38bdf8', crumbs: ['#8ad6f5', '#f3d53b', '#ffffff'], sub: 'Chilly dipped ice cream popsicle' },
+    rainbow_candy:    { id: 'rainbow_candy',    name: 'Rainbow Gummies',    cat: 'food',  isDrink: false, emoji: '🍬', color: '#44b856', crumbs: ['#44b856', '#f39221', '#2c82c9', '#f2c929'], sub: 'Dollar Store fruity rainbow candy' },
+
+    // --- Toys, Plushies, Gear & Party Items (Equipped / Animated on Use!) ---
+    cat_plush:        { id: 'cat_plush',        name: 'Giant Cat Plushie',  cat: 'toy',   emoji: '🐱', color: '#532d7c', sub: 'Carry & hug this goth cat plush!' },
+    bunny_plush:      { id: 'bunny_plush',      name: 'Rainbow Bunny Plush',cat: 'toy',   emoji: '🐰', color: '#f9a8d4', sub: 'Carry & cuddle this fluffy bunny!' },
+    bullseye_plush:   { id: 'bullseye_plush',   name: 'Bullseye Plushie',   cat: 'toy',   emoji: '🐶', color: '#e86335', sub: 'Cute Target puppy plush to hold!' },
+    toy_train:        { id: 'toy_train',        name: 'Toy Express Train',  cat: 'toy',   emoji: '🚂', color: '#2c82c9', sub: 'Play with a choo-choo sparkle burst!' },
+    headphones:       { id: 'headphones',       name: 'Pastel Headphones',  cat: 'gear',  emoji: '🎧', color: '#39a4de', sub: 'Wear headphones with music notes!' },
+    anime_manga:      { id: 'anime_manga',      name: 'Anime Manga Book',   cat: 'gear',  emoji: '📚', color: '#44b856', sub: 'Hold & read an anime comic!' },
+    purikura_photo:   { id: 'purikura_photo',   name: 'Purikura Sticker Pic',cat: 'gear', emoji: '📸', color: '#ec4899', sub: 'Show off your sparkly sister photo!' },
+    fairy_lights:     { id: 'fairy_lights',     name: 'Starry Fairy Lights',cat: 'gear',  emoji: '✨', color: '#f3d53b', sub: 'Surround sisters in twinkling lights!' },
+    party_balloons:   { id: 'party_balloons',   name: 'Star Party Balloons',cat: 'gear',  emoji: '🎈', color: '#f39221', sub: 'Release floating sketchbook balloons!' },
+    glitter_stickers: { id: 'glitter_stickers', name: 'Glitter Art Stickers',cat: 'gear', emoji: '🎨', color: '#8b6bb5', sub: 'Burst colored-pencil hearts & stars!' }
+  };
+
+  // =========================================================
   // STATE & WORLD DIMENSIONS
   // =========================================================
   const TIMES = ['morning', 'afternoon', 'night'];
@@ -754,9 +876,9 @@
 
   const WORLD = { w: 2300, h: 1480, horizonH: 195 };
   const ROOM_SIZES = {
-    tiffany_house: { w: 1320, h: 860 },
-    lilly_house:   { w: 1320, h: 860 },
-    mall:          { w: 1420, h: 900 },
+    tiffany_house: { w: 1460, h: 960 },
+    lilly_house:   { w: 1460, h: 960 },
+    mall:          { w: 2360, h: 1160 },
     boutique:      { w: 1120, h: 740 },
     school:        { w: 1380, h: 840 },
     walmart:       { w: 1260, h: 800 },
@@ -780,9 +902,17 @@
     activeCar: null,
     danceTimer: 0,
     particles: [],
+    crumbs: [],
+    balloons: [],
     basketballs: [],
     hoopScore: 0,
     boutiqueTab: 'tiffany',
+    invTab: 'all',
+    inventory: {},
+    heldItem: null,
+    wearingHeadphones: false,
+    fairyLightsTimer: 0,
+    eatAnim: null,
     currentDialogue: null
   };
 
@@ -814,9 +944,9 @@
     },
     {
       id: 'sunny', name: 'Sunny', homeScene: 'mall',
-      x: 680, y: 490, hair: '#facc15', hairHi: '#fef9c3', skin: '#f6d5b0', eyes: '#d97706',
+      x: 1080, y: 585, hair: '#facc15', hairHi: '#fef9c3', skin: '#f6d5b0', eyes: '#d97706',
       outfitId: 'sunflower', accId: 'flower_clip', following: false, bob: 1.5,
-      quote: "Yay! The Mall has an Anime Arcade, Boba Cafe, and Manga Shop — and everything is 100% FREE!"
+      quote: "Yay! Starlight Grand Mall is HUGE now — 9 free shops, a Food Court, Music Shop, Candy Emporium & Arcade!"
     },
     {
       id: 'pip', name: 'Pip', homeScene: 'school',
@@ -836,12 +966,12 @@
   const pets = [
     {
       id: 'shadow', name: 'Shadow', type: 'cat', homeScene: 'tiffany_house',
-      x: 980, y: 310, color: '#1e1b4b', accent: '#c084fc', eyes: '#fde047',
+      x: 1215, y: 385, color: '#1e1b4b', accent: '#c084fc', eyes: '#fde047',
       following: false, bob: 0, sound: 'Purrrr! 🐈‍⬛'
     },
     {
       id: 'biscuit', name: 'Biscuit', type: 'puppy', homeScene: 'lilly_house',
-      x: 650, y: 410, color: '#fde68a', accent: '#38bdf8', eyes: '#451a03',
+      x: 730, y: 420, color: '#fde68a', accent: '#38bdf8', eyes: '#451a03',
       following: false, bob: 1.2, sound: 'Arf arf! 🐶'
     },
     {
@@ -859,10 +989,12 @@
     { name: 'Yuki', scene: 'town', x: 1150, y: 920, homeX: 1150, homeY: 920, r: 210, hair: '#a855f7', top: '#e9d5ff', bottom: '#4c1d95', dir: 1, bob: 2, t: 4, msg: 'Heading over to Target & Hannaford for snacks!' },
     { name: 'Kaito', scene: 'town', x: 1840, y: 920, homeX: 1840, homeY: 920, r: 150, hair: '#1e293b', top: '#34d399', bottom: '#0f172a', dir: -1, bob: 3, t: 1, msg: 'The Dollar Store has awesome free stickers!' },
     { name: 'Mei', scene: 'town', x: 460, y: 920, homeX: 460, homeY: 920, r: 160, hair: '#f59e0b', top: '#fef08a', bottom: '#ea580c', dir: 1, bob: 0.5, t: 3, msg: 'Starlight Mall is huge! Come check out the Arcade!' },
-    // Mall Shoppers
-    { name: 'Aoi', scene: 'mall', x: 380, y: 480, homeX: 420, homeY: 480, r: 180, hair: '#38bdf8', top: '#f472b6', bottom: '#1e293b', dir: 1, bob: 0, t: 0.5, msg: 'The Sakura Boba Cafe is SO good!' },
-    { name: 'Ren', scene: 'mall', x: 980, y: 520, homeX: 980, homeY: 520, r: 190, hair: '#475569', top: '#a855f7', bottom: '#0f172a', dir: -1, bob: 1.2, t: 2.1, msg: 'I just won a giant plushie at the free claw machine!' },
-    { name: 'Sakura', scene: 'mall', x: 700, y: 690, homeX: 700, homeY: 690, r: 200, hair: '#f9a8d4', top: '#fde047', bottom: '#ec4899', dir: 1, bob: 2.3, t: 3.7, msg: 'Try the Purikura Photo Booth with your sister!' },
+    // Mall Shoppers across the expanded Grand Mall Promenade!
+    { name: 'Aoi', scene: 'mall', x: 380, y: 500, homeX: 420, homeY: 500, r: 210, hair: '#38bdf8', top: '#f472b6', bottom: '#1e293b', dir: 1, bob: 0, t: 0.5, msg: 'The Sakura Boba Cafe & Gelato Parlor are SO good!' },
+    { name: 'Ren', scene: 'mall', x: 1460, y: 510, homeX: 1460, homeY: 510, r: 220, hair: '#475569', top: '#a855f7', bottom: '#0f172a', dir: -1, bob: 1.2, t: 2.1, msg: 'I just won a Giant Cat Plushie at the Anime Claw Arcade!' },
+    { name: 'Sakura', scene: 'mall', x: 960, y: 740, homeX: 960, homeY: 740, r: 230, hair: '#f9a8d4', top: '#fde047', bottom: '#ec4899', dir: 1, bob: 2.3, t: 3.7, msg: 'Try the Food Court pizza or the Purikura Photo Booth!' },
+    { name: 'Haru', scene: 'mall', x: 1940, y: 590, homeX: 1940, homeY: 590, r: 190, hair: '#2c82c9', top: '#44b856', bottom: '#182230', dir: -1, bob: 0.9, t: 1.4, msg: 'Plushie Palace & Sweet Cloud Candy are right over here!' },
+    { name: 'Yumi', scene: 'mall', x: 540, y: 755, homeX: 540, homeY: 755, r: 185, hair: '#7c49a8', top: '#e2ccff', bottom: '#2b1445', dir: 1, bob: 1.7, t: 2.8, msg: 'Check out the Pastel Headphones in the Pop & Rock Music Shop!' },
     // Boutique Shopper
     { name: 'Luna', scene: 'boutique', x: 340, y: 460, homeX: 480, homeY: 460, r: 170, hair: '#7c3aed', top: '#c084fc', bottom: '#1e1b4b', dir: 1, bob: 0.4, t: 1.1, msg: 'Every outfit here is 100% free!' },
     // Store Shoppers (Walmart, Target, Hannaford, Dollar Store)
@@ -884,10 +1016,10 @@
   // All 9 Town Buildings (with 2.5D style colors & doors)
   const BUILDINGS = [
     // Top Row (North of Upper Boulevard y=575..665)
-    { id: 'tiffany_house', name: "Tiffany's House", emoji: '🌙', x: 150, y: 270, w: 300, h: 215, doorX: 300, doorY: 485, wall: '#4c1d95', side: '#2e1065', roof: '#1e1033', trim: '#d8b4fe', subtitle: '4 Rooms • Shadow the Cat' },
-    { id: 'mall', name: 'Starlight Mall', emoji: '🛍️', x: 560, y: 245, w: 430, h: 240, doorX: 775, doorY: 485, wall: '#fce7f3', side: '#f9a8d4', roof: '#db2777', trim: '#fde047', subtitle: '6 Free Shops • Arcade • Boba' },
+    { id: 'tiffany_house', name: "Tiffany's House", emoji: '🌙', x: 150, y: 270, w: 300, h: 215, doorX: 300, doorY: 485, wall: '#4c1d95', side: '#2e1065', roof: '#1e1033', trim: '#d8b4fe', subtitle: '5 Rooms • Shadow the Cat' },
+    { id: 'mall', name: 'Starlight Mall', emoji: '🛍️', x: 560, y: 245, w: 430, h: 240, doorX: 775, doorY: 485, wall: '#fce7f3', side: '#f9a8d4', roof: '#db2777', trim: '#fde047', subtitle: '9 Free Shops • Food Court • Arcade' },
     { id: 'boutique', name: 'Free Clothing Store', emoji: '👗', x: 1045, y: 275, w: 255, h: 210, doorX: 1172, doorY: 485, wall: '#f3e8ff', side: '#d8b4fe', roof: '#9333ea', trim: '#f472b6', subtitle: '100% FREE Dress-Up!' },
-    { id: 'lilly_house', name: "Lilly's House", emoji: '☁️', x: 1410, y: 270, w: 300, h: 215, doorX: 1560, doorY: 485, wall: '#e0f2fe', side: '#bae6fd', roof: '#0284c7', trim: '#facc15', subtitle: '4 Rooms • Biscuit Puppy' },
+    { id: 'lilly_house', name: "Lilly's House", emoji: '☁️', x: 1410, y: 270, w: 300, h: 215, doorX: 1560, doorY: 485, wall: '#e0f2fe', side: '#bae6fd', roof: '#0284c7', trim: '#facc15', subtitle: '5 Rooms • Art Studio • Biscuit' },
     { id: 'school', name: 'Town School', emoji: '🎤', x: 1800, y: 255, w: 380, h: 230, doorX: 1990, doorY: 485, wall: '#fef3c7', side: '#fde68a', roof: '#ea580c', trim: '#38bdf8', subtitle: 'Gym Cheer • Singing Stage' },
 
     // Bottom Row (South of Lower Shopping Boulevard y=940..1030)
@@ -1012,9 +1144,292 @@
 
     document.getElementById('friendsBadge').textContent = `💖 ${friends.filter(f => f.following).length}/4`;
     document.getElementById('petsBadge').textContent = `🐾 ${pets.filter(pt => pt.following).length}/3`;
+    const totalBag = Object.values(state.inventory).reduce((a, b) => a + b, 0);
+    const bagBtn = document.getElementById('bagBtn');
+    if (bagBtn) bagBtn.textContent = `🎒 Bag (${totalBag})`;
     document.getElementById('goOutsideBtn').style.display = state.scene === 'town' ? 'none' : 'inline-flex';
     document.getElementById('honkBtn').classList.toggle('hidden', !state.activeCar);
     document.getElementById('exitCarBtn').classList.toggle('hidden', !state.activeCar);
+  }
+
+  // =========================================================
+  // BACKPACK INVENTORY & EATING ANIMATION SYSTEM
+  // =========================================================
+  function addItemToBag(itemId, qty = 1, silent = false) {
+    if (!ITEM_CATALOG[itemId]) return;
+    state.inventory[itemId] = (state.inventory[itemId] || 0) + qty;
+    updateHUD();
+    const bagBtn = document.getElementById('bagBtn');
+    if (bagBtn) {
+      bagBtn.classList.remove('bag-pop');
+      void bagBtn.offsetWidth;
+      bagBtn.classList.add('bag-pop');
+    }
+    if (!silent) {
+      const it = ITEM_CATALOG[itemId];
+      showToast(`🎒 +${qty} ${it.name} added to your Bag!`);
+    }
+  }
+
+  function spawnEatBurst(wx, wy, item, stage) {
+    const colors = item.crumbs || ['#f3d53b', '#f39221', '#39a4de'];
+    const count = item.isDrink ? 7 : 10;
+    for (let i = 0; i < count; i++) {
+      const ang = -Math.PI * 0.85 + Math.random() * Math.PI * 0.7;
+      const spd = 45 + Math.random() * 85;
+      state.crumbs.push({
+        x: wx + (Math.random() - 0.5) * 14,
+        y: wy - 76 + (Math.random() - 0.5) * 8,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 20,
+        gravity: item.isDrink ? -25 : 220,
+        size: 3 + Math.random() * 3.5,
+        color: colors[i % colors.length],
+        isBubble: !!item.isDrink,
+        life: 0.75 + Math.random() * 0.35
+      });
+    }
+    const labels = item.isDrink
+      ? ['Sip~', 'Refreshing!', 'Yum! ♡']
+      : ['Chomp!', 'Munch!', 'Delicious! ♡'];
+    state.particles.push({
+      x: wx + (Math.random() - 0.5) * 18,
+      y: wy - 122,
+      vx: (Math.random() - 0.5) * 18,
+      vy: -38,
+      life: 1.05,
+      caption: labels[Math.min(2, stage)],
+      color: item.color
+    });
+  }
+
+  function startEatAnim(itemId) {
+    const item = ITEM_CATALOG[itemId];
+    if (!item || item.cat !== 'food') return;
+    const p = getPlayer();
+    state.eatAnim = {
+      charId: p.id,
+      itemId,
+      elapsed: 0,
+      duration: 2.35,
+      lastStage: -1
+    };
+    if (item.isDrink) sfxSip(); else sfxChomp();
+    spawnEatBurst(p.x, p.y, item, 0);
+    state.eatAnim.lastStage = 0;
+  }
+
+  function collectShopFood(itemId, wx, wy, customToast) {
+    const item = ITEM_CATALOG[itemId];
+    if (!item) return;
+    // Give 2 (1 eaten immediately with full animation + 1 saved in Backpack to eat anytime!)
+    addItemToBag(itemId, 1, true);
+    startEatAnim(itemId);
+    addStars(1, wx, wy, item.emoji);
+    showToast(customToast || `${item.emoji} Yum! Enjoying ${item.name} (+1 extra saved in 🎒 Bag!)`);
+  }
+
+  function collectShopGear(itemId, wx, wy, customToast) {
+    const item = ITEM_CATALOG[itemId];
+    if (!item) return;
+    addItemToBag(itemId, 1, true);
+    sfxSparkle();
+    addStars(2, wx, wy, item.emoji);
+    showToast(customToast || `🎒 Got FREE ${item.name}! Open your Bag to use it!`);
+  }
+
+  function openInventory() {
+    renderInventory();
+    document.getElementById('inventoryModal').classList.add('open');
+    sfxSparkle();
+  }
+
+  function useInventoryItem(itemId) {
+    const item = ITEM_CATALOG[itemId];
+    const count = state.inventory[itemId] || 0;
+    if (!item || count <= 0) return;
+    const p = getPlayer();
+
+    if (item.cat === 'food') {
+      state.inventory[itemId] = count - 1;
+      if (state.inventory[itemId] <= 0) delete state.inventory[itemId];
+      document.getElementById('inventoryModal').classList.remove('open');
+      startEatAnim(itemId);
+      addStars(1, p.x, p.y, item.emoji);
+      showToast(`${item.emoji} ${p.name} ${item.isDrink ? 'sips' : 'eats'} the ${item.name}! Delicious!`);
+      updateHUD();
+      return;
+    }
+
+    if (itemId === 'cat_plush' || itemId === 'bunny_plush' || itemId === 'bullseye_plush' || itemId === 'anime_manga') {
+      state.heldItem = state.heldItem === itemId ? null : itemId;
+      sfxSparkle();
+      document.getElementById('inventoryModal').classList.remove('open');
+      if (state.heldItem) {
+        addStars(1, p.x, p.y, item.emoji);
+        showToast(`${item.emoji} ${p.name} is now holding ${item.name}!`);
+      } else {
+        showToast(`🎒 Put ${item.name} back in your Bag!`);
+      }
+      renderInventory();
+      return;
+    }
+
+    if (itemId === 'headphones') {
+      state.wearingHeadphones = !state.wearingHeadphones;
+      sfxSparkle();
+      document.getElementById('inventoryModal').classList.remove('open');
+      showToast(state.wearingHeadphones ? '🎧 Pastel Headphones ON! Groove with the music!' : '🎧 Took off Pastel Headphones!');
+      renderInventory();
+      return;
+    }
+
+    if (itemId === 'party_balloons') {
+      state.inventory[itemId] = count - 1;
+      if (state.inventory[itemId] <= 0) delete state.inventory[itemId];
+      sfxPop();
+      document.getElementById('inventoryModal').classList.remove('open');
+      for (let i = 0; i < 6; i++) {
+        state.balloons.push({
+          x: p.x + (i - 2.5) * 26,
+          y: p.y - 40 - Math.random() * 20,
+          vy: -42 - Math.random() * 26,
+          phase: i * 1.1,
+          color: DOODLE_COLORS[i % DOODLE_COLORS.length],
+          life: 6.5
+        });
+      }
+      addStars(2, p.x, p.y, '🎈');
+      showToast('🎈 Released a bunch of hand-drawn Star Party Balloons!');
+      updateHUD();
+      return;
+    }
+
+    if (itemId === 'fairy_lights') {
+      state.fairyLightsTimer = 14.0;
+      sfxSparkle();
+      document.getElementById('inventoryModal').classList.remove('open');
+      addStars(2, p.x, p.y, '✨');
+      showToast('✨ Twinkling Starry Fairy Lights glow around the sisters!');
+      return;
+    }
+
+    if (itemId === 'glitter_stickers' || itemId === 'purikura_photo' || itemId === 'toy_train') {
+      sfxSparkle();
+      state.danceTimer = 1.6;
+      document.getElementById('inventoryModal').classList.remove('open');
+      for (let i = 0; i < 14; i++) {
+        const ang = (i / 14) * Math.PI * 2;
+        state.crumbs.push({
+          x: p.x, y: p.y - 68,
+          vx: Math.cos(ang) * (70 + Math.random() * 55),
+          vy: Math.sin(ang) * (70 + Math.random() * 55) - 35,
+          gravity: 95,
+          size: 5 + Math.random() * 3,
+          color: DOODLE_COLORS[i % DOODLE_COLORS.length],
+          isStar: i % 2 === 0,
+          life: 1.1
+        });
+      }
+      addStars(2, p.x, p.y, item.emoji);
+      const msgs = {
+        glitter_stickers: '🎨 Poof! Hand-drawn colored-pencil hearts & stars burst everywhere!',
+        purikura_photo: '📸 Showing off your super cute Sister Purikura Sticker Photo! ✨',
+        toy_train: '🚂 Choo-choo! The Toy Express Train zooms with star sparks!'
+      };
+      showToast(msgs[itemId]);
+      return;
+    }
+  }
+
+  function renderInventory() {
+    const tabsEl = document.getElementById('invTabs');
+    tabsEl.innerHTML = '';
+    const tabs = [
+      { id: 'all',  label: '🎒 All Items' },
+      { id: 'food', label: '🍩 Food & Drinks' },
+      { id: 'toy',  label: '🧸 Toys & Plush' },
+      { id: 'gear', label: '✨ Gear & Party' }
+    ];
+    tabs.forEach(t => {
+      const b = document.createElement('button');
+      b.className = 'tab-btn' + (state.invTab === t.id ? ' active' : '');
+      b.textContent = t.label;
+      b.addEventListener('click', () => { state.invTab = t.id; renderInventory(); });
+      tabsEl.appendChild(b);
+    });
+
+    const heldLabel = document.getElementById('invHeldLabel');
+    const unequipBtn = document.getElementById('unequipItemBtn');
+    const activeParts = [];
+    if (state.heldItem && ITEM_CATALOG[state.heldItem]) activeParts.push(`Holding: ${ITEM_CATALOG[state.heldItem].emoji} ${ITEM_CATALOG[state.heldItem].name}`);
+    if (state.wearingHeadphones) activeParts.push('🎧 Wearing Headphones');
+    if (activeParts.length) {
+      heldLabel.textContent = activeParts.join('  •  ');
+      unequipBtn.style.display = 'inline-block';
+    } else {
+      heldLabel.textContent = '✨ Grab free snacks, toys & gear from any shop or kitchen — they all save right here!';
+      unequipBtn.style.display = 'none';
+    }
+
+    const wrap = document.getElementById('invGridWrap');
+    wrap.innerHTML = '';
+    const ownedIds = Object.keys(state.inventory).filter(id => state.inventory[id] > 0 && ITEM_CATALOG[id]);
+    const filtered = ownedIds.filter(id => state.invTab === 'all' || ITEM_CATALOG[id].cat === state.invTab);
+
+    if (filtered.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'inv-empty';
+      empty.innerHTML = ownedIds.length === 0
+        ? '🛍️ Your Backpack is empty right now!<br>Visit <b>Starlight Grand Mall</b>, <b>Walmart</b>, <b>Target</b>, <b>Hannaford</b>, <b>Dollar Store</b>, or either sister’s kitchen to collect FREE food, plushies & gear!'
+        : '✨ No items in this category yet — explore more shops!';
+      wrap.appendChild(empty);
+      return;
+    }
+
+    const grid = document.createElement('div');
+    grid.className = 'inv-grid';
+    filtered.forEach(id => {
+      const it = ITEM_CATALOG[id];
+      const qty = state.inventory[id];
+      const isEquipped = state.heldItem === id || (id === 'headphones' && state.wearingHeadphones);
+      const card = document.createElement('div');
+      card.className = 'inv-card' + (isEquipped ? ' equipped' : '');
+
+      const badge = document.createElement('span');
+      badge.className = 'inv-count';
+      badge.textContent = `x${qty}`;
+      card.appendChild(badge);
+
+      const iconCv = document.createElement('canvas');
+      iconCv.className = 'inv-icon-canvas';
+      iconCv.width = 116; iconCv.height = 116;
+      const ictx = iconCv.getContext('2d');
+      drawItemIcon(ictx, id, 58, 60, 1.85);
+      card.appendChild(iconCv);
+
+      const nameDiv = document.createElement('div');
+      nameDiv.className = 'shop-name';
+      nameDiv.textContent = it.name;
+      card.appendChild(nameDiv);
+
+      const subDiv = document.createElement('div');
+      subDiv.className = 'shop-sub';
+      subDiv.textContent = it.sub;
+      card.appendChild(subDiv);
+
+      const btn = document.createElement('button');
+      btn.className = 'inv-use-btn';
+      if (it.cat === 'food') btn.textContent = it.isDrink ? '🥤 Sip Now!' : '🍴 Eat Now!';
+      else if (id === 'headphones') btn.textContent = state.wearingHeadphones ? 'Take Off' : '🎧 Wear';
+      else if (it.cat === 'toy' && id !== 'toy_train' || id === 'anime_manga') btn.textContent = isEquipped ? 'Put Away' : '✨ Hold';
+      else btn.textContent = '✨ Use!';
+      btn.addEventListener('click', () => useInventoryItem(id));
+      card.appendChild(btn);
+
+      grid.appendChild(card);
+    });
+    wrap.appendChild(grid);
   }
 
   // =========================================================
@@ -1573,25 +1988,35 @@
   // =========================================================
   const SCENE_HOTSPOTS = {
     tiffany_house: [
-      { x: 215, y: 245, r: 105, label: '🛏️ Bounce on Spiderweb Canopy Bed!', run: () => { sfxBounce(); state.danceTimer = 1.2; addStars(1, 215, 220, '🌙'); showToast('🛏️ Boing! Tiffany’s goth canopy bed is super cozy!'); } },
-      { x: 640, y: 230, r: 110, label: '🎸 Jam on Electric Guitar & Synth!', run: () => { sfxGuitar(); state.danceTimer = 1.5; addStars(2, 640, 210, '🎸'); showToast('🎸 Rocking out in Tiffany’s Purple Jam Studio!'); } },
-      { x: 235, y: 615, r: 105, label: '🍪 Grab FREE Moon Cookies & Punch!', run: () => { sfxSparkle(); addStars(1, 235, 595, '🍪'); showToast('🍪 Yum! FREE Moon Cookies & Purple Berry Punch!'); } },
-      { x: 1040, y: 610, r: 105, label: '🔥 Warm Up by the Purple Fireplace!', run: () => { sfxSparkle(); addStars(1, 1040, 590, '💜'); showToast('🔥 Cozy twilight glow in Tiffany’s Bat-Cat Lounge!'); } }
+      { x: 245, y: 280, r: 108, label: '🛏️ Bounce on Spiderweb Canopy Bed!', run: () => { sfxBounce(); state.danceTimer = 1.2; addStars(1, 245, 250, '🌙'); showToast('🛏️ Boing! Tiffany’s goth canopy bed is super cozy!'); } },
+      { x: 730, y: 270, r: 112, label: '🎸 Jam on Electric Guitar & Synth!', run: () => { sfxGuitar(); state.danceTimer = 1.5; addStars(2, 730, 240, '🎸'); showToast('🎸 Rocking out in Tiffany’s Purple Jam Studio!'); } },
+      { x: 1215, y: 270, r: 105, label: '🛋️ Relax on Velvet Bat-Cat Sofa!', run: () => { sfxSparkle(); addStars(1, 1215, 245, '💜'); showToast('🐈‍⬛ Lounging on Tiffany’s plush velvet sofa with Shadow!'); } },
+      { x: 240, y: 740, r: 110, label: '🍪 Eat Moon Cookies & Grab Punch!', run: () => { addItemToBag('berry_punch', 1, true); collectShopFood('moon_cookie', 240, 710, '🍪 Munching Moon Cookies! (+1 Cookie & +1 Purple Berry Punch saved in 🎒 Bag!)'); } },
+      { x: 1205, y: 720, r: 110, label: '🔥 Warm Up by the Purple Fireplace!', run: () => { sfxSparkle(); addStars(1, 1205, 690, '🔥'); showToast('🔥 Cozy twilight fire in Tiffany’s Stone Hearth Parlor!'); } }
     ],
     lilly_house: [
-      { x: 220, y: 245, r: 105, label: '☁️ Jump on Fluffy Cloud Bed!', run: () => { sfxBounce(); state.danceTimer = 1.2; addStars(1, 220, 220, '☁️'); showToast('☁️ Floating on Lilly’s dreamy cloud bed!'); } },
-      { x: 660, y: 260, r: 110, label: '🎵 Sing at Living Room Karaoke!', run: () => { sfxSparkle(); state.danceTimer = 1.8; addStars(2, 660, 240, '🎵'); showToast('🎵 La la la! Cozy living-room karaoke party!'); } },
-      { x: 1070, y: 265, r: 105, label: '🧁 Eat FREE Rainbow Cupcakes!', run: () => { sfxSparkle(); addStars(1, 1070, 245, '🧁'); showToast('🧁 Sweet! FREE Rainbow Cupcakes & Warm Cocoa!'); } },
-      { x: 1070, y: 620, r: 105, label: '🌸 Water the Sunroom Flowers!', run: () => { sfxSparkle(); addStars(2, 1070, 600, '🌸'); showToast('🌸 The anime sunroom blossoms sparkle brightly!'); } }
+      { x: 245, y: 280, r: 108, label: '☁️ Jump on Fluffy Cloud Bed!', run: () => { sfxBounce(); state.danceTimer = 1.2; addStars(1, 245, 250, '☁️'); showToast('☁️ Bouncing on Lilly’s dreamy cloud bed!'); } },
+      { x: 730, y: 275, r: 112, label: '🎵 Sing at Living Room Karaoke!', run: () => { sfxSparkle(); state.danceTimer = 1.8; addStars(2, 730, 245, '🎵'); showToast('🎵 La la la! Cozy living-room karaoke party!'); } },
+      { x: 1205, y: 295, r: 112, label: '🧁 Eat Cupcakes & Grab Warm Cocoa!', run: () => { addItemToBag('warm_cocoa', 1, true); collectShopFood('rainbow_cupcake', 1205, 265, '🧁 Yummy Rainbow Cupcake! (+1 Cupcake & +1 Warm Cocoa saved in 🎒 Bag!)'); } },
+      { x: 255, y: 730, r: 112, label: '🎨 Sketch Doodle Art & Stickers!', run: () => { collectShopGear('glitter_stickers', 255, 700, '🎨 Sketched cute hearts & grabbed Glitter Art Stickers into 🎒 Bag!'); } },
+      { x: 1205, y: 730, r: 112, label: '🌸 Water the Sunroom Flowers!', run: () => { sfxSparkle(); addStars(2, 1205, 700, '🌸'); showToast('🌸 The sunroom sunflowers & cherry blossoms sparkle brightly!'); } }
     ],
     mall: [
-      { x: 230, y: 230, r: 110, label: '🍦 FREE Gelato & Ice Cream!', run: () => { sfxSparkle(); addStars(1, 230, 210, '🍦'); showToast('🍦 FREE Rainbow Swirl Gelato for everyone!'); } },
-      { x: 710, y: 225, r: 115, label: '🧋 FREE Sakura Boba Cafe!', run: () => { sfxSparkle(); addStars(1, 710, 205, '🧋'); showToast('🧋 FREE Strawberry Boba & Pastel Macarons!'); } },
-      { x: 1190, y: 230, r: 110, label: '🎮 FREE Anime Claw Arcade!', run: () => { sfxSparkle(); addStars(2, 1190, 210, '🧸'); showToast('🧸 You won a GIANT anime cat plushie — FREE!'); } },
-      { x: 230, y: 640, r: 110, label: '📚 FREE Manga & Plushie Shop!', run: () => { sfxSparkle(); addStars(1, 230, 620, '📚'); showToast('📚 Picked up cute anime manga & star stickers — FREE!'); } },
-      { x: 710, y: 500, r: 110, label: '⛲ Make a Wish at Crystal Fountain!', run: () => { sfxSparkle(); addStars(2, 710, 480, '✨'); showToast('⛲ Crystal Mall Fountain sparkles with joy!'); } },
-      { x: 1190, y: 640, r: 110, label: '📸 FREE Purikura Photo Booth!', run: () => { sfxSparkle(); state.danceTimer = 1.5; addStars(2, 1190, 620, '📸'); showToast('📸 *FLASH!* Sparkly anime sticker photo printed FREE!'); } },
-      { x: 1360, y: 450, r: 95, label: '👗 Walk into Free Clothing Store!', run: () => enterScene('boutique') }
+      // North Wing (5 Detailed Shops)
+      { x: 240, y: 360, r: 115, label: '🍦 Grab FREE Rainbow Swirl Gelato!', run: () => collectShopFood('rainbow_gelato', 240, 320, '🍦 Eating FREE Rainbow Swirl Gelato! (+1 saved in 🎒 Bag!)') },
+      { x: 680, y: 360, r: 115, label: '🧋 Grab FREE Sakura Boba & Macarons!', run: () => { addItemToBag('pastel_macaron', 1, true); collectShopFood('sakura_boba', 680, 320, '🧋 Sipping Sakura Boba! (+1 Boba & +1 Pastel Macaron in 🎒 Bag!)'); } },
+      { x: 1120, y: 360, r: 115, label: '🍕 Grab FREE Food Court Star Pizza!', run: () => { addItemToBag('berry_punch', 1, true); collectShopFood('star_pizza', 1120, 320, '🍕 Chomping hot Cheesy Star Pizza! (+1 Pizza & +1 Punch in 🎒 Bag!)'); } },
+      { x: 1560, y: 360, r: 115, label: '🎮 Win FREE Giant Cat Plushie!', run: () => collectShopGear('cat_plush', 1560, 320, '🧸 Claw Machine Win! Giant Cat Plushie added to your 🎒 Bag!') },
+      { x: 2000, y: 360, r: 115, label: '🐰 Grab FREE Rainbow Bunny Plush!', run: () => collectShopGear('bunny_plush', 2000, 320, '🐰 Snagged a FREE Rainbow Bunny Plush into your 🎒 Bag!') },
+      // Central Grand Plaza
+      { x: 1160, y: 585, r: 125, label: '⛲ Make a Wish at Crystal Fountain!', run: () => { sfxSparkle(); addStars(2, 1160, 560, '✨'); showToast('⛲ The Two-Tier Crystal Heart Fountain shimmers with magic!'); } },
+      // South Wing (4 Detailed Shops)
+      { x: 300, y: 830, r: 115, label: '📚 Grab FREE Anime Manga & Stickers!', run: () => { addItemToBag('glitter_stickers', 1, true); collectShopGear('anime_manga', 300, 800, '📚 Picked up FREE Anime Manga & Glitter Stickers into 🎒 Bag!'); } },
+      { x: 800, y: 830, r: 115, label: '🎧 Grab FREE Pastel Headphones!', run: () => collectShopGear('headphones', 800, 800, '🎧 Picked up FREE Pastel Headphones! Open 🎒 Bag to wear them!') },
+      { x: 1520, y: 830, r: 115, label: '☁️ Grab FREE Cotton Candy Cloud!', run: () => collectShopFood('cotton_candy', 1520, 800, '☁️ Fluffy Cotton Candy Cloud! (+1 saved in 🎒 Bag!)') },
+      { x: 1980, y: 830, r: 115, label: '📸 Take FREE Purikura Sticker Photo!', run: () => { state.danceTimer = 1.5; collectShopGear('purikura_photo', 1980, 800, '📸 *FLASH!* Sister Purikura Photo saved into your 🎒 Bag!'); } },
+      // East Wing Connector
+      { x: 2280, y: 585, r: 110, label: '👗 Walk into Free Clothing Store!', run: () => enterScene('boutique') }
     ],
     boutique: [
       { x: 560, y: 310, r: 155, label: '👗 Open FREE Dress-Up Studio!', run: () => openBoutique(state.activeSister) },
@@ -1604,24 +2029,24 @@
       { x: 1050, y: 270, r: 135, label: '🎤 Sing on Performing Stage!', run: openSingGame }
     ],
     walmart: [
-      { x: 250, y: 250, r: 115, label: '🧸 Grab FREE Walmart Toys & Plushies!', run: () => { sfxSparkle(); addStars(2, 250, 230, '🧸'); showToast('🛒 Grabbed awesome FREE toys at Walmart!'); } },
-      { x: 630, y: 250, r: 115, label: '🎧 Grab FREE Headphones & Games!', run: () => { sfxSparkle(); addStars(2, 630, 230, '🎮'); showToast('🎮 Picked up FREE pastel headphones & games at Walmart!'); } },
-      { x: 1010, y: 250, r: 115, label: '🍩 Grab FREE Walmart Bakery Donuts!', run: () => { sfxSparkle(); addStars(1, 1010, 230, '🍩'); showToast('🍩 Yum! FREE frosted donuts from Walmart Bakery!'); } }
+      { x: 250, y: 250, r: 115, label: '🚂 Grab FREE Walmart Toy Express!', run: () => collectShopGear('toy_train', 250, 230, '🛒 Grabbed FREE Toy Express Train into your 🎒 Bag!') },
+      { x: 630, y: 250, r: 115, label: '🎧 Grab FREE Pastel Headphones!', run: () => collectShopGear('headphones', 630, 230, '🎧 Picked up FREE Pastel Headphones into your 🎒 Bag!') },
+      { x: 1010, y: 250, r: 115, label: '🍩 Grab FREE Walmart Bakery Donuts!', run: () => collectShopFood('frosted_donut', 1010, 230, '🍩 Munching a FREE Frosted Donut! (+1 saved in 🎒 Bag!)') }
     ],
     target: [
-      { x: 250, y: 250, r: 115, label: '☕ Grab FREE Target Cafe Cocoa!', run: () => { sfxSparkle(); addStars(1, 250, 230, '☕'); showToast('🎯 Sipping FREE iced cocoa & cake pops at Target!'); } },
-      { x: 620, y: 250, r: 115, label: '🎀 Grab FREE Cute Room Decor!', run: () => { sfxSparkle(); addStars(2, 620, 230, '🛋️'); showToast('🎯 Picked up FREE starry pillows & fairy lights at Target!'); } },
-      { x: 990, y: 250, r: 115, label: '🐶 Grab FREE Bullseye Plushies!', run: () => { sfxSparkle(); addStars(2, 990, 230, '🎯'); showToast('🎯 Snagged a super cute FREE Target plushie!'); } }
+      { x: 250, y: 250, r: 115, label: '🧋 Grab FREE Target Iced Cocoa!', run: () => collectShopFood('iced_cocoa', 250, 230, '🎯 Sipping FREE Target Iced Cocoa! (+1 saved in 🎒 Bag!)') },
+      { x: 620, y: 250, r: 115, label: '✨ Grab FREE Starry Fairy Lights!', run: () => collectShopGear('fairy_lights', 620, 230, '🎯 Picked up FREE Starry Fairy Lights into your 🎒 Bag!') },
+      { x: 990, y: 250, r: 115, label: '🐶 Grab FREE Bullseye Plushie!', run: () => collectShopGear('bullseye_plush', 990, 230, '🎯 Snagged a super cute FREE Bullseye Plushie into your 🎒 Bag!') }
     ],
     hannaford: [
-      { x: 250, y: 250, r: 115, label: '🍓 Pick FREE Fresh Strawberries!', run: () => { sfxSparkle(); addStars(1, 250, 230, '🍓'); showToast('🍓 Fresh FREE strawberries & peaches at Hannaford!'); } },
-      { x: 620, y: 250, r: 115, label: '🎂 Grab FREE Hannaford Bakery Cake!', run: () => { sfxSparkle(); addStars(2, 620, 230, '🎂'); showToast('🎂 Got a FREE rainbow sprinkle cake from Hannaford Bakery!'); } },
-      { x: 990, y: 250, r: 115, label: '🍦 Grab FREE Ice Cream & Snacks!', run: () => { sfxSparkle(); addStars(1, 990, 230, '🍦'); showToast('🍦 Loaded up on FREE ice cream bars at Hannaford!'); } }
+      { x: 250, y: 250, r: 115, label: '🍓 Pick FREE Fresh Strawberries!', run: () => collectShopFood('strawberries', 250, 230, '🍓 Eating juicy FREE Strawberries! (+1 saved in 🎒 Bag!)') },
+      { x: 620, y: 250, r: 115, label: '🎂 Grab FREE Sprinkle Cake Slice!', run: () => collectShopFood('sprinkle_cake', 620, 230, '🎂 Eating FREE Rainbow Sprinkle Cake! (+1 saved in 🎒 Bag!)') },
+      { x: 990, y: 250, r: 115, label: '🍨 Grab FREE Star Ice Cream Bar!', run: () => collectShopFood('ice_cream_bar', 990, 230, '🍨 Eating a FREE Star Ice Cream Bar! (+1 saved in 🎒 Bag!)') }
     ],
     dollar_store: [
-      { x: 240, y: 250, r: 115, label: '🎈 Grab FREE Party Balloons!', run: () => { sfxSparkle(); addStars(2, 240, 230, '🎈'); showToast('🎈 Got a bunch of FREE star balloons at the Dollar Store!'); } },
-      { x: 560, y: 250, r: 115, label: '🍬 Grab FREE Candy & Gummies!', run: () => { sfxSparkle(); addStars(1, 560, 230, '🍬'); showToast('🍬 Sweet! FREE rainbow candy from the Dollar Store!'); } },
-      { x: 880, y: 250, r: 115, label: '🎨 Grab FREE Stickers & Crafts!', run: () => { sfxSparkle(); addStars(2, 880, 230, '✨'); showToast('🎨 Grabbed FREE glitter stickers & markers!'); } }
+      { x: 240, y: 250, r: 115, label: '🎈 Grab FREE Star Party Balloons!', run: () => collectShopGear('party_balloons', 240, 230, '🎈 Grabbed FREE Star Party Balloons! Open 🎒 Bag to release them!') },
+      { x: 560, y: 250, r: 115, label: '🍬 Grab FREE Rainbow Gummies!', run: () => collectShopFood('rainbow_candy', 560, 230, '🍬 Sweet! Eating FREE Rainbow Gummies! (+1 saved in 🎒 Bag!)') },
+      { x: 880, y: 250, r: 115, label: '🎨 Grab FREE Glitter Art Stickers!', run: () => collectShopGear('glitter_stickers', 880, 230, '🎨 Grabbed FREE Glitter Art Stickers into your 🎒 Bag!') }
     ]
   };
 
@@ -1702,6 +2127,50 @@
     }
 
     if (state.danceTimer > 0) state.danceTimer = Math.max(0, state.danceTimer - dt);
+    if (state.fairyLightsTimer > 0) state.fairyLightsTimer = Math.max(0, state.fairyLightsTimer - dt);
+
+    // Eating / Sipping Animation Timeline (3 chomp/sip stages!)
+    if (state.eatAnim) {
+      state.eatAnim.elapsed += dt;
+      const stage = Math.min(2, Math.floor((state.eatAnim.elapsed / state.eatAnim.duration) * 3));
+      if (stage > state.eatAnim.lastStage) {
+        state.eatAnim.lastStage = stage;
+        const item = ITEM_CATALOG[state.eatAnim.itemId];
+        const ch = sisters[state.eatAnim.charId] || getPlayer();
+        if (item) {
+          if (item.isDrink) sfxSip(); else sfxChomp();
+          spawnEatBurst(ch.x, ch.y, item, stage);
+        }
+      }
+      if (state.eatAnim.elapsed >= state.eatAnim.duration) {
+        state.eatAnim = null;
+      }
+    }
+
+    // Crumb / Sprinkle / Sparkle physics & Floating Balloons
+    for (let i = state.crumbs.length - 1; i >= 0; i--) {
+      const cr = state.crumbs[i];
+      cr.x += cr.vx * dt;
+      cr.y += cr.vy * dt;
+      cr.vy += (cr.gravity || 0) * dt;
+      cr.life -= dt;
+      if (cr.life <= 0) state.crumbs.splice(i, 1);
+    }
+    for (let i = state.balloons.length - 1; i >= 0; i--) {
+      const bl = state.balloons[i];
+      bl.phase += dt * 3;
+      bl.y += bl.vy * dt;
+      bl.x += Math.sin(bl.phase) * 18 * dt;
+      bl.life -= dt;
+      if (bl.life <= 0) state.balloons.splice(i, 1);
+    }
+    if (state.wearingHeadphones && Math.random() < dt * 2.2) {
+      const p = getPlayer();
+      state.particles.push({
+        x: p.x + (Math.random() - 0.5) * 26, y: p.y - 115,
+        vx: (Math.random() - 0.5) * 22, vy: -32, life: 0.9, emoji: Math.random() > 0.5 ? '♪' : '♫'
+      });
+    }
 
     // Drifting sakura petals
     PETALS.forEach(pt => {
@@ -2414,6 +2883,260 @@
     ctx.restore();
   }
 
+  // =========================================================
+  // HAND-DRAWN FOOD, DRINK & ITEM VISUALS (With Bite & Sip Stages!)
+  // =========================================================
+  function drawFoodItem(c, itemId, biteStage = 0, x = 0, y = 0, sc = 1) {
+    const shrink = biteStage === 0 ? 1 : (biteStage === 1 ? 0.86 : 0.72);
+    const fillFrac = Math.max(0.22, 1 - biteStage * 0.34);
+    c.save();
+    c.translate(x, y);
+    c.scale(sc, sc);
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+
+    if (itemId === 'moon_cookie') {
+      c.scale(shrink, shrink);
+      c.fillStyle = '#4f2878'; c.strokeStyle = INK; c.lineWidth = 2;
+      c.beginPath(); c.arc(0, 0, 12, biteStage > 0 ? 0.65 : 0, Math.PI * 2 - (biteStage > 0 ? 0.45 : 0));
+      if (biteStage > 0) c.lineTo(4, -1);
+      c.closePath(); c.fill(); c.stroke();
+      // Yellow crescent moon icing
+      c.fillStyle = '#f3d53b';
+      c.beginPath(); c.arc(-2, 0, 5.5, 0.4, Math.PI * 1.85); c.arc(0.5, -0.5, 4.2, Math.PI * 1.85, 0.4, true); c.fill();
+      c.fillStyle = '#e2ccff';
+      c.beginPath(); c.arc(4, -5, 1.4, 0, Math.PI * 2); c.arc(-6, 5, 1.3, 0, Math.PI * 2); c.fill();
+    } else if (itemId === 'berry_punch' || itemId === 'sakura_boba' || itemId === 'iced_cocoa') {
+      const liq = itemId === 'berry_punch' ? '#8d58bd' : (itemId === 'sakura_boba' ? '#f9a8d4' : '#7c4a26');
+      const straw = itemId === 'berry_punch' ? '#f3d53b' : (itemId === 'sakura_boba' ? '#ec4899' : '#e86335');
+      // Straw
+      c.strokeStyle = INK; c.lineWidth = 5;
+      c.beginPath(); c.moveTo(2, -10); c.lineTo(6, -18); c.stroke();
+      c.strokeStyle = straw; c.lineWidth = 2.6;
+      c.beginPath(); c.moveTo(2, -10); c.lineTo(6, -18); c.stroke();
+      // Cup outline
+      c.fillStyle = 'rgba(255,255,255,0.82)'; c.strokeStyle = INK; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(-9, -10); c.lineTo(9, -10); c.lineTo(7, 12); c.lineTo(-7, 12); c.closePath(); c.fill();
+      // Lowering liquid level
+      const topY = 11 - 19 * fillFrac;
+      c.save(); c.clip();
+      c.fillStyle = liq; c.fillRect(-10, topY, 20, 24);
+      if (itemId === 'sakura_boba') {
+        c.fillStyle = '#241432';
+        [-4, 0, 4, -2, 2].forEach((bx, i) => { c.beginPath(); c.arc(bx, 9.5 - (i > 2 ? 3 : 0), 1.8, 0, Math.PI * 2); c.fill(); });
+      }
+      if (itemId === 'iced_cocoa') {
+        c.fillStyle = '#fff'; c.beginPath(); c.arc(-3, topY + 2, 3.5, 0, Math.PI * 2); c.arc(2.5, topY + 2, 3.5, 0, Math.PI * 2); c.arc(0, topY - 1, 3.8, 0, Math.PI * 2); c.fill();
+      }
+      c.restore();
+      c.beginPath(); c.moveTo(-9, -10); c.lineTo(9, -10); c.lineTo(7, 12); c.lineTo(-7, 12); c.closePath(); c.stroke();
+      // Lid rim
+      drawRR(-10.5, -12.5, 21, 3.8, 2, '#fff', INK, 1.7, c);
+    } else if (itemId === 'warm_cocoa') {
+      // Cozy sky-blue mug with handle & cloud marshmallows!
+      c.strokeStyle = INK; c.lineWidth = 4.2;
+      c.beginPath(); c.arc(9, 1, 5, -Math.PI * 0.45, Math.PI * 0.45); c.stroke();
+      c.strokeStyle = '#7ec8f2'; c.lineWidth = 2;
+      c.beginPath(); c.arc(9, 1, 5, -Math.PI * 0.45, Math.PI * 0.45); c.stroke();
+      drawRR(-9, -8, 18, 19, 4, '#7ec8f2', INK, 2, c);
+      c.fillStyle = '#6b3e26';
+      c.beginPath(); c.ellipse(0, -6.5 + biteStage * 1.4, 7.5, 3, 0, 0, Math.PI * 2); c.fill();
+      if (biteStage < 2) {
+        c.fillStyle = '#fff';
+        c.beginPath(); c.arc(-2.5, -7.2, 2.3, 0, Math.PI * 2); c.arc(2.2, -6.8, 2.1, 0, Math.PI * 2); c.fill();
+      }
+      // Steam wisps
+      c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 1.6;
+      const st = Math.sin(performance.now() / 260) * 2;
+      c.beginPath(); c.moveTo(-3, -12); c.quadraticCurveTo(-5 + st, -16, -2, -20); c.moveTo(3, -12); c.quadraticCurveTo(5 - st, -16, 2, -20); c.stroke();
+    } else if (itemId === 'rainbow_cupcake') {
+      c.scale(shrink, shrink);
+      // Fluted wrapper
+      c.fillStyle = '#f3d53b'; c.strokeStyle = INK; c.lineWidth = 1.9;
+      c.beginPath(); c.moveTo(-9, 0); c.lineTo(9, 0); c.lineTo(6.5, 11); c.lineTo(-6.5, 11); c.closePath(); c.fill(); c.stroke();
+      // Rainbow frosting swirls
+      const tiers = 3 - biteStage;
+      const fCols = ['#39a4de', '#f39221', '#e86335'];
+      for (let i = 0; i < Math.max(1, tiers); i++) {
+        c.fillStyle = fCols[i];
+        c.beginPath(); c.ellipse(0, -2 - i * 4.2, 10 - i * 2.4, 4.4, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      }
+      if (biteStage === 0) { c.fillStyle = '#e86335'; c.beginPath(); c.arc(0, -14, 2.5, 0, Math.PI * 2); c.fill(); c.stroke(); }
+    } else if (itemId === 'rainbow_gelato') {
+      // Crispy waffle cone
+      c.fillStyle = '#e5a95e'; c.strokeStyle = INK; c.lineWidth = 1.9;
+      c.beginPath(); c.moveTo(-7.5, -1); c.lineTo(7.5, -1); c.lineTo(0, 14); c.closePath(); c.fill(); c.stroke();
+      // Stacked scoops (3 -> 2 -> 1 as you eat!)
+      const scoops = [
+        { y: -4.5, col: '#44b856' },
+        { y: -10.5, col: '#f3d53b' },
+        { y: -16, col: '#f472b6' }
+      ];
+      for (let i = 0; i < 3 - biteStage; i++) {
+        c.fillStyle = scoops[i].col;
+        c.beginPath(); c.arc(0, scoops[i].y, 6.8 - i * 0.6, 0, Math.PI * 2); c.fill(); c.stroke();
+      }
+    } else if (itemId === 'pastel_macaron') {
+      c.scale(shrink, shrink);
+      drawRR(-10, -7, 20, 6.5, 4, '#fbd1c3', INK, 1.8, c);
+      drawRR(-9.5, -1.5, 19, 4, 2, '#f3d53b', INK, 1.4, c);
+      drawRR(-10, 2, 20, 6.5, 4, '#98e0a8', INK, 1.8, c);
+    } else if (itemId === 'star_pizza') {
+      c.scale(shrink, shrink);
+      c.fillStyle = '#f3d53b'; c.strokeStyle = INK; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(-11, -9); c.lineTo(11, -9); c.lineTo(0, 12 - biteStage * 4); c.closePath(); c.fill(); c.stroke();
+      // Puffy crust
+      drawRR(-12, -12, 24, 5, 3, '#d98a3c', INK, 1.9, c);
+      // Pepperonis
+      c.fillStyle = '#e86335';
+      c.beginPath(); c.arc(-3.5, -3.5, 2.5, 0, Math.PI * 2); c.arc(3.8, -2, 2.3, 0, Math.PI * 2); c.fill();
+      if (biteStage < 2) { c.beginPath(); c.arc(0, 3.5, 2.2, 0, Math.PI * 2); c.fill(); }
+    } else if (itemId === 'cotton_candy') {
+      c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 1.8;
+      c.beginPath(); c.moveTo(-3.5, 2); c.lineTo(3.5, 2); c.lineTo(0, 15); c.closePath(); c.fill(); c.stroke();
+      const r = 10.5 * shrink;
+      c.fillStyle = '#f9a8d4';
+      c.beginPath(); c.arc(-4 * shrink, -5, r * 0.72, 0, Math.PI * 2); c.arc(4.5 * shrink, -4.5, r * 0.7, 0, Math.PI * 2); c.arc(0, -10.5 * shrink, r * 0.78, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#bae6fd';
+      c.beginPath(); c.arc(2.5 * shrink, -9 * shrink, r * 0.42, 0, Math.PI * 2); c.fill();
+    } else if (itemId === 'frosted_donut') {
+      c.scale(shrink, shrink);
+      c.fillStyle = '#e8b068'; c.strokeStyle = INK; c.lineWidth = 2;
+      c.beginPath(); c.arc(0, 0, 12, biteStage > 0 ? 0.7 : 0, Math.PI * 2 - (biteStage > 0 ? 0.45 : 0));
+      if (biteStage > 0) c.lineTo(4, 0);
+      c.closePath(); c.fill(); c.stroke();
+      // Pink icing
+      c.fillStyle = '#f472b6';
+      c.beginPath(); c.arc(0, 0, 9.6, biteStage > 0 ? 0.75 : 0, Math.PI * 2 - (biteStage > 0 ? 0.5 : 0));
+      if (biteStage > 0) c.lineTo(3.5, 0);
+      c.closePath(); c.fill();
+      // Donut hole
+      c.fillStyle = '#eefafd';
+      c.beginPath(); c.arc(0, 0, 3.6, 0, Math.PI * 2); c.fill(); c.stroke();
+      // Rainbow sprinkles
+      [['#f3d53b', -5, -5], ['#39a4de', 2, -6], ['#44b856', -6, 4], ['#fff', 0, 6.5]].forEach(([col, sx, sy]) => {
+        c.fillStyle = col; c.fillRect(sx, sy, 3.2, 1.5);
+      });
+    } else if (itemId === 'strawberries') {
+      c.scale(shrink, shrink);
+      c.fillStyle = '#e86335'; c.strokeStyle = INK; c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(0, 12 - biteStage * 3.5);
+      c.bezierCurveTo(-11, 4, -10, -8, 0, -8);
+      c.bezierCurveTo(10, -8, 11, 4, 0, 12 - biteStage * 3.5);
+      c.closePath(); c.fill(); c.stroke();
+      // Green leaf crown
+      c.fillStyle = '#44b856';
+      c.beginPath(); c.moveTo(-7, -7); c.lineTo(0, -12); c.lineTo(7, -7); c.lineTo(0, -5); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#f3d53b';
+      [[-3, -2], [3, -2], [0, 2], [-2.5, 5], [2.5, 5]].forEach(([sx, sy]) => {
+        if (sy < 10 - biteStage * 3.5) { c.beginPath(); c.arc(sx, sy, 1, 0, Math.PI * 2); c.fill(); }
+      });
+    } else if (itemId === 'sprinkle_cake') {
+      c.scale(shrink, shrink);
+      c.fillStyle = '#fff8e7'; c.strokeStyle = INK; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(-11, -3); c.lineTo(11, -3); c.lineTo(11, 10); c.lineTo(-11, 10); c.closePath(); c.fill(); c.stroke();
+      // Pink jam layer & top frosting
+      c.fillStyle = '#f472b6'; c.fillRect(-10, 3, 20, 3);
+      c.fillStyle = '#7ec8f2';
+      c.beginPath(); c.moveTo(-12, -3); c.lineTo(0, -11); c.lineTo(12, -3); c.closePath(); c.fill(); c.stroke();
+      if (biteStage === 0) { c.fillStyle = '#e86335'; c.beginPath(); c.arc(0, -11, 2.8, 0, Math.PI * 2); c.fill(); c.stroke(); }
+    } else if (itemId === 'ice_cream_bar') {
+      // Wooden stick
+      drawRR(-2.5, 4, 5, 11, 2, '#d99a5b', INK, 1.6, c);
+      // Chilly bar shrinking from top!
+      const topY = -12 + biteStage * 4.5;
+      drawRR(-8.5, topY, 17, 17 - biteStage * 4.5, 5, '#39a4de', INK, 2, c);
+      c.fillStyle = '#f3d53b';
+      c.fillRect(-6, topY + 4, 12, 3);
+    } else {
+      // rainbow_candy
+      c.scale(shrink, shrink);
+      c.fillStyle = '#f39221'; c.strokeStyle = INK; c.lineWidth = 1.8;
+      c.beginPath(); c.moveTo(-15, -5); c.lineTo(-8, 0); c.lineTo(-15, 5); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(15, -5); c.lineTo(8, 0); c.lineTo(15, 5); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#44b856';
+      c.beginPath(); c.ellipse(0, 0, 9.5, 6.8, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.strokeStyle = '#f3d53b'; c.lineWidth = 2.4;
+      c.beginPath(); c.moveTo(-4, -5); c.lineTo(-1, 5); c.moveTo(2, -5); c.lineTo(5, 5); c.stroke();
+    }
+    c.restore();
+  }
+
+  // Hand-Drawn Sketchbook Icon Renderer for ALL 25 Inventory Items!
+  function drawItemIcon(c, itemId, x, y, sc = 1) {
+    const it = ITEM_CATALOG[itemId];
+    if (!it) return;
+    if (it.cat === 'food') {
+      drawFoodItem(c, itemId, 0, x, y, sc);
+      return;
+    }
+    c.save();
+    c.translate(x, y);
+    c.scale(sc, sc);
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    if (itemId === 'cat_plush' || itemId === 'bunny_plush' || itemId === 'bullseye_plush') {
+      const col = itemId === 'cat_plush' ? '#4a266e' : (itemId === 'bunny_plush' ? '#fbd1db' : '#fff');
+      c.fillStyle = col; c.strokeStyle = INK; c.lineWidth = 1.9;
+      // Plush body & head
+      c.beginPath(); c.ellipse(0, 7, 9, 7.5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.arc(0, -4, 9.5, 0, Math.PI * 2); c.fill(); c.stroke();
+      if (itemId === 'cat_plush') {
+        c.beginPath(); c.moveTo(-8, -10); c.lineTo(-9, -18); c.lineTo(-2, -12); c.moveTo(8, -10); c.lineTo(9, -18); c.lineTo(2, -12); c.fill(); c.stroke();
+      } else if (itemId === 'bunny_plush') {
+        drawRR(-7, -22, 5, 13, 2.5, col, INK, 1.7, c);
+        drawRR(2, -22, 5, 13, 2.5, col, INK, 1.7, c);
+      } else {
+        drawRR(-12, -9, 5, 9, 2.5, '#e86335', INK, 1.6, c);
+        drawRR(7, -9, 5, 9, 2.5, '#e86335', INK, 1.6, c);
+        c.strokeStyle = '#e86335'; c.lineWidth = 2.2;
+        c.beginPath(); c.arc(-3.5, -5, 3.6, 0, Math.PI * 2); c.stroke();
+      }
+      c.fillStyle = itemId === 'cat_plush' ? '#f3d53b' : INK;
+      c.beginPath(); c.arc(-3.5, -5, 1.7, 0, Math.PI * 2); c.arc(3.5, -5, 1.7, 0, Math.PI * 2); c.fill();
+    } else if (itemId === 'headphones') {
+      c.strokeStyle = INK; c.lineWidth = 5.5;
+      c.beginPath(); c.arc(0, 1, 11, Math.PI, Math.PI * 2); c.stroke();
+      c.strokeStyle = '#39a4de'; c.lineWidth = 2.8;
+      c.beginPath(); c.arc(0, 1, 11, Math.PI, Math.PI * 2); c.stroke();
+      drawRR(-15, -2, 6.5, 12, 3, '#f3d53b', INK, 1.8, c);
+      drawRR(8.5, -2, 6.5, 12, 3, '#f3d53b', INK, 1.8, c);
+    } else if (itemId === 'anime_manga') {
+      drawRR(-12, -10, 12, 19, 2, '#eefafd', INK, 1.8, c);
+      drawRR(0, -10, 12, 19, 2, '#fff7cf', INK, 1.8, c);
+      drawSketchStar(c, -6, -1, 4, '#7c49a8', true, 0.2);
+      drawSketchHeart(c, 6, -1, 4.5, '#e86335', 0.1);
+    } else if (itemId === 'purikura_photo') {
+      drawRR(-12, -13, 24, 26, 3, '#fff', INK, 2, c);
+      drawRR(-9.5, -10.5, 19, 15, 2, '#dcf6ff', INK, 1.4, c);
+      drawSketchStar(c, -4, -3, 4.5, '#7c49a8', true, 0);
+      drawSketchHeart(c, 4, -3, 4.5, '#f39221', 0.1);
+    } else if (itemId === 'party_balloons') {
+      [[-6, -3, '#2c82c9'], [5, -6, '#f39221'], [0, 1, '#44b856']].forEach(([bx, by, col]) => {
+        c.strokeStyle = INK; c.lineWidth = 1.3;
+        c.beginPath(); c.moveTo(bx, by + 7); c.lineTo(0, 16); c.stroke();
+        c.fillStyle = col; c.lineWidth = 1.7;
+        c.beginPath(); c.ellipse(bx, by, 6, 7.5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      });
+    } else if (itemId === 'fairy_lights') {
+      c.strokeStyle = INK; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(-13, -4); c.quadraticCurveTo(0, 6, 13, -4); c.stroke();
+      drawSketchStar(c, -9, -1, 5, '#f3d53b', true, 0);
+      drawSketchStar(c, 0, 3, 6, '#39a4de', true, 0.2);
+      drawSketchStar(c, 9, -1, 5, '#f39221', true, -0.2);
+    } else if (itemId === 'toy_train') {
+      drawRR(-12, -5, 24, 12, 3, '#2c82c9', INK, 1.8, c);
+      drawRR(-10, -12, 9, 8, 2, '#f39221', INK, 1.7, c);
+      drawRR(4, -11, 5, 7, 1.5, '#f3d53b', INK, 1.6, c);
+      [-7, 6].forEach(wx => { c.fillStyle = '#18121f'; c.beginPath(); c.arc(wx, 9, 3.8, 0, Math.PI * 2); c.fill(); });
+    } else {
+      drawSketchHeart(c, -6, 2, 7.5, '#f39221', -0.2);
+      drawSketchStar(c, 6, -4, 7.5, '#7c49a8', true, 0.2);
+    }
+    c.restore();
+  }
+
   // Custom Blackletter Gothic "S" Emblem for Tiffany's Purple Sweater!
   function drawGothicS(c, x, y, sc = 1) {
     c.save();
@@ -2861,51 +3584,66 @@
     c.fill();
     c.stroke();
 
+    const isEating = !staticPose && state.eatAnim && state.eatAnim.charId === ch.id;
+    const eatPhase = isEating ? state.eatAnim.elapsed : 0;
+    const eatChomp = isEating ? Math.sin(eatPhase * 11) : 0;
+
     // -----------------------------------------
     // 7. EXPRESSIVE LARGE ANIME EYES, BLUSH, GLASSES & SMILE
     // -----------------------------------------
     const eyeCol = ch.eyes || '#4d6b80';
-    [-6.2, 6.2].forEach((ex, idx) => {
-      const side = idx === 0 ? -1 : 1;
-      // Sclera
-      c.fillStyle = '#ffffff';
-      c.beginPath(); c.ellipse(ex, -89.5, 4.4, 4.8, 0, 0, Math.PI * 2); c.fill();
-      // Gradient-shaded Anime Iris
-      const ig = c.createLinearGradient(ex, -93.5, ex, -85.5);
-      ig.addColorStop(0, '#2a1f36');
-      ig.addColorStop(0.42, eyeCol);
-      ig.addColorStop(1, isLilly ? '#9ed4cc' : '#b2a1cf');
-      c.fillStyle = ig;
-      c.beginPath(); c.ellipse(ex + dir * 0.35, -89.2, 3.25, 4.1, 0, 0, Math.PI * 2); c.fill();
-      // Pupil
-      c.fillStyle = '#18121f';
-      c.beginPath(); c.ellipse(ex + dir * 0.35, -89.2, 1.5, 2.0, 0, 0, Math.PI * 2); c.fill();
-      // Crisp Winged Upper Eyelash
-      c.strokeStyle = INK; c.lineWidth = 2.25; c.lineCap = 'round';
-      c.beginPath();
-      c.moveTo(ex - side * 4.4, -90.6);
-      c.quadraticCurveTo(ex, -95.2, ex + side * 4.9, -91.4);
-      c.stroke();
-      // Subtle lower lash arc
-      c.lineWidth = 1.05;
-      c.beginPath(); c.arc(ex, -89.2, 4.1, Math.PI * 0.25, Math.PI * 0.75); c.stroke();
-      // Twin Bright Anime Catchlights
-      c.fillStyle = '#ffffff';
-      c.beginPath(); c.arc(ex - 1.2, -91.2, 1.45, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.arc(ex + 1.3, -87.4, 0.85, 0, Math.PI * 2); c.fill();
-    });
+    if (isEating) {
+      // Adorable happy curved ^ ^ anime joy eyes while eating/sipping!
+      c.strokeStyle = INK; c.lineWidth = 2.4; c.lineCap = 'round';
+      [-6.2, 6.2].forEach(ex => {
+        c.beginPath();
+        c.moveTo(ex - 4.2, -88.2);
+        c.quadraticCurveTo(ex, -94.2, ex + 4.2, -88.2);
+        c.stroke();
+      });
+    } else {
+      [-6.2, 6.2].forEach((ex, idx) => {
+        const side = idx === 0 ? -1 : 1;
+        // Sclera
+        c.fillStyle = '#ffffff';
+        c.beginPath(); c.ellipse(ex, -89.5, 4.4, 4.8, 0, 0, Math.PI * 2); c.fill();
+        // Gradient-shaded Anime Iris
+        const ig = c.createLinearGradient(ex, -93.5, ex, -85.5);
+        ig.addColorStop(0, '#2a1f36');
+        ig.addColorStop(0.42, eyeCol);
+        ig.addColorStop(1, isLilly ? '#9ed4cc' : '#b2a1cf');
+        c.fillStyle = ig;
+        c.beginPath(); c.ellipse(ex + dir * 0.35, -89.2, 3.25, 4.1, 0, 0, Math.PI * 2); c.fill();
+        // Pupil
+        c.fillStyle = '#18121f';
+        c.beginPath(); c.ellipse(ex + dir * 0.35, -89.2, 1.5, 2.0, 0, 0, Math.PI * 2); c.fill();
+        // Crisp Winged Upper Eyelash
+        c.strokeStyle = INK; c.lineWidth = 2.25; c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(ex - side * 4.4, -90.6);
+        c.quadraticCurveTo(ex, -95.2, ex + side * 4.9, -91.4);
+        c.stroke();
+        // Subtle lower lash arc
+        c.lineWidth = 1.05;
+        c.beginPath(); c.arc(ex, -89.2, 4.1, Math.PI * 0.25, Math.PI * 0.75); c.stroke();
+        // Twin Bright Anime Catchlights
+        c.fillStyle = '#ffffff';
+        c.beginPath(); c.arc(ex - 1.2, -91.2, 1.45, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(ex + 1.3, -87.4, 0.85, 0, Math.PI * 2); c.fill();
+      });
+    }
 
     // Delicate anime nose dot
     c.fillStyle = 'rgba(60, 42, 54, 0.45)';
     c.beginPath(); c.arc(0.4, -84.6, 0.75, 0, Math.PI * 2); c.fill();
 
-    // Colored-pencil rosy cheek blush (especially warm on Lilly!)
-    if (!ch.glasses) {
+    // Colored-pencil rosy cheek blush (extra warm when happily eating!)
+    if (!ch.glasses || isEating) {
       c.save();
-      c.fillStyle = 'rgba(244, 138, 146, 0.32)';
+      c.fillStyle = isEating ? 'rgba(244, 114, 152, 0.48)' : 'rgba(244, 138, 146, 0.32)';
       c.beginPath();
-      c.ellipse(-10.2, -84.5, 3.5, 1.9, 0, 0, Math.PI * 2);
-      c.ellipse(10.2, -84.5, 3.5, 1.9, 0, 0, Math.PI * 2);
+      c.ellipse(-10.2, -84.5, 3.8, 2.1, 0, 0, Math.PI * 2);
+      c.ellipse(10.2, -84.5, 3.8, 2.1, 0, 0, Math.PI * 2);
       c.fill();
       c.strokeStyle = 'rgba(232, 99, 85, 0.55)'; c.lineWidth = 1;
       [-11.5, -9.5, 9.5, 11.5].forEach(bx => {
@@ -2914,9 +3652,15 @@
       c.restore();
     }
 
-    // Mouth: Tiffany's cool calm expression vs Lilly's bright happy smile!
+    // Mouth: Animated Chewing/Sipping Mouth OR Tiffany's cool expression vs Lilly's bright smile!
     c.strokeStyle = '#332438'; c.lineWidth = 1.45; c.lineCap = 'round';
-    if (isTiffany && !dance && pomPose < 0) {
+    if (isEating) {
+      const openH = Math.max(0.8, (eatChomp + 1) * 2.1);
+      c.fillStyle = '#e8636f';
+      c.beginPath();
+      c.ellipse(0, -81.0, 2.9, openH, 0, 0, Math.PI * 2);
+      c.fill(); c.stroke();
+    } else if (isTiffany && !dance && pomPose < 0) {
       c.beginPath(); c.moveTo(-2.3, -81.2); c.quadraticCurveTo(0, -80.4, 2.3, -81.4); c.stroke();
     } else {
       c.beginPath(); c.arc(0, -82.4, 3.2, 0.16 * Math.PI, 0.84 * Math.PI); c.stroke();
@@ -3078,6 +3822,46 @@
     } else if (ch.accId === 'bunny_ears') {
       drawRR(-11, -128, 7, 20, 3.5, '#fbd1db', INK, 1.7, c);
       drawRR(4, -128, 7, 20, 3.5, '#fbd1db', INK, 1.7, c);
+    }
+
+    // -----------------------------------------
+    // 10. EQUIPPED INVENTORY GEAR & LIVE FOOD EATING VISUALS!
+    // -----------------------------------------
+    const isPlayerChar = !staticPose && isSister && ch.id === state.activeSister;
+    if (isPlayerChar && state.wearingHeadphones) {
+      c.save();
+      c.strokeStyle = INK; c.lineWidth = 5.4;
+      c.beginPath(); c.arc(0, -96, 18.5, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
+      c.strokeStyle = '#39a4de'; c.lineWidth = 2.8;
+      c.beginPath(); c.arc(0, -96, 18.5, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
+      drawRR(-21, -96, 6, 12, 3, '#f3d53b', INK, 1.6, c);
+      drawRR(15, -96, 6, 12, 3, '#f3d53b', INK, 1.6, c);
+      c.restore();
+    }
+    if (isPlayerChar && state.heldItem && !isEating) {
+      const bobItem = Math.sin(now / 260) * 1.8;
+      drawItemIcon(c, state.heldItem, 19, -52 + bobItem, 0.92);
+    }
+    if (isSister && !staticPose && state.fairyLightsTimer > 0) {
+      for (let i = 0; i < 6; i++) {
+        const a = now / 450 + (i * Math.PI * 2) / 6;
+        const fx = Math.cos(a) * 30;
+        const fy = -64 + Math.sin(a * 1.5) * 24;
+        drawSketchStar(c, fx, fy, 4.5, DOODLE_COLORS[i % DOODLE_COLORS.length], true, a);
+      }
+    }
+    if (isEating) {
+      const eatItem = ITEM_CATALOG[state.eatAnim.itemId];
+      const stage = Math.min(2, Math.floor((state.eatAnim.elapsed / state.eatAnim.duration) * 3));
+      const bringClose = Math.abs(Math.sin(state.eatAnim.elapsed * 5.6));
+      const fx = 10 - bringClose * 4.5;
+      const fy = -70 - bringClose * 8.5;
+      c.save();
+      c.translate(fx, fy);
+      if (eatItem && eatItem.isDrink) c.rotate(-0.22 * bringClose);
+      else c.rotate(-0.14 + Math.sin(state.eatAnim.elapsed * 11) * 0.12);
+      drawFoodItem(c, state.eatAnim.itemId, stage, 0, 0, 0.96);
+      c.restore();
     }
 
     // Name tag — Hand-inked sketchbook pill
@@ -3665,8 +4449,11 @@
     ctx.restore();
     drawRR(0, 0, rm.w, rm.h, 24, null, INK, 4.5);
 
-    // Live Concept-Art Windows along Back Wall!
-    [160, rm.w - 280].forEach(wx => {
+    // Live Concept-Art Windows along Back Wall! (Extra skylight windows for wide rooms like the Grand Mall!)
+    const winXs = rm.w > 1800
+      ? [110, 470, 810, rm.w - 934, rm.w - 594, rm.w - 234]
+      : [160, rm.w - 280];
+    winXs.forEach(wx => {
       ctx.save();
       ctx.beginPath(); ctx.roundRect(wx, 22, 124, 74, 12); ctx.clip();
       drawAnimeSky(wx, 22, 124, 74, false);
@@ -3684,124 +4471,792 @@
     ctx.fillText(title, rm.w / 2, 39.5);
   }
 
+  // =========================================================
+  // ARCHITECTURAL & FURNITURE HELPERS FOR HOUSES & GRAND MALL
+  // =========================================================
+  function drawPlankFloor(x, y, w, h, baseCol, lineCol, plankH = 26) {
+    drawRR(x, y, w, h, 14, baseCol, null);
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 14); ctx.clip();
+    ctx.strokeStyle = lineCol; ctx.lineWidth = 1.4;
+    for (let py = y + plankH; py < y + h; py += plankH) {
+      ctx.beginPath(); ctx.moveTo(x, py); ctx.lineTo(x + w, py); ctx.stroke();
+      const offset = ((Math.floor((py - y) / plankH)) % 2) * 55;
+      for (let px = x + 65 + offset; px < x + w; px += 120) {
+        ctx.beginPath(); ctx.moveTo(px, py - plankH); ctx.lineTo(px, py); ctx.stroke();
+      }
+    }
+    ctx.restore();
+    drawRR(x, y, w, h, 14, null, INK, 2.6);
+  }
+
+  function drawTileFloor(x, y, w, h, colA, colB, tile = 32) {
+    drawRR(x, y, w, h, 14, colA, null);
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 14); ctx.clip();
+    ctx.fillStyle = colB;
+    for (let ty = y, r = 0; ty < y + h; ty += tile, r++) {
+      for (let tx = x, c = 0; tx < x + w; tx += tile, c++) {
+        if ((r + c) % 2 === 1) ctx.fillRect(tx, ty, tile, tile);
+      }
+    }
+    ctx.strokeStyle = 'rgba(24, 18, 31, 0.14)'; ctx.lineWidth = 1;
+    for (let ty = y; ty < y + h; ty += tile) { ctx.beginPath(); ctx.moveTo(x, ty); ctx.lineTo(x + w, ty); ctx.stroke(); }
+    for (let tx = x; tx < x + w; tx += tile) { ctx.beginPath(); ctx.moveTo(tx, y); ctx.lineTo(tx, y + h); ctx.stroke(); }
+    ctx.restore();
+    drawRR(x, y, w, h, 14, null, INK, 2.6);
+  }
+
+  function drawWallSegment(x, y, w, h, wallCol, trimCol) {
+    drawRR(x, y, w, h, 6, wallCol, INK, 2.6);
+    ctx.fillStyle = trimCol;
+    ctx.fillRect(x + 2, y + 2, w - 4, Math.min(7, h - 4));
+  }
+
+  function drawRoomLabel(x, y, text, dark = false) {
+    ctx.font = '700 13.5px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(text).width + 20;
+    drawRR(x - tw / 2, y - 13, tw, 26, 13, dark ? '#2d1a42' : '#fffef7', INK, 2.2);
+    ctx.fillStyle = dark ? '#f3e6ff' : INK;
+    ctx.fillText(text, x, y + 0.5);
+  }
+
   function renderInterior() {
     const rm = getRoomSize();
     const tex = getSketchTex();
+    const now = performance.now();
 
     if (state.scene === 'tiffany_house') {
-      drawInteriorShell(rm, '#3c2554', '#463754', '#7c49a8', "🌙 Tiffany's 4-Room Goth-Cute House", 'dark');
+      drawInteriorShell(rm, '#3c2554', '#392a4a', '#7c49a8', "🌙 Tiffany's 5-Room Goth-Cute Home", 'dark');
+      drawSpiderWeb(ctx, 4, 4, 150, 0.04, Math.PI * 0.48, 6, 5, 'rgba(18, 10, 26, 0.72)');
+      drawSpiderWeb(ctx, rm.w - 4, 4, 150, Math.PI * 0.52, Math.PI * 0.96, 6, 5, 'rgba(18, 10, 26, 0.72)');
+      drawGnarledBranch(ctx, 450, 6, 68, Math.PI * 0.56, 3, true, 11);
+      drawGnarledBranch(ctx, 1010, 6, 68, Math.PI * 0.44, 3, true, 17);
 
-      // Authentic Left-Panel Concept-Art Motifs: Spiderwebs & Hanging Gnarled Purple Branches!
-      drawSpiderWeb(ctx, 4, 4, 145, 0.04, Math.PI * 0.48, 6, 5, 'rgba(18, 10, 26, 0.72)');
-      drawSpiderWeb(ctx, rm.w - 4, 4, 145, Math.PI * 0.52, Math.PI * 0.96, 6, 5, 'rgba(18, 10, 26, 0.72)');
-      drawSpiderWeb(ctx, 4, rm.h - 4, 125, -Math.PI * 0.46, -0.04, 5, 4, 'rgba(18, 10, 26, 0.62)');
-      drawGnarledBranch(ctx, 410, 6, 72, Math.PI * 0.56, 3, true, 11);
-      drawGnarledBranch(ctx, 910, 6, 72, Math.PI * 0.44, 3, true, 17);
+      // 5 Conceptually Coherent Rooms + Central Entry Foyer
+      drawPlankFloor(24, 138, 444, 332, '#4a3166', 'rgba(24,14,38,0.34)', 26);         // 1. Moonlight Bedroom
+      drawPlankFloor(492, 138, 476, 332, '#352b54', 'rgba(20,14,34,0.34)', 26);        // 2. Purple Jam Studio
+      drawPlankFloor(992, 138, 444, 332, '#442861', 'rgba(24,14,38,0.34)', 26);        // 3. Bat-Cat Lounge
+      drawTileFloor(24, 582, 488, 344, '#36244a', '#483163', 34);                      // 4. Midnight Kitchen
+      drawPlankFloor(948, 582, 488, 344, '#472c59', 'rgba(24,14,38,0.34)', 26);        // 5. Twilight Fireplace Parlor
 
-      // 4 Varied Room Floor Zones
-      drawRR(24, 142, 400, 320, 16, 'rgba(72, 45, 104, 0.78)', INK, 3);
-      drawRR(448, 142, 420, 320, 16, 'rgba(54, 42, 88, 0.78)', INK, 3);
-      drawRR(892, 142, 404, 320, 16, 'rgba(62, 35, 92, 0.78)', INK, 3);
-      drawRR(24, 488, 520, 330, 16, 'rgba(50, 34, 74, 0.80)', INK, 3);
-      drawRR(780, 488, 516, 330, 16, 'rgba(68, 42, 98, 0.78)', INK, 3);
+      // Architectural Divider Walls with Wide Doorways!
+      drawWallSegment(470, 138, 20, 225, '#2b1a3d', '#7c49a8');
+      drawWallSegment(970, 138, 20, 225, '#2b1a3d', '#7c49a8');
+      drawWallSegment(24, 470, 165, 18, '#2b1a3d', '#7c49a8');
+      drawWallSegment(335, 470, 325, 18, '#2b1a3d', '#7c49a8');
+      drawWallSegment(805, 470, 325, 18, '#2b1a3d', '#7c49a8');
+      drawWallSegment(1275, 470, 161, 18, '#2b1a3d', '#7c49a8');
+      drawWallSegment(514, 582, 18, 125, '#2b1a3d', '#7c49a8');
+      drawWallSegment(514, 830, 18, 96, '#2b1a3d', '#7c49a8');
+      drawWallSegment(928, 582, 18, 125, '#2b1a3d', '#7c49a8');
+      drawWallSegment(928, 830, 18, 96, '#2b1a3d', '#7c49a8');
 
-      // Gothic "S" center rug in hallway!
-      ctx.fillStyle = '#361b52'; ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.ellipse(660, 620, 72, 42, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      drawGothicS(ctx, 660, 620, 2.2);
+      // Central Entry Foyer Runner Rug & Gothic "S" Crest + Coat Rack
+      drawRR(646, 566, 168, 320, 22, '#2d1747', INK, 2.8);
+      drawRR(658, 578, 144, 296, 16, '#432269', '#a87de0', 2);
+      drawGothicS(ctx, 730, 725, 2.5);
+      // Entry Coat Rack & Console
+      drawRR(552, 600, 68, 34, 8, '#361f4f', INK, 2.2);
+      ctx.fillStyle = '#f3d53b'; ctx.beginPath(); ctx.arc(586, 610, 5, 0, Math.PI * 2); ctx.fill();
+      drawRR(848, 600, 58, 34, 8, '#361f4f', INK, 2.2);
+      drawSketchStar(ctx, 877, 617, 9, '#a87de0', true, 0.2);
 
-      ctx.fillStyle = '#ecd8ff'; ctx.font = '700 15.5px Fredoka, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('🌙 Moonlight Bedroom', 224, 168);
-      ctx.fillText('🎸 Purple Jam Studio', 658, 168);
-      ctx.fillText('🐈‍⬛ Bat-Cat Lounge', 1094, 168);
-      ctx.fillText('🍪 Midnight Kitchen (FREE!)', 284, 516);
-      ctx.fillText('🔥 Twilight Fireplace Nook', 1038, 516);
+      // --- ROOM 1: MOONLIGHT BEDROOM ---
+      // Cat-ear purple bedroom rug
+      ctx.fillStyle = '#68399c'; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.ellipse(246, 392, 92, 46, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(190, 360); ctx.lineTo(175, 336); ctx.lineTo(212, 348); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(302, 360); ctx.lineTo(317, 336); ctx.lineTo(280, 348); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Four-Poster Spiderweb Canopy Bed
+      drawBox3D(145, 196, 180, 128, 16, '#2c1742', '#532d7c', '#361b52');
+      drawRR(154, 206, 162, 114, 10, '#6b38a3', INK, 2.2); // Mattress
+      drawRR(154, 250, 162, 70, 8, '#411f66', INK, 2.2);   // Folded goth quilt
+      drawRR(168, 212, 60, 30, 8, '#e9d5ff', INK, 2);      // Left pillow
+      drawRR(242, 212, 60, 30, 8, '#e9d5ff', INK, 2);      // Right pillow
+      // Yellow crescent moon accent on quilt
+      ctx.fillStyle = '#f3d53b';
+      ctx.beginPath(); ctx.arc(235, 286, 13, 0.4, Math.PI * 1.8); ctx.arc(241, 284, 10, Math.PI * 1.8, 0.4, true); ctx.fill();
+      // 4 Canopy corner posts & spiderweb drape
+      [[145, 192], [322, 192], [145, 322], [322, 322]].forEach(([px, py]) => {
+        drawRR(px - 5, py - 14, 10, 22, 3, '#1e1030', INK, 2);
+      });
+      drawSpiderWeb(ctx, 146, 194, 52, 0.04, Math.PI * 0.48, 4, 3, 'rgba(235,215,255,0.6)');
+      // Nightstand + Glowing Amethyst Crystal Lamp
+      drawBox3D(64, 212, 58, 44, 18, '#5c318a', '#3b1e5c', '#26123d');
+      ctx.fillStyle = '#c084fc'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(93, 198); ctx.lineTo(106, 224); ctx.lineTo(80, 224); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Arched Gothic Vanity Mirror & Wardrobe
+      drawBox3D(356, 196, 86, 46, 20, '#6e3d9c', '#3d205e', '#26123d');
+      ctx.fillStyle = '#d8e6f8'; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(399, 196, 24, Math.PI, Math.PI * 2); ctx.lineTo(423, 212); ctx.lineTo(375, 212); ctx.closePath(); ctx.fill(); ctx.stroke();
+      drawRoomLabel(246, 162, '🌙 Moonlight Bedroom', true);
 
-      // 2.5D Hand-Inked Goth-Cute Furniture
-      drawBox3D(115, 200, 195, 110, 26, '#8d58bd', '#532d7c', '#361b52');
-      drawSpiderWeb(ctx, 118, 204, 54, 0.05, Math.PI * 0.45, 4, 3, 'rgba(20,12,28,0.65)');
-      ctx.font = '32px sans-serif'; ctx.fillText('🕸️🛏️', 215, 255);
-      drawBox3D(550, 205, 180, 52, 24, '#7c49a8', '#2d1c45', '#1d122e');
-      ctx.font = '36px sans-serif'; ctx.fillText('🎸🎹', 640, 232);
-      drawBox3D(965, 200, 220, 74, 24, '#a87de0', '#5c318a', '#3e1d5e');
-      drawBox3D(140, 565, 190, 72, 26, '#9f6ad6', '#4d2875', '#32184d');
-      ctx.font = '30px sans-serif'; ctx.fillText('🍪🧃', 235, 608);
-      drawBox3D(945, 565, 185, 76, 26, '#8d58bd', '#361f4f', '#211330');
-      ctx.font = '32px sans-serif'; ctx.fillText('🔥💜', 1038, 610);
+      // --- ROOM 2: PURPLE JAM STUDIO ---
+      // Dark acoustic studio rug
+      drawRR(534, 290, 392, 148, 18, '#231c38', '#7c49a8', 2.8);
+      // Wall Gothic "S" Rock Banner & Concert Posters
+      drawRR(676, 152, 108, 42, 8, '#231036', INK, 2.2);
+      drawGothicS(ctx, 730, 173, 1.15);
+      // Keyboard Synthesizer on Stand
+      drawBox3D(628, 212, 204, 42, 20, '#1e1b33', '#362a52', '#1c152e');
+      drawRR(640, 218, 180, 24, 4, '#fff', INK, 1.8);
+      ctx.fillStyle = INK;
+      for (let kx = 650; kx < 812; kx += 16) ctx.fillRect(kx, 218, 8, 14);
+      // Twin-Speaker Rock Amplifier
+      drawBox3D(526, 196, 74, 56, 24, '#3a2c4f', '#221830', '#160f21');
+      ctx.fillStyle = '#140d1c'; ctx.strokeStyle = '#8d58bd'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(563, 232, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Hand-Drawn Purple Electric Guitar on Stand
+      ctx.save(); ctx.translate(888, 235); ctx.rotate(-0.22);
+      ctx.fillStyle = '#7c49a8'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(18, 24); ctx.lineTo(0, 12); ctx.lineTo(-18, 24); ctx.closePath(); ctx.fill(); ctx.stroke();
+      drawRR(-3.5, -42, 7, 36, 2, '#2d1c45', INK, 1.8);
+      ctx.restore();
+      // Vinyl Turntable Crate
+      drawBox3D(860, 326, 78, 46, 16, '#532d7c', '#2e1847', '#1d0f2e');
+      ctx.fillStyle = '#150f1c'; ctx.strokeStyle = '#a87de0'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(899, 348, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f3d53b'; ctx.beginPath(); ctx.arc(899, 348, 5, 0, Math.PI * 2); ctx.fill();
+      drawRoomLabel(730, 162, '🎸 Purple Jam Studio', true);
+
+      // --- ROOM 3: BAT-CAT LOUNGE (Shadow's Suite) ---
+      // Velvet Purple Tufted Sofa
+      drawBox3D(1038, 198, 224, 64, 22, '#7c49a8', '#532d7c', '#361b52');
+      drawRR(1050, 206, 200, 24, 8, '#68399c', INK, 2); // Sofa backrest
+      drawRR(1058, 232, 86, 28, 7, '#8d58bd', INK, 1.8);
+      drawRR(1154, 232, 86, 28, 7, '#8d58bd', INK, 1.8);
+      drawSketchStar(ctx, 1100, 244, 8, '#f3d53b', true, 0.15);
+      // Gothic Coffee Table with Tea Set
+      drawBox3D(1082, 304, 136, 52, 14, '#4c2c6b', '#2e1a42', '#1d102b');
+      ctx.fillStyle = '#e2ccff'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(1130, 324, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(1170, 326, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Multi-Tier Cat Tower for Shadow!
+      drawBox3D(1306, 210, 96, 86, 18, '#6b38a3', '#432269', '#2b1545');
+      drawRR(1322, 234, 14, 58, 4, '#ccb8a2', INK, 1.8); // Scratching post
+      drawRR(1366, 234, 14, 58, 4, '#ccb8a2', INK, 1.8);
+      drawRR(1312, 202, 84, 24, 10, '#a87de0', INK, 2.2); // Top plush perch
+      drawSketchStar(ctx, 1354, 250, 8, '#f3d53b', true, Math.sin(now / 400) * 0.25);
+      // Shadow's food & water bowls
+      ctx.fillStyle = '#c084fc'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.ellipse(1326, 366, 14, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#39a4de';
+      ctx.beginPath(); ctx.ellipse(1364, 366, 14, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      drawRoomLabel(1214, 162, '🐈‍⬛ Bat-Cat Lounge', true);
+
+      // --- ROOM 4: MIDNIGHT KITCHEN & DINING ---
+      // Kitchen Countertop + Sink + Oven
+      drawBox3D(46, 608, 250, 48, 24, '#6e4994', '#3d225c', '#26143b');
+      drawRR(70, 616, 62, 30, 6, '#b8d0e8', INK, 2); // Sink basin
+      drawRR(168, 614, 68, 34, 6, '#231630', INK, 2); // Stove top
+      ctx.fillStyle = '#a87de0'; ctx.beginPath(); ctx.arc(188, 630, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); // Bubbling punch pot!
+      // Tall Retro Purple Fridge with Star Magnets
+      drawBox3D(330, 598, 84, 58, 30, '#8d58bd', '#532d7c', '#361b52');
+      drawSketchStar(ctx, 364, 622, 7, '#f3d53b', true, 0.2);
+      drawSketchStar(ctx, 392, 638, 6, '#f472b6', true, -0.2);
+      // Dining Table with 2 Chairs, Moon Cookies & Berry Punch!
+      drawBox3D(112, 742, 42, 46, 10, '#68399c', '#3b1e5c', '#241138'); // Left chair
+      drawBox3D(348, 742, 42, 46, 10, '#68399c', '#3b1e5c', '#241138'); // Right chair
+      drawBox3D(168, 728, 166, 78, 18, '#7c49a8', '#46266b', '#2b1545');
+      // Plate of Moon Cookies + Berry Punch cup right on the table!
+      ctx.fillStyle = '#f3e6ff'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(228, 764, 24, 15, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      drawFoodItem(ctx, 'moon_cookie', 0, 224, 762, 0.85);
+      drawFoodItem(ctx, 'berry_punch', 0, 286, 760, 0.95);
+      drawRoomLabel(268, 606, '🍪 Midnight Kitchen (FREE!)', true);
+
+      // --- ROOM 5: TWILIGHT FIREPLACE PARLOR ---
+      // Crescent-moon hearth rug
+      ctx.fillStyle = '#361b52'; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.ellipse(1192, 785, 118, 60, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      drawSketchStar(ctx, 1142, 785, 11, '#a87de0', true, 0.15);
+      drawSketchStar(ctx, 1242, 785, 11, '#a87de0', true, -0.15);
+      // Stone Brick Fireplace with Animated Purple Twilight Flames!
+      drawBox3D(1096, 610, 192, 62, 34, '#6b5880', '#413552', '#292036');
+      drawRR(1136, 636, 112, 54, 14, '#181024', INK, 2.4);
+      const fl = Math.sin(now / 120) * 5;
+      ctx.fillStyle = '#a855f7';
+      ctx.beginPath(); ctx.moveTo(1164, 686); ctx.quadraticCurveTo(1192, 636 + fl, 1220, 686); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f3d53b';
+      ctx.beginPath(); ctx.moveTo(1176, 686); ctx.quadraticCurveTo(1192, 654 - fl * 0.7, 1208, 686); ctx.closePath(); ctx.fill();
+      // Mantel Candles
+      [1120, 1264].forEach(cx => {
+        drawRR(cx - 5, 594, 10, 20, 2, '#f5ecff', INK, 1.6);
+        ctx.fillStyle = '#f3d53b'; ctx.beginPath(); ctx.ellipse(cx, 589 + fl * 0.2, 4, 6, 0, 0, Math.PI * 2); ctx.fill();
+      });
+      // Two Plush Gothic Armchairs facing fireplace + Tall Bookcase
+      drawBox3D(1002, 742, 76, 66, 18, '#8d58bd', '#532d7c', '#361b52');
+      drawBox3D(1306, 742, 76, 66, 18, '#8d58bd', '#532d7c', '#361b52');
+      drawBox3D(1332, 608, 76, 54, 28, '#5c318a', '#32184d', '#1f0e30');
+      drawRoomLabel(1192, 604, '🔥 Twilight Fireplace Parlor', true);
     }
 
     if (state.scene === 'lilly_house') {
-      drawInteriorShell(rm, '#bfeafc', '#eefafd', '#f3d53b', "☁️ Lilly's 4-Room Doodle-Heart Cottage", 'paper');
+      drawInteriorShell(rm, '#bfeafc', '#f2fcff', '#f3d53b', "☁️ Lilly's 5-Room Doodle-Heart Cottage", 'paper');
+      drawSketchCloud(ctx, 410, 62, 0.65);
+      drawSketchCloud(ctx, 1050, 62, 0.65);
+      drawSketchHeart(ctx, 78, 62, 16, '#2c82c9', -0.15);
+      drawSketchHeart(ctx, rm.w - 78, 62, 16, '#f39221', 0.15);
 
-      // Authentic Right-Panel Concept-Art Motifs: Colored-Pencil Hearts, Sketched Clouds & Stars!
-      drawSketchCloud(ctx, 370, 62, 0.65);
-      drawSketchCloud(ctx, 945, 62, 0.65);
-      drawSketchHeart(ctx, 76, 62, 16, '#2c82c9', -0.15);
-      drawSketchHeart(ctx, rm.w - 76, 62, 16, '#f39221', 0.15);
+      // 5 Conceptually Coherent Rooms + Bright Entry Foyer
+      drawPlankFloor(24, 138, 444, 332, '#e4f7fe', 'rgba(96,142,184,0.22)', 26);       // 1. Fluffy Cloud Bedroom
+      drawPlankFloor(492, 138, 476, 332, '#fff9db', 'rgba(184,148,76,0.2)', 26);       // 2. Sunny Karaoke Living Room
+      drawTileFloor(992, 138, 444, 332, '#fff5e6', '#dcfce7', 32);                     // 3. Sweet Bakery Kitchen
+      drawPlankFloor(24, 582, 488, 344, '#eefafd', 'rgba(96,142,184,0.18)', 26);       // 4. Sunny Sketchbook Art Studio
+      drawTileFloor(948, 582, 488, 344, '#dcfce7', '#ecfdf5', 34);                     // 5. Sunroom Flower Conservatory
 
-      drawRR(24, 142, 400, 320, 16, 'rgba(218, 244, 254, 0.82)', INK, 2.8);
-      drawRR(448, 142, 420, 320, 16, 'rgba(255, 250, 214, 0.82)', INK, 2.8);
-      drawRR(892, 142, 404, 320, 16, 'rgba(255, 237, 216, 0.82)', INK, 2.8);
-      drawRR(780, 488, 516, 330, 16, 'rgba(220, 250, 228, 0.82)', INK, 2.8);
+      // Architectural Pastel Divider Walls with Wide Doorways!
+      drawWallSegment(470, 138, 20, 225, '#8ad6f5', '#f3d53b');
+      drawWallSegment(970, 138, 20, 225, '#8ad6f5', '#f3d53b');
+      drawWallSegment(24, 470, 165, 18, '#8ad6f5', '#f3d53b');
+      drawWallSegment(335, 470, 325, 18, '#8ad6f5', '#f3d53b');
+      drawWallSegment(805, 470, 325, 18, '#8ad6f5', '#f3d53b');
+      drawWallSegment(1275, 470, 161, 18, '#8ad6f5', '#f3d53b');
+      drawWallSegment(514, 582, 18, 125, '#8ad6f5', '#f3d53b');
+      drawWallSegment(514, 830, 18, 96, '#8ad6f5', '#f3d53b');
+      drawWallSegment(928, 582, 18, 125, '#8ad6f5', '#f3d53b');
+      drawWallSegment(928, 830, 18, 96, '#8ad6f5', '#f3d53b');
 
-      // Colored-pencil doodle hearts & clouds on Lilly's sketchbook floor!
-      drawSketchHeart(ctx, 180, 620, 24, '#2c82c9', -0.14);
-      drawSketchHeart(ctx, 340, 560, 20, '#f39221', 0.14);
-      drawSketchHeart(ctx, 490, 660, 22, '#49a34a', -0.1);
-      drawSketchHeart(ctx, 640, 595, 24, '#f2c929', 0.12);
-      drawSketchHeart(ctx, 290, 720, 20, '#e86335', -0.12);
-      drawSketchCloud(ctx, 420, 740, 0.9);
-      drawSketchStar(ctx, 565, 535, 13, '#8b6bb5', false, 0.2);
-      drawSketchStar(ctx, 135, 730, 12, '#f39221', false, -0.2);
+      // Bright Entry Foyer with Colored-Pencil Heart Welcome Runner!
+      drawRR(646, 566, 168, 320, 22, '#fff9db', INK, 2.8);
+      drawSketchHeart(ctx, 730, 645, 22, '#2c82c9', -0.12);
+      drawSketchHeart(ctx, 730, 725, 24, '#f39221', 0.12);
+      drawSketchHeart(ctx, 730, 805, 22, '#49a34a', -0.1);
+      drawSketchStar(ctx, 595, 650, 12, '#f2c929', false, 0.2);
+      drawSketchStar(ctx, 865, 650, 12, '#8b6bb5', false, -0.2);
 
-      ctx.fillStyle = INK; ctx.font = '700 15.5px Fredoka, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('☁️ Fluffy Cloud Bedroom', 224, 168);
-      ctx.fillText('💖 Sunny Karaoke Living Room', 658, 168);
-      ctx.fillText('🧁 Sweet Bakery Kitchen (FREE!)', 1094, 168);
-      ctx.fillText('🌸 Anime Sunroom Garden', 1038, 516);
+      // --- ROOM 1: FLUFFY CLOUD BEDROOM ---
+      // Lilly's signature Green/Yellow/Blue Striped Oval Rug!
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(246, 392, 102, 46, 0, 0, Math.PI * 2); ctx.clip();
+      ctx.fillStyle = '#44b856'; ctx.fillRect(140, 340, 72, 106);
+      ctx.fillStyle = '#f3d53b'; ctx.fillRect(212, 340, 68, 106);
+      ctx.fillStyle = '#39a4de'; ctx.fillRect(280, 340, 74, 106);
+      ctx.restore();
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.ellipse(246, 392, 102, 46, 0, 0, Math.PI * 2); ctx.stroke();
+      // Puffy Cloud-Headboard Bed
+      drawBox3D(145, 200, 180, 122, 16, '#fff', '#7ec8f2', '#39a4de');
+      drawSketchCloud(ctx, 235, 198, 1.35, '#85a4c2');
+      drawRR(154, 212, 162, 106, 10, '#eefafd', INK, 2.2);
+      drawRR(154, 254, 162, 64, 8, '#7ec8f2', INK, 2.2);
+      drawSketchHeart(ctx, 235, 286, 15, '#f3d53b', 0.08);
+      drawRR(168, 218, 58, 28, 8, '#fff7cf', INK, 1.9);
+      drawRR(244, 218, 58, 28, 8, '#fbd1c3', INK, 1.9);
+      // Nightstand + Daisy Lamp & Pastel Wardrobe
+      drawBox3D(64, 214, 58, 44, 18, '#fef08a', '#f39221', '#d97706');
+      ctx.fillStyle = '#f3d53b'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(93, 212, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      drawBox3D(356, 198, 84, 56, 24, '#ffffff', '#bae6fd', '#7ec8f2');
+      drawSketchHeart(ctx, 398, 238, 10, '#e86335', 0);
+      drawRoomLabel(246, 162, '☁️ Fluffy Cloud Bedroom', false);
 
-      drawBox3D(120, 200, 195, 108, 26, '#ffffff', '#94daf7', '#39a4de');
-      ctx.font = '34px sans-serif'; ctx.fillText('☁️💙', 220, 255);
-      drawBox3D(555, 210, 200, 68, 24, '#fff2a6', '#f39221', '#e86335');
-      ctx.font = '34px sans-serif'; ctx.fillText('🎵🎤', 658, 250);
-      drawBox3D(970, 205, 195, 76, 26, '#fef08a', '#f39221', '#d97706');
-      ctx.font = '34px sans-serif'; ctx.fillText('🧁☕', 1070, 250);
-      drawBox3D(955, 570, 220, 74, 22, '#bbf7d0', '#44b856', '#2c8a3e');
-      ctx.font = '34px sans-serif'; ctx.fillText('🌸🌷🌼', 1068, 615);
+      // --- ROOM 2: SUNNY KARAOKE LIVING ROOM ---
+      // Cozy sky-blue woven rug
+      drawRR(534, 294, 392, 144, 20, '#dcf6ff', INK, 2.6);
+      // Butter-Yellow Sofa with Colorful Heart Cushions
+      drawBox3D(556, 200, 216, 62, 20, '#fff2a6', '#f3d53b', '#eab308');
+      drawRR(568, 208, 192, 24, 8, '#fef08a', INK, 1.9);
+      drawSketchHeart(ctx, 608, 242, 10, '#2c82c9', -0.14);
+      drawSketchHeart(ctx, 664, 242, 10, '#44b856', 0.1);
+      drawSketchHeart(ctx, 720, 242, 10, '#e86335', -0.1);
+      // Cloud Coffee Table
+      drawSketchCloud(ctx, 664, 336, 1.25, '#85a4c2');
+      // Karaoke TV & Speaker Stand
+      drawBox3D(812, 198, 124, 58, 22, '#94daf7', '#39a4de', '#2c82c9');
+      drawRR(824, 206, 100, 38, 6, '#1e293b', INK, 2);
+      ctx.fillStyle = '#f3d53b'; ctx.font = '700 13px Fredoka, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('♪ KARAOKE ♪', 874, 226);
+      // Biscuit's Cozy Puppy Bed & Chew Bone!
+      ctx.fillStyle = '#fbd1c3'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(868, 378, 42, 26, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fffef7'; ctx.beginPath(); ctx.ellipse(868, 378, 28, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      drawRoomLabel(730, 162, '💖 Sunny Karaoke Living Room', false);
+
+      // --- ROOM 3: SWEET BAKERY KITCHEN & BREAKFAST NOOK ---
+      // Pastel Sky-Blue Countertop + Sink + Baking Oven
+      drawBox3D(1014, 198, 250, 48, 22, '#ffffff', '#7ec8f2', '#39a4de');
+      drawRR(1036, 206, 62, 28, 6, '#bae6fd', INK, 1.9);
+      drawRR(1148, 204, 72, 32, 6, '#f39221', INK, 2);
+      // Retro Sky-Blue Fridge Covered in Heart & Cloud Doodles!
+      drawBox3D(1306, 192, 92, 58, 28, '#dcf6ff', '#8ad6f5', '#39a4de');
+      drawSketchHeart(ctx, 1340, 218, 8, '#e86335', -0.15);
+      drawSketchHeart(ctx, 1372, 232, 8, '#44b856', 0.15);
+      drawSketchCloud(ctx, 1352, 256, 0.36);
+      // Round Breakfast Table with 2 Chairs, Rainbow Cupcakes & Warm Cocoa!
+      drawBox3D(1058, 336, 42, 44, 10, '#fff2a6', '#f39221', '#d97706');
+      drawBox3D(1284, 336, 42, 44, 10, '#fff2a6', '#f39221', '#d97706');
+      ctx.fillStyle = '#fffef7'; ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.ellipse(1192, 358, 72, 44, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      drawFoodItem(ctx, 'rainbow_cupcake', 0, 1168, 354, 1.0);
+      drawFoodItem(ctx, 'warm_cocoa', 0, 1218, 356, 0.95);
+      drawRoomLabel(1214, 162, '🧁 Sweet Bakery Kitchen (FREE!)', false);
+
+      // --- ROOM 4: SUNNY SKETCHBOOK ART & CRAFT STUDIO ---
+      // Hand-drawn doodle carpet
+      drawRR(66, 736, 386, 152, 22, '#fffef7', INK, 2.5);
+      drawSketchHeart(ctx, 148, 812, 20, '#2c82c9', -0.15);
+      drawSketchHeart(ctx, 372, 812, 20, '#49a34a', 0.15);
+      drawSketchCloud(ctx, 258, 812, 0.85);
+      // Wooden Artist Easel holding a Mini Split Concept-Art Painting!
+      ctx.strokeStyle = '#9a6439'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(132, 622); ctx.lineTo(104, 724); ctx.moveTo(132, 622); ctx.lineTo(160, 724); ctx.stroke();
+      drawRR(94, 626, 76, 62, 6, '#fff', INK, 2.4);
+      drawConceptBackdrop(ctx, 98, 630, 68, 54, 'split');
+      // Craft Desk loaded with Sketchbooks & Colored Pencils!
+      drawBox3D(206, 622, 184, 66, 18, '#fff5db', '#f39221', '#d97706');
+      drawRR(226, 634, 72, 42, 4, '#fff', INK, 1.8);
+      drawSketchHeart(ctx, 262, 655, 11, '#e86335', 0.1);
+      // Colored pencil jar
+      drawRR(328, 636, 26, 32, 6, '#bae6fd', INK, 1.8);
+      ['#2c82c9', '#f39221', '#44b856', '#f2c929'].forEach((col, i) => {
+        ctx.strokeStyle = col; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(333 + i * 5.5, 636); ctx.lineTo(331 + i * 6, 620); ctx.stroke();
+      });
+      // Fluffy Cloud Beanbag Chair
+      drawSketchCloud(ctx, 434, 682, 0.92, '#7c49a8');
+      drawRoomLabel(268, 606, '🎨 Sunny Sketchbook Art Studio', false);
+
+      // --- ROOM 5: SUNROOM FLOWER CONSERVATORY ---
+      // Soft Diagonal Glass Skylight Sunbeams
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 250, 196, 0.34)';
+      ctx.beginPath(); ctx.moveTo(960, 582); ctx.lineTo(1140, 582); ctx.lineTo(1040, 926); ctx.lineTo(948, 926); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(1200, 582); ctx.lineTo(1370, 582); ctx.lineTo(1270, 926); ctx.lineTo(1110, 926); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      // Two Raised Wooden Flower Beds bursting with Hand-Drawn Blossoms!
+      [
+        { bx: 990, by: 642, bw: 180, bh: 74 },
+        { bx: 1218, by: 642, bw: 180, bh: 74 }
+      ].forEach((bed, bi) => {
+        drawBox3D(bed.bx, bed.by, bed.bw, bed.bh, 16, '#70492e', '#9a6439', '#6e4526');
+        for (let fi = 0; fi < 5; fi++) {
+          const fx = bed.bx + 24 + fi * 33;
+          const fy = bed.by + 28 + (fi % 2) * 20;
+          const col = ['#f3d53b', '#f472b6', '#39a4de', '#f39221', '#a87de0'][(fi + bi * 2) % 5];
+          ctx.fillStyle = '#44b856'; ctx.fillRect(fx - 2, fy, 4, 16);
+          ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+          for (let p = 0; p < 5; p++) {
+            const a = (p * Math.PI * 2) / 5;
+            ctx.beginPath(); ctx.arc(fx + Math.cos(a) * 6, fy + Math.sin(a) * 6, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
+          ctx.fillStyle = '#f3d53b'; ctx.beginPath(); ctx.arc(fx, fy, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      });
+      // Wicker Garden Bench & Pastel Watering Can
+      drawBox3D(1096, 804, 196, 48, 16, '#fde68a', '#d99a5b', '#a8723c');
+      drawRR(1022, 812, 34, 26, 6, '#39a4de', INK, 2);
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(1056, 824); ctx.lineTo(1074, 812); ctx.stroke();
+      // Fluttering Conservatory Butterflies!
+      for (let bi = 0; bi < 2; bi++) {
+        const bx = 1120 + bi * 155 + Math.sin(now / 520 + bi * 2) * 32;
+        const by = 710 + Math.cos(now / 420 + bi) * 18;
+        const flap = 5 + Math.abs(Math.sin(now / 90 + bi)) * 5;
+        ctx.fillStyle = bi === 0 ? '#f3d53b' : '#39a4de'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.ellipse(bx - 5, by, flap, 6, -0.3, 0, Math.PI * 2); ctx.ellipse(bx + 5, by, flap, 6, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      drawRoomLabel(1192, 604, '🌸 Sunroom Flower Conservatory', false);
     }
 
     if (state.scene === 'mall') {
-      drawInteriorShell(rm, '#e86335', '#f5fcff', '#f3d53b', '🛍️ Starlight Grand Mall — 6 FREE Shops & Arcade!', 'paper');
-      ctx.fillStyle = 'rgba(57, 164, 222, 0.08)';
-      for (let x = 30; x < rm.w - 30; x += 90) ctx.fillRect(x, 140, 45, rm.h - 180);
+      drawInteriorShell(rm, '#e86335', '#f7fcff', '#f3d53b', '🛍️ Starlight Grand Mall — 9 FREE Shops, Food Court & Arcade!', 'paper');
 
-      drawBox3D(90, 165, 280, 115, 26, '#bae6fd', '#39a4de', '#2c82c9');
-      ctx.font = '36px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🍦🍨', 230, 228);
-      ctx.fillStyle = '#fff'; ctx.font = '700 13.5px Fredoka, sans-serif'; ctx.fillText('FREE Gelato Parlor', 230, 278);
+      // 1. Terrazzo Diamond-Tile Concourse Floor
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(8, 132, rm.w - 16, rm.h - 140, 18); ctx.clip();
+      ctx.fillStyle = '#f5fbff';
+      ctx.fillRect(8, 132, rm.w - 16, rm.h - 140);
+      const tileS = 68;
+      for (let ty = 132, r = 0; ty < rm.h - 8; ty += tileS, r++) {
+        for (let tx = 8, c = 0; tx < rm.w - 8; tx += tileS, c++) {
+          if ((r + c) % 2 === 0) {
+            ctx.fillStyle = 'rgba(138, 214, 245, 0.14)';
+            ctx.fillRect(tx, ty, tileS, tileS);
+          }
+          // Subtle pastel terrazzo diamond inlay at intersections
+          if ((r + c) % 4 === 0) {
+            ctx.fillStyle = 'rgba(243, 213, 59, 0.24)';
+            ctx.beginPath();
+            ctx.moveTo(tx + tileS / 2, ty + 6);
+            ctx.lineTo(tx + tileS / 2 + 6, ty + 12);
+            ctx.lineTo(tx + tileS / 2, ty + 18);
+            ctx.lineTo(tx + tileS / 2 - 6, ty + 12);
+            ctx.closePath(); ctx.fill();
+          }
+        }
+      }
+      ctx.restore();
 
-      drawBox3D(570, 165, 280, 115, 26, '#e9d5ff', '#7c49a8', '#532d7c');
-      ctx.font = '36px sans-serif'; ctx.fillText('🧋🍡', 710, 228);
-      ctx.fillStyle = '#fff'; ctx.font = '700 13.5px Fredoka, sans-serif'; ctx.fillText('FREE Sakura Boba Cafe', 710, 278);
+      // 2. Second-Floor Mezzanine Balcony Railing & Hanging Colored-Pencil Bunting Pennants
+      ctx.fillStyle = 'rgba(255, 254, 247, 0.88)';
+      ctx.fillRect(14, 102, rm.w - 28, 24);
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(14, 102); ctx.lineTo(rm.w - 14, 102); ctx.moveTo(14, 126); ctx.lineTo(rm.w - 14, 126); ctx.stroke();
+      for (let rx = 28; rx < rm.w - 20; rx += 32) {
+        ctx.beginPath(); ctx.moveTo(rx, 102); ctx.lineTo(rx, 126); ctx.stroke();
+      }
+      // Draped festive bunting flags across the grand mall ceiling
+      for (let seg = 0; seg < 6; seg++) {
+        const sx0 = 60 + seg * 380;
+        const sx1 = sx0 + 340;
+        ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(sx0, 104); ctx.quadraticCurveTo((sx0 + sx1) / 2, 136, sx1, 104); ctx.stroke();
+        for (let fi = 1; fi <= 5; fi++) {
+          const t = fi / 6;
+          const fx = sx0 + (sx1 - sx0) * t;
+          const fy = 104 + Math.sin(t * Math.PI) * 18;
+          ctx.fillStyle = DOODLE_COLORS[(seg + fi) % DOODLE_COLORS.length];
+          ctx.beginPath(); ctx.moveTo(fx - 8, fy); ctx.lineTo(fx + 8, fy); ctx.lineTo(fx, fy + 16); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+      }
 
-      drawBox3D(1050, 165, 280, 115, 26, '#fef08a', '#f39221', '#d97706');
-      ctx.font = '36px sans-serif'; ctx.fillText('🎮🧸', 1190, 228);
-      ctx.fillStyle = '#fff'; ctx.font = '700 13.5px Fredoka, sans-serif'; ctx.fillText('FREE Anime Claw Arcade', 1190, 278);
+      // 3. Grand Promenade Carpet Runner (West -> Fountain -> East Wing Boutique) + South Entrance Carpet
+      drawRR(84, 492, 2145, 186, 32, '#fff9db', INK, 2.8);
+      drawRR(98, 506, 2117, 158, 24, '#e6f7ff', '#39a4de', 2.2);
+      // South entry carpet runner linking Exit Mat to Central Plaza
+      drawRR(1092, 668, 176, 444, 16, '#fff9db', INK, 2.6);
+      drawRR(1106, 668, 148, 434, 10, '#e6f7ff', '#39a4de', 2);
+      // Decorative hand-drawn carpet stars along the grand walkway
+      [210, 360, 910, 1410, 1960, 2120].forEach((sx, i) => {
+        drawSketchStar(ctx, sx, 585, 15, i % 2 === 0 ? '#f39221' : '#7c49a8', false, (i % 2 ? 0.15 : -0.15));
+      });
+      // Wing floor badges
+      drawRoomLabel(215, 526, '✨ West Promenade', false);
+      drawRoomLabel(2095, 526, '✨ East Wing & Boutique →', false);
 
-      drawBox3D(90, 575, 280, 115, 26, '#dcfce7', '#44b856', '#2e8f3e');
-      ctx.font = '36px sans-serif'; ctx.fillText('📚✨', 230, 638);
-      ctx.fillStyle = '#fff'; ctx.font = '700 13.5px Fredoka, sans-serif'; ctx.fillText('FREE Manga & Plush Shop', 230, 688);
+      // 4. Twin Animated Escalators tucked cleanly between North Wing shops!
+      [432, 1752].forEach((ex, ei) => {
+        drawBox3D(ex, 134, 56, 178, 12, '#cbd5e1', '#64748b', '#334155');
+        drawRR(ex + 8, 140, 40, 164, 4, '#475569', INK, 2);
+        const stepOff = ((now / 45) * (ei === 0 ? -1 : 1)) % 14;
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+        for (let sy = 148 + (stepOff < 0 ? stepOff + 14 : stepOff); sy < 300; sy += 14) {
+          ctx.beginPath(); ctx.moveTo(ex + 10, sy); ctx.lineTo(ex + 46, sy); ctx.stroke();
+        }
+        // Moving glass handrails
+        drawRR(ex + 2, 136, 7, 172, 3, '#39a4de', INK, 1.8);
+        drawRR(ex + 47, 136, 7, 172, 3, '#39a4de', INK, 1.8);
+        ctx.fillStyle = '#f3d53b'; ctx.font = '700 10px Fredoka, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(ei === 0 ? '▲ UP' : '▼ DN', ex + 28, 326);
+      });
+      // Potted Indoor Palms between middle North Wing shops
+      [882, 1322].forEach(px => {
+        drawBox3D(px, 240, 36, 36, 10, '#f39221', '#c2690c', '#9a4f06');
+        ctx.fillStyle = '#44b856'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+        for (let a = 0; a < 6; a++) {
+          const ang = (a / 6) * Math.PI * 2;
+          ctx.beginPath(); ctx.ellipse(px + 18 + Math.cos(ang) * 14, 246 + Math.sin(ang) * 10, 11, 5.5, ang, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      });
 
-      drawBox3D(1050, 575, 280, 115, 26, '#fbd1c3', '#e86335', '#c2410c');
-      ctx.font = '36px sans-serif'; ctx.fillText('📸💖', 1190, 638);
-      ctx.fillStyle = '#fff'; ctx.font = '700 13.5px Fredoka, sans-serif'; ctx.fillText('FREE Purikura Photo Booth', 1190, 688);
+      // 5. Detailed Hand-Inked Storefront Helper (supports North-facing and South-facing shops)
+      const drawMallStorefront = (x, y, w, h, cfg) => {
+        const isSouth = !!cfg.southWing;
+        // Main architectural box
+        drawBox3D(x, y, w, h, 18, cfg.wall, cfg.trim, cfg.dark);
 
-      ctx.fillStyle = '#8ad6f5'; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.arc(710, 490, 74, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      drawSketchHeart(ctx, 710, 490, 24, '#e86335', 0);
+        // Display Window interior
+        const winX = x + 16, winW = w - 32;
+        const winY = isSouth ? y + 48 : y + 54;
+        const winH = h - 76;
+        drawRR(winX, winY, winW, winH, 10, cfg.winBg || '#fffef7', INK, 2.4);
 
-      drawRR(1335, 385, 78, 130, 14, '#7c49a8', INK, 3);
-      ctx.fillStyle = '#fff'; ctx.font = '700 13px Fredoka, sans-serif';
-      ctx.fillText('👗', 1374, 438); ctx.fillText('Boutique', 1374, 462);
+        // Diagonal anime glass reflection sheen
+        ctx.save();
+        ctx.beginPath(); ctx.roundRect(winX, winY, winW, winH, 10); ctx.clip();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.beginPath(); ctx.moveTo(winX + 22, winY); ctx.lineTo(winX + 58, winY); ctx.lineTo(winX + 18, winY + winH); ctx.lineTo(winX - 18, winY + winH); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(winX + 76, winY); ctx.lineTo(winX + 94, winY); ctx.lineTo(winX + 54, winY + winH); ctx.lineTo(winX + 36, winY + winH); ctx.closePath(); ctx.fill();
+        // Custom window interior merchandise / props
+        if (cfg.drawInterior) cfg.drawInterior(winX, winY, winW, winH);
+        ctx.restore();
+        drawRR(winX, winY, winW, winH, 10, null, INK, 2.4);
+
+        // Striped scalloped awning along the top of the storefront
+        const awnY = y + 26;
+        const stripes = 10;
+        const sw = w / stripes;
+        for (let i = 0; i < stripes; i++) {
+          ctx.fillStyle = i % 2 === 0 ? cfg.awning : '#fffef7';
+          ctx.strokeStyle = INK; ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x + i * sw, awnY);
+          ctx.lineTo(x + (i + 1) * sw, awnY);
+          ctx.lineTo(x + (i + 1) * sw, awnY + 18);
+          ctx.arc(x + (i + 0.5) * sw, awnY + 18, sw / 2, 0, Math.PI);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+
+        // Walk-up Service Counter facing the promenade!
+        const cntY = isSouth ? y - 14 : y + h - 8;
+        drawRR(x + 42, cntY, w - 84, 24, 8, '#fffef7', INK, 2.4);
+        drawRR(x + 54, cntY + 5, w - 108, 12, 4, cfg.counter || cfg.trim, INK, 1.5);
+
+        // Crisp Hand-Inked Marquee Signboard + FREE! pill
+        drawRR(x + 24, y - 4, w - 48, 32, 12, cfg.signBg || '#fffef7', INK, 2.6);
+        ctx.fillStyle = cfg.signFg || INK;
+        ctx.font = '700 13.5px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(cfg.title, x + w / 2 - 18, y + 12.5);
+        // FREE badge pill on right of sign
+        drawRR(x + w - 84, y + 2, 50, 20, 10, '#44b856', INK, 1.8);
+        ctx.fillStyle = '#fff'; ctx.font = '700 10.5px Fredoka, sans-serif';
+        ctx.fillText('FREE!', x + w - 59, y + 12.5);
+      };
+
+      // --- NORTH WING: 5 DETAILED SHOPS (hotspots at x = 240, 680, 1120, 1560, 2000; y = 360) ---
+      // 1. Rainbow Gelato Parlor
+      drawMallStorefront(60, 152, 360, 174, {
+        title: '🍦 Rainbow Gelato Parlor', wall: '#e0f4ff', trim: '#39a4de', dark: '#2c82c9',
+        awning: '#39a4de', winBg: '#f0faff', counter: '#7ec8f2',
+        drawInterior: (wx, wy, ww, wh) => {
+          // Chilled glass gelato tub case with 4 pastel scoops
+          drawRR(wx + 16, wy + 40, ww - 108, 48, 8, '#dbeafe', INK, 2);
+          ['#f472b6', '#f3d53b', '#39a4de', '#a87de0'].forEach((col, i) => {
+            ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.ellipse(wx + 46 + i * 48, wy + 62, 18, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          });
+          drawFoodItem(ctx, 'rainbow_gelato', 0, wx + ww - 54, wy + 52, 1.35);
+        }
+      });
+
+      // 2. Sakura Boba Cafe
+      drawMallStorefront(500, 152, 360, 174, {
+        title: '🧋 Sakura Boba Cafe', wall: '#f3e8ff', trim: '#7c49a8', dark: '#532d7c',
+        awning: '#a87de0', winBg: '#fdf6ff', counter: '#c084fc',
+        drawInterior: (wx, wy, ww, wh) => {
+          // Cafe menu chalk panel & macaron dome
+          drawRR(wx + 18, wy + 12, 112, 34, 6, '#361b52', INK, 1.8);
+          ctx.fillStyle = '#fde68a'; ctx.font = '700 11px Fredoka, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('BOBA • MACARONS', wx + 74, wy + 30);
+          drawFoodItem(ctx, 'sakura_boba', 0, wx + 188, wy + 52, 1.3);
+          drawFoodItem(ctx, 'pastel_macaron', 0, wx + 258, wy + 58, 1.25);
+          drawSketchHeart(ctx, wx + 66, wy + 68, 11, '#f472b6', -0.15);
+        }
+      });
+
+      // 3. Starlight Food Court (Pizza & Drinks)
+      drawMallStorefront(940, 152, 360, 174, {
+        title: '🍕 Starlight Food Court', wall: '#fff3d6', trim: '#f39221', dark: '#c2690c',
+        awning: '#f39221', winBg: '#fffbeb', counter: '#fbbf24',
+        drawInterior: (wx, wy, ww, wh) => {
+          // Brick pizza oven arch + hot pizza display & drink dispenser
+          ctx.fillStyle = '#e86335'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(wx + 66, wy + 72, 38, Math.PI, Math.PI * 2); ctx.lineTo(wx + 104, wy + 92); ctx.lineTo(wx + 28, wy + 92); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#2d160e'; ctx.beginPath(); ctx.arc(wx + 66, wy + 76, 22, Math.PI, Math.PI * 2); ctx.lineTo(wx + 88, wy + 92); ctx.lineTo(wx + 44, wy + 92); ctx.closePath(); ctx.fill();
+          drawFoodItem(ctx, 'star_pizza', 0, wx + 178, wy + 56, 1.35);
+          drawFoodItem(ctx, 'berry_punch', 0, wx + 260, wy + 54, 1.3);
+        }
+      });
+      // Cozy Food Court Bistro Tables flanking the pizza pickup counter!
+      [974, 1266].forEach(bx => {
+        ctx.fillStyle = '#fffef7'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(bx, 392, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f39221';
+        ctx.beginPath(); ctx.arc(bx - 30, 392, 9, 0, Math.PI * 2); ctx.arc(bx + 30, 392, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+
+      // 4. Anime Claw & Arcade
+      drawMallStorefront(1380, 152, 360, 174, {
+        title: '🎮 Anime Claw Arcade', wall: '#ede9fe', trim: '#6b38a3', dark: '#361b52',
+        awning: '#f3d53b', winBg: '#231438', signBg: '#2d1747', signFg: '#f3d53b', counter: '#a87de0',
+        drawInterior: (wx, wy, ww, wh) => {
+          // 3 Mini Claw Machines with glowing windows & plushie prizes inside!
+          [
+            { cx: wx + 22, col: '#f472b6', prize: 'cat_plush' },
+            { cx: wx + 120, col: '#39a4de', prize: 'bunny_plush' },
+            { cx: wx + 218, col: '#f3d53b', prize: 'cat_plush' }
+          ].forEach((m, i) => {
+            drawRR(m.cx, wy + 12, 86, 80, 8, m.col, INK, 2);
+            drawRR(m.cx + 8, wy + 20, 70, 44, 5, '#e0f2fe', INK, 1.6);
+            // Swaying metal claw inside
+            const clawX = m.cx + 43 + Math.sin(now / 520 + i * 2) * 14;
+            ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(clawX, wy + 20); ctx.lineTo(clawX, wy + 34); ctx.stroke();
+            drawItemIcon(ctx, m.prize, m.cx + 43, wy + 52, 0.72);
+            // Arcade joystick knob
+            ctx.fillStyle = '#e86335'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.arc(m.cx + 28, wy + 76, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          });
+        }
+      });
+
+      // 5. Plushie Palace
+      drawMallStorefront(1820, 152, 360, 174, {
+        title: '🧸 Plushie Palace', wall: '#dcfce7', trim: '#44b856', dark: '#2e8f3e',
+        awning: '#44b856', winBg: '#f6fff8', counter: '#86efac',
+        drawInterior: (wx, wy, ww, wh) => {
+          // Tiered display shelf full of cute plushies!
+          drawRR(wx + 18, wy + 68, ww - 36, 12, 4, '#d99a5b', INK, 1.8);
+          drawItemIcon(ctx, 'cat_plush', wx + 72, wy + 50, 1.15);
+          drawItemIcon(ctx, 'bunny_plush', wx + 164, wy + 48, 1.25);
+          drawItemIcon(ctx, 'bullseye_plush', wx + 256, wy + 50, 1.15);
+        }
+      });
+
+      // --- SOUTH WING: 4 DETAILED SHOPS (hotspots at x = 300, 800, 1520, 1980; y = 830) ---
+      // 6. Manga & Stationery Loft
+      drawMallStorefront(120, 858, 360, 176, {
+        southWing: true, title: '📚 Manga & Stationery Loft', wall: '#dcfce7', trim: '#2e8f3e', dark: '#1e6b2b',
+        awning: '#44b856', winBg: '#f7fff9', counter: '#86efac',
+        drawInterior: (wx, wy, ww, wh) => {
+          // Colorful manga bookshelves
+          const bookCols = ['#39a4de', '#f39221', '#7c49a8', '#f3d53b', '#e86335', '#44b856'];
+          for (let b = 0; b < 9; b++) {
+            drawRR(wx + 18 + b * 16, wy + 18, 13, 62, 3, bookCols[b % bookCols.length], INK, 1.5);
+          }
+          drawItemIcon(ctx, 'anime_manga', wx + 206, wy + 52, 1.22);
+          drawItemIcon(ctx, 'glitter_stickers', wx + 278, wy + 52, 1.15);
+        }
+      });
+
+      // 7. Pop & Rock Music Shop
+      drawMallStorefront(620, 858, 360, 176, {
+        southWing: true, title: '🎧 Pop & Rock Music Shop', wall: '#ede9fe', trim: '#7c49a8', dark: '#532d7c',
+        awning: '#7c49a8', winBg: '#faf5ff', counter: '#c084fc',
+        drawInterior: (wx, wy, ww, wh) => {
+          // Vinyl records mounted on wall + pastel headphones showcase!
+          [wx + 56, wx + 114].forEach((vx, i) => {
+            ctx.fillStyle = '#18121f'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(vx, wy + 50, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = i === 0 ? '#39a4de' : '#f3d53b';
+            ctx.beginPath(); ctx.arc(vx, wy + 50, 8, 0, Math.PI * 2); ctx.fill();
+          });
+          drawItemIcon(ctx, 'headphones', wx + 205, wy + 52, 1.35);
+          ctx.fillStyle = '#7c49a8'; ctx.font = '700 22px Fredoka, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('♪ ♫', wx + 282, wy + 56);
+        }
+      });
+
+      // 8. Sweet Cloud Candy Emporium
+      drawMallStorefront(1340, 858, 360, 176, {
+        southWing: true, title: '☁️ Sweet Cloud Candy Shop', wall: '#ffe4f1', trim: '#f472b6', dark: '#db2777',
+        awning: '#f472b6', winBg: '#fff5fa', counter: '#fbcfe8',
+        drawInterior: (wx, wy, ww, wh) => {
+          // Glass candy apothecary jars + fluffy cotton candy cloud!
+          [
+            { jx: wx + 32, col: '#f3d53b' },
+            { jx: wx + 82, col: '#39a4de' },
+            { jx: wx + 132, col: '#44b856' }
+          ].forEach(jar => {
+            drawRR(jar.jx, wy + 36, 36, 48, 10, '#fff', INK, 1.8);
+            drawRR(jar.jx + 4, wy + 52, 28, 28, 6, jar.col, null);
+            drawRR(jar.jx + 6, wy + 28, 24, 9, 4, '#f472b6', INK, 1.5);
+          });
+          drawFoodItem(ctx, 'cotton_candy', 0, wx + 216, wy + 52, 1.35);
+          drawFoodItem(ctx, 'rainbow_candy', 0, wx + 282, wy + 58, 1.1);
+        }
+      });
+
+      // 9. Purikura Sticker Photo Booth
+      drawMallStorefront(1800, 858, 360, 176, {
+        southWing: true, title: '📸 Purikura Photo Booth', wall: '#ffedd5', trim: '#e86335', dark: '#b8421b',
+        awning: '#e86335', winBg: '#fff7ed', counter: '#fdba74',
+        drawInterior: (wx, wy, ww, wh) => {
+          // Twin striped photo booth curtains + camera flash + Purikura print display
+          drawRR(wx + 24, wy + 16, 86, 76, 8, '#f472b6', INK, 2);
+          ctx.fillStyle = '#fffef7';
+          for (let cx = wx + 34; cx < wx + 104; cx += 16) ctx.fillRect(cx, wy + 18, 7, 72);
+          // Glowing camera lens
+          ctx.fillStyle = '#1e293b'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(wx + 158, wy + 46, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = `rgba(243,213,59,${0.55 + Math.sin(now / 260) * 0.35})`;
+          ctx.beginPath(); ctx.arc(wx + 158, wy + 46, 9, 0, Math.PI * 2); ctx.fill();
+          drawItemIcon(ctx, 'purikura_photo', wx + 252, wy + 52, 1.35);
+        }
+      });
+
+      // 6. CENTERPIECE: Two-Tier Crystal Heart Fountain (hotspot at 1160, 585)
+      ctx.save();
+      // Outer marble fountain rim
+      ctx.fillStyle = '#fffef7'; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.ellipse(1160, 585, 114, 80, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Shimmering aqua fountain pool
+      ctx.fillStyle = '#7ec8f2'; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.ellipse(1160, 585, 96, 65, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Animated concentric water ripples
+      const rip1 = (now / 18) % 52;
+      const rip2 = ((now / 18) + 26) % 52;
+      [rip1, rip2].forEach(rp => {
+        ctx.strokeStyle = `rgba(255, 255, 255, ${Math.max(0, 0.85 - rp / 55)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(1160, 585, 24 + rp * 1.25, 16 + rp * 0.82, 0, 0, Math.PI * 2); ctx.stroke();
+      });
+      // Elevated crystal second tier pedestal
+      ctx.fillStyle = '#e0f4ff'; ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.ellipse(1160, 580, 44, 30, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Sparkling fountain water jets arcing from top tier
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'; ctx.lineWidth = 2.2;
+      [-1, 1].forEach(dir => {
+        ctx.beginPath();
+        ctx.moveTo(1160, 562);
+        ctx.quadraticCurveTo(1160 + dir * 40, 532 + Math.sin(now / 160) * 4, 1160 + dir * 68, 585);
+        ctx.stroke();
+      });
+      // Sculpted Glowing Heart Crest at center!
+      drawSketchHeart(ctx, 1160, 574 + Math.sin(now / 360) * 2.5, 22, '#e86335', 0);
+      drawSketchStar(ctx, 1160, 538, 10, '#f3d53b', true, now / 800);
+      ctx.restore();
+
+      // 7. West & East Grand Promenade Plazas: Indoor Sakura Trees, Benches, Directory Kiosk & Balloon Cart
+      const drawMallBench = (bx, by) => {
+        drawBox3D(bx, by, 92, 30, 10, '#fde68a', '#d99a5b', '#9a6439');
+        drawRR(bx + 6, by + 4, 80, 9, 4, '#fff7cf', INK, 1.4);
+      };
+      const drawSakuraPlanter = (tx, ty) => {
+        ctx.fillStyle = '#fffef7'; ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.ellipse(tx, ty + 18, 42, 24, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#70492e';
+        ctx.beginPath(); ctx.ellipse(tx, ty + 16, 30, 15, 0, 0, Math.PI * 2); ctx.fill();
+        drawRR(tx - 8, ty - 28, 16, 44, 5, '#8a5a36', INK, 2.2);
+        // Fluffy pink sakura canopy
+        const puffs = [[-22, -32, 22], [22, -30, 22], [0, -48, 26], [-12, -22, 18], [14, -22, 18]];
+        puffs.forEach(([ox, oy, rad]) => {
+          ctx.fillStyle = '#fbcfe8'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(tx + ox, ty + oy, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        });
+        drawSketchHeart(ctx, tx, ty - 42, 9, '#f472b6', 0.1);
+      };
+
+      // West Plaza: Indoor Sakura Tree + 2 Benches + Mall Directory Kiosk
+      drawSakuraPlanter(518, 585);
+      drawMallBench(602, 520);
+      drawMallBench(602, 622);
+      // Mall Directory Kiosk
+      drawBox3D(742, 548, 56, 72, 14, '#39a4de', '#2c82c9', '#1e40af');
+      drawRR(748, 556, 44, 44, 6, '#fffef7', INK, 1.8);
+      ctx.fillStyle = '#f39221'; ctx.fillRect(754, 563, 12, 8); ctx.fillRect(772, 563, 14, 8);
+      ctx.fillStyle = '#7c49a8'; ctx.fillRect(754, 584, 14, 8); ctx.fillRect(772, 584, 12, 8);
+      ctx.fillStyle = '#e86335'; ctx.beginPath(); ctx.arc(770, 578, 4, 0, Math.PI * 2); ctx.fill();
+
+      // East Plaza: Balloon & Treats Cart + 2 Benches + Indoor Sakura Tree
+      drawBox3D(1524, 550, 74, 58, 14, '#fef08a', '#f39221', '#c2690c');
+      // Swaying hand-drawn balloons tied to the cart!
+      ['#f472b6', '#39a4de', '#f3d53b', '#a87de0'].forEach((col, bi) => {
+        const blx = 1538 + bi * 16 + Math.sin(now / 380 + bi) * 4;
+        const bly = 514 - (bi % 2) * 14 + Math.cos(now / 420 + bi) * 3;
+        ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(1560, 552); ctx.lineTo(blx, bly + 11); ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.ellipse(blx, bly, 9, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+      drawMallBench(1642, 520);
+      drawMallBench(1642, 622);
+      drawSakuraPlanter(1822, 585);
+
+      // 8. EAST WING GRAND BOUTIQUE ARCHWAY (hotspot at 2280, 585)
+      drawBox3D(2224, 488, 116, 194, 16, '#8d58bd', '#6b38a3', '#361b52');
+      // Plush velvet archway curtains & golden glow portal
+      drawRR(2238, 514, 88, 142, 16, '#fef3b5', INK, 2.6);
+      drawRR(2238, 514, 20, 142, 6, '#532d7c', INK, 2);
+      drawRR(2306, 514, 20, 142, 6, '#532d7c', INK, 2);
+      ctx.font = '32px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('👗', 2282, 566);
+      ctx.fillStyle = INK; ctx.font = '700 13px Fredoka, sans-serif';
+      ctx.fillText('FREE', 2282, 602);
+      ctx.fillText('Boutique →', 2282, 622);
+      drawSketchStar(ctx, 2282, 500, 10, '#f3d53b', true, now / 700);
     }
 
     if (state.scene === 'boutique') {
@@ -3951,9 +5406,46 @@
     if (state.scene === 'town') renderTown();
     else renderInterior();
 
+    // Hand-drawn food crumbs, bubbles & confetti sparkles
+    state.crumbs.forEach(cr => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, cr.life * 1.4));
+      if (cr.isStar) {
+        drawSketchStar(ctx, cr.x, cr.y, cr.size, cr.color, true, cr.life * 4);
+      } else if (cr.isBubble) {
+        ctx.fillStyle = cr.color; ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(cr.x, cr.y, cr.size * 0.9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else {
+        ctx.fillStyle = cr.color; ctx.strokeStyle = INK; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.roundRect(cr.x - cr.size / 2, cr.y - cr.size / 2, cr.size, cr.size, 1.5); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    });
+
+    // Floating Hand-Drawn Party Balloons
+    state.balloons.forEach(bl => {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, bl.life);
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(bl.x, bl.y + 16);
+      ctx.quadraticCurveTo(bl.x + Math.sin(bl.phase) * 8, bl.y + 30, bl.x, bl.y + 44);
+      ctx.stroke();
+      ctx.fillStyle = bl.color; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(bl.x, bl.y, 13, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      drawSketchStar(ctx, bl.x, bl.y - 2, 5.5, '#fffef7', true, 0.15);
+      ctx.restore();
+    });
+
     state.particles.forEach(pt => {
-      ctx.save(); ctx.globalAlpha = Math.max(0, pt.life);
-      ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(pt.emoji, pt.x, pt.y);
+      ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, pt.life));
+      if (pt.caption) {
+        ctx.font = '700 15px Fredoka, sans-serif'; ctx.textAlign = 'center';
+        ctx.strokeStyle = INK; ctx.lineWidth = 3.5; ctx.strokeText(pt.caption, pt.x, pt.y);
+        ctx.fillStyle = '#fffef7'; ctx.fillText(pt.caption, pt.x, pt.y);
+      } else {
+        ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(pt.emoji, pt.x, pt.y);
+      }
       ctx.restore();
     });
     ctx.restore();
@@ -4019,6 +5511,10 @@
       cycleRadio();
     } else if (e.code === 'KeyM') {
       toggleMute();
+    } else if (e.code === 'KeyI' || e.code === 'KeyB') {
+      const m = document.getElementById('inventoryModal');
+      if (m.classList.contains('open')) m.classList.remove('open');
+      else openInventory();
     }
   });
   window.addEventListener('keyup', e => { state.keys[e.code] = false; });
@@ -4074,6 +5570,16 @@
     showToast('💃 Sisters, friends & pets are dancing!');
   });
   document.getElementById('dressQuickBtn').addEventListener('click', () => openBoutique(state.activeSister));
+  document.getElementById('bagBtn').addEventListener('click', openInventory);
+  document.getElementById('bagQuickBtn').addEventListener('click', openInventory);
+  document.getElementById('closeInvBtn').addEventListener('click', () => document.getElementById('inventoryModal').classList.remove('open'));
+  document.getElementById('unequipItemBtn').addEventListener('click', () => {
+    state.heldItem = null;
+    state.wearingHeadphones = false;
+    sfxSparkle();
+    renderInventory();
+    showToast('🎒 Put away held items & headphones!');
+  });
   document.getElementById('closeBoutiqueBtn').addEventListener('click', () => document.getElementById('boutiqueModal').classList.remove('open'));
 
   document.getElementById('closeSingBtn').addEventListener('click', closeSingGame);
