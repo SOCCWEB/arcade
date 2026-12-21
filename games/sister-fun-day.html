@@ -1037,7 +1037,8 @@
     walmart:       { w: 1780, h: 1080 },
     target:        { w: 1720, h: 1060 },
     hannaford:     { w: 1760, h: 1060 },
-    dollar_store:  { w: 1520, h: 940 }
+    dollar_store:  { w: 1520, h: 940 },
+    water_country: { w: 2360, h: 1240 }
   };
 
   const state = {
@@ -1066,6 +1067,7 @@
     wearingHeadphones: false,
     fairyLightsTimer: 0,
     eatAnim: null,
+    waterRide: null,
     currentDialogue: null
   };
 
@@ -1162,7 +1164,11 @@
     { name: 'Mimi', scene: 'dollar_store', x: 560, y: 590, homeX: 640, homeY: 590, r: 240, hair: '#ec4899', top: '#facc15', bottom: '#16a34a', dir: -1, bob: 0.9, t: 3.1, msg: 'Check out the huge Balloon Corral up front & Crafter’s Square on the right!' },
     { name: 'Toby', scene: 'dollar_store', x: 1090, y: 590, homeX: 1090, homeY: 590, r: 190, hair: '#2c82c9', top: '#44b856', bottom: '#1e293b', dir: 1, bob: 1.8, t: 0.6, msg: 'Everything in the Candy Wall & Toy Bins is $0 FREE!' },
     // School Cheer Fan
-    { name: 'Rina', scene: 'school', x: 460, y: 540, homeX: 460, homeY: 540, r: 120, hair: '#fb7185', top: '#f97316', bottom: '#1e293b', dir: 1, bob: 0.6, t: 0.3, msg: 'Go Sisters! Try the Cheerleading Mat in the Gym!' }
+    { name: 'Rina', scene: 'school', x: 460, y: 540, homeX: 460, homeY: 540, r: 120, hair: '#fb7185', top: '#f97316', bottom: '#1e293b', dir: 1, bob: 0.6, t: 0.3, msg: 'Go Sisters! Try the Cheerleading Mat in the Gym!' },
+    // Water Country Swimmers & Lifeguard!
+    { name: 'Dylan', scene: 'water_country', x: 640, y: 625, homeX: 640, homeY: 625, r: 220, hair: '#f59e0b', top: '#ef4444', bottom: '#1d4ed8', dir: 1, bob: 0.5, t: 1.0, msg: 'THE PATRIOT red-white-blue slide & the White Fast Downslide are SO fast!!' },
+    { name: 'Mina', scene: 'water_country', x: 1520, y: 645, homeX: 1520, homeY: 645, r: 210, hair: '#38bdf8', top: '#f472b6', bottom: '#facc15', dir: -1, bob: 1.2, t: 2.3, msg: 'Try the Colorful Striped Whirlpool & the Giant Wave Pool!' },
+    { name: 'Liam', scene: 'water_country', x: 1180, y: 920, homeX: 1260, homeY: 920, r: 160, hair: '#1e293b', top: '#22c55e', bottom: '#0284c7', dir: 1, bob: 0.8, t: 0.4, msg: 'Grab free ice cream at the Cabana Bar & wave goodbye at the See You Later gate!' }
   ];
 
   // Drivable Cars in Town
@@ -1185,7 +1191,10 @@
     { id: 'walmart', name: 'Walmart', emoji: '🛒', x: 160, y: 1110, w: 390, h: 225, doorX: 355, doorY: 1110, wall: '#eff6ff', side: '#bfdbfe', roof: '#1d4ed8', trim: '#facc15', subtitle: 'FREE Supercenter & Toys!' },
     { id: 'target', name: 'Target', emoji: '🎯', x: 670, y: 1110, w: 370, h: 225, doorX: 855, doorY: 1110, wall: '#fff1f2', side: '#fecdd3', roof: '#dc2626', trim: '#ffffff', subtitle: 'FREE Style, Cafe & Plush!' },
     { id: 'hannaford', name: 'Hannaford Supermarket', emoji: '🍓', x: 1160, y: 1110, w: 410, h: 225, doorX: 1365, doorY: 1110, wall: '#f0fdf4', side: '#bbf7d0', roof: '#15803d', trim: '#ef4444', subtitle: 'FREE Fresh Bakery & Fruit!' },
-    { id: 'dollar_store', name: 'Dollar Store', emoji: '🎈', x: 1690, y: 1120, w: 360, h: 215, doorX: 1870, doorY: 1120, wall: '#fefce8', side: '#fef08a', roof: '#16a34a', trim: '#facc15', subtitle: 'FREE Candy, Crafts & Fun!' }
+    { id: 'dollar_store', name: 'Dollar Store', emoji: '🎈', x: 1690, y: 1120, w: 360, h: 215, doorX: 1870, doorY: 1120, wall: '#fefce8', side: '#fef08a', roof: '#16a34a', trim: '#facc15', subtitle: 'FREE Candy, Crafts & Fun!' },
+
+    // Mid-Town Boulevard Attraction: Water Country Water Park! (Welcome Entrance + See You Later Exit!)
+    { id: 'water_country', name: 'Water Country', emoji: '💦', x: 1525, y: 696, w: 455, h: 204, doorX: 1665, doorY: 900, wall: '#e0f7ff', side: '#7dd3fc', roof: '#0284c7', trim: '#facc15', subtitle: 'Patriot • White Fast • Whirlpool • Wave Pool!' }
   ];
 
   // Pre-generated Lush Anime Flowers, Grass Tufts & Cherry Blossom Trees (confined to town meadow x < 2240)
@@ -1212,8 +1221,8 @@
     { x: 95, y: 390, sakura: false }, { x: 495, y: 380, sakura: true },
     { x: 1350, y: 380, sakura: true }, { x: 1755, y: 390, sakura: false },
     { x: 2220, y: 395, sakura: true }, { x: 340, y: 785, sakura: true },
-    { x: 650, y: 785, sakura: false }, { x: 1510, y: 785, sakura: true },
-    { x: 1870, y: 785, sakura: false }, { x: 2150, y: 1210, sakura: true },
+    { x: 650, y: 785, sakura: false }, { x: 1410, y: 785, sakura: true },
+    { x: 2055, y: 785, sakura: false }, { x: 2150, y: 1210, sakura: true },
     { x: 95, y: 1210, sakura: true }, { x: 610, y: 1245, sakura: true },
     { x: 1100, y: 1245, sakura: false }, { x: 1630, y: 1245, sakura: true }
   ];
@@ -1320,7 +1329,8 @@
       walmart: '🛒 Walmart (All Free!)',
       target: '🎯 Target (All Free!)',
       hannaford: '🍓 Hannaford Supermarket',
-      dollar_store: '🎈 Dollar Store (All Free!)'
+      dollar_store: '🎈 Dollar Store (All Free!)',
+      water_country: '💦 Water Country Water Park'
     };
     document.getElementById('locBadge').textContent = locNames[state.scene] || 'Sister Town';
 
@@ -1640,6 +1650,7 @@
     if (state.activeCar) exitCar(true);
     state.scene = sceneId;
     state.walkTarget = null;
+    state.waterRide = null;
     closeDialogue();
     sfxDoor();
 
@@ -1648,6 +1659,10 @@
     if (sceneId === 'town') {
       p.x = 1120; p.y = 770;
       o.x = 1070; o.y = 775;
+    } else if (sceneId === 'water_country') {
+      // Enter right through the "WELCOME" entrance archway on the left of the gate plaza!
+      p.x = 985; p.y = 1140;
+      o.x = 935; o.y = 1145;
     } else {
       const rm = getRoomSize();
       p.x = rm.w / 2; p.y = rm.h - 80;
@@ -1678,16 +1693,24 @@
     const b = BUILDINGS.find(x => x.id === prev);
     state.scene = 'town';
     state.walkTarget = null;
+    state.waterRide = null;
     closeDialogue();
     sfxDoor();
     const p = getPlayer();
     const o = getOtherSister();
     if (b) {
-      const offsetY = b.doorY < 800 ? 52 : -52;
-      p.x = b.doorX;
-      p.y = b.doorY + offsetY;
-      o.x = p.x - 46;
-      o.y = p.y;
+      if (b.id === 'water_country') {
+        // Exit right out through Water Country's "SEE YOU LATER!" archway!
+        p.x = 1835; p.y = 928;
+        o.x = 1788; o.y = 928;
+        showToast('👋 See You Later! Thanks for splashing at Water Country! 💦');
+      } else {
+        const offsetY = b.doorY < 800 ? 52 : -52;
+        p.x = b.doorX;
+        p.y = b.doorY + offsetY;
+        o.x = p.x - 46;
+        o.y = p.y;
+      }
     }
     friends.forEach((f, i) => {
       if (f.following) { f.x = p.x + (i - 1.5) * 36; f.y = p.y + 24; }
@@ -1889,6 +1912,7 @@
     grid.innerHTML = '';
     const spots = [
       { id: 'town', emoji: '🚗', name: 'Town & Cars' },
+      { id: 'water_country', emoji: '💦', name: 'Water Country Park' },
       { id: 'beach_spot', emoji: '🏖️', name: 'Starlight Sunny Beach' },
       { id: 'gondola_spot', emoji: '🚡', name: 'Ski Gondola & Peak' },
       { id: 'tiffany_house', emoji: '🌙', name: "Tiffany's House" },
@@ -2791,6 +2815,97 @@
   }
 
   // =========================================================
+  // 4. WATER COUNTRY LIVE RIDABLE SLIDES, WHIRLPOOL & WAVE POOL!
+  // =========================================================
+  function spawnWaterSplash(wx, wy, cols, count = 14, caption = '') {
+    for (let i = 0; i < count; i++) {
+      const ang = -Math.PI + Math.random() * Math.PI;
+      const spd = 60 + Math.random() * 145;
+      state.crumbs.push({
+        x: wx + (Math.random() - 0.5) * 26,
+        y: wy + (Math.random() - 0.5) * 14,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 35,
+        gravity: 240,
+        size: 3.5 + Math.random() * 4,
+        color: cols[i % cols.length],
+        isBubble: true,
+        life: 0.7 + Math.random() * 0.4
+      });
+    }
+    if (caption) {
+      state.particles.push({ x: wx, y: wy - 48, vx: 0, vy: -36, life: 1.25, caption });
+    }
+  }
+
+  function evalPolyline(pts, t) {
+    const clamped = Math.max(0, Math.min(0.9999, t));
+    const segs = pts.length - 1;
+    const f = clamped * segs;
+    const i = Math.floor(f);
+    const local = f - i;
+    return {
+      x: pts[i][0] + (pts[i + 1][0] - pts[i][0]) * local,
+      y: pts[i][1] + (pts[i + 1][1] - pts[i][1]) * local
+    };
+  }
+
+  function startWaterRide(rideType) {
+    if (state.waterRide) return;
+    state.walkTarget = null;
+    sfxBounce();
+    const configs = {
+      patriot: {
+        duration: 3.1,
+        tubeCol: '#dc2626', tubeTrim: '#2563eb',
+        splashCols: ['#dc2626', '#ffffff', '#2563eb', '#38bdf8'],
+        landX: 325, landY: 535,
+        msg: '🇺🇸 WHEEE!! Patriot Red, White & Blue Splashdown! +4 ⭐',
+        caption: '🇺🇸 PATRIOT SPLASH!!',
+        pts: [[205, 198], [430, 260], [175, 336], [445, 412], [320, 490]]
+      },
+      white_fast: {
+        duration: 1.35,
+        tubeCol: '#ffffff', tubeTrim: '#38bdf8',
+        splashCols: ['#ffffff', '#bae6fd', '#38bdf8'],
+        landX: 875, landY: 545,
+        msg: '⚡ WHOAAA!! Super-Fast White Downslide Splash! +4 ⭐',
+        caption: '⚡ TURBO SPLASH!!',
+        pts: [[875, 182], [875, 315], [875, 488]]
+      },
+      rainbow: {
+        duration: 3.2,
+        tubeCol: '#f472b6', tubeTrim: '#facc15',
+        splashCols: ['#f472b6', '#f39221', '#f3d53b', '#44b856', '#39a4de', '#a87de0'],
+        landX: 1455, landY: 542,
+        msg: '🌈 YAY!! Twisting Colorful Rainbow Slides Splash! +4 ⭐',
+        caption: '🌈 RAINBOW SPLASH!!',
+        pts: [[1455, 192], [1295, 264], [1615, 334], [1315, 410], [1455, 492]]
+      },
+      whirlpool: {
+        duration: 4.0,
+        tubeCol: '#facc15', tubeTrim: '#ec4899',
+        splashCols: ['#f472b6', '#f3d53b', '#44b856', '#38bdf8', '#a87de0'],
+        landX: 2060, landY: 645,
+        msg: '🌀 WHOAAA!! Swirling in the Colorful Striped Whirlpool! +4 ⭐',
+        caption: '🌀 SWIRLY WHIRLPOOL!!'
+      },
+      wave_pool: {
+        duration: 3.6,
+        tubeCol: '#38bdf8', tubeTrim: '#facc15',
+        splashCols: ['#ffffff', '#7dd3fc', '#38bdf8', '#facc15'],
+        landX: 560, landY: 1052,
+        msg: '🌊 Cowabunga!! Surfed the Giant Wave Pool! +4 ⭐',
+        caption: '🌊 WAVE POOL SURF!!'
+      }
+    };
+    const cfg = configs[rideType];
+    if (!cfg) return;
+    state.waterRide = { type: rideType, elapsed: 0, ...cfg };
+    spawnWaterSplash(getPlayer().x, getPlayer().y, cfg.splashCols, 10, '💦 WHEEE!!');
+  }
+
+  // =========================================================
   // INTERACTIVE HOTSPOTS ACROSS ALL 10 SCENES
   // =========================================================
   const SCENE_HOTSPOTS = {
@@ -2865,6 +2980,15 @@
       { x: 760, y: 315, r: 130, label: '🍬 Grab FREE Candy Wall Gummies!', run: () => { addItemToBag('cotton_candy', 1, true); collectShopFood('rainbow_candy', 760, 285, '🍬 Sweet! Eating FREE Rainbow Gummies! (+1 Gummies & +1 Cotton Candy in 🎒 Bag!)'); } },
       { x: 1250, y: 340, r: 125, label: '🎨 Grab FREE Crafter’s Square Stickers!', run: () => collectShopGear('glitter_stickers', 1250, 310, '🎨 Grabbed FREE Glitter Art Stickers from Crafter’s Square into 🎒 Bag!') },
       { x: 760, y: 585, r: 115, label: '🚂 Grab FREE $0 Toy Bin Train!', run: () => collectShopGear('toy_train', 760, 555, '🚂 Snagged a FREE Toy Express Train from the $0 Toy Bins into 🎒 Bag!') }
+    ],
+    water_country: [
+      { x: 325, y: 535, r: 135, label: '🇺🇸 Ride The Patriot Slide (Red, White & Blue)!', run: () => startWaterRide('patriot') },
+      { x: 875, y: 545, r: 125, label: '⚡ Blast Down the White Fast Downslide!', run: () => startWaterRide('white_fast') },
+      { x: 1455, y: 542, r: 135, label: '🌈 Ride the Colorful Rainbow Slides!', run: () => startWaterRide('rainbow') },
+      { x: 2060, y: 645, r: 135, label: '🌀 Swirl in the Colorful Striped Whirlpool!', run: () => startWaterRide('whirlpool') },
+      { x: 560, y: 1052, r: 150, label: '🌊 Ride & Swim in the Giant Wave Pool!', run: () => startWaterRide('wave_pool') },
+      { x: 1760, y: 970, r: 115, label: '🪣 Splash Under the Giant Tipping Bucket!', run: () => { sfxBounce(); spawnWaterSplash(1760, 865, ['#38bdf8','#ffffff','#facc15','#f472b6'], 24, '💦 MEGA SPLASH!!'); addStars(2, 1760, 870, '💦'); showToast('🪣 SPLOOOSH!! The Giant Tipping Bucket drenched the sisters!'); } },
+      { x: 2085, y: 975, r: 120, label: '🍨 Grab FREE Water Country Ice Cream & Punch!', run: () => { addItemToBag('berry_punch', 1, true); collectShopFood('ice_cream_bar', 2085, 930, '🍨 Eating a FREE Water Country Star Ice Cream Bar! (+1 Bar & +1 Punch in 🎒 Bag!)'); } }
     ]
   };
 
@@ -2932,8 +3056,10 @@
     // Interior Exit & Scene Hotspots
     if (state.scene !== 'town') {
       const rm = getRoomSize();
-      if (Math.hypot(p.x - rm.w / 2, p.y - (rm.h - 32)) < 75) {
-        return { label: '🚪 Go Back Outside', run: exitToTown };
+      const exitX = state.scene === 'water_country' ? 1380 : rm.w / 2;
+      const exitY = state.scene === 'water_country' ? 1165 : (rm.h - 32);
+      if (Math.hypot(p.x - exitX, p.y - exitY) < 95) {
+        return { label: state.scene === 'water_country' ? '👋 Exit via "See You Later!" Gate' : '🚪 Go Back Outside', run: exitToTown };
       }
       const list = SCENE_HOTSPOTS[state.scene] || [];
       for (const h of list) {
@@ -3036,7 +3162,50 @@
     const p = getPlayer();
     const o = getOtherSister();
 
-    if (state.activeCar && state.scene === 'town') {
+    // Live Water Country Ride Animation (Sisters physically ride down slides, swirl in whirlpool & surf the wave pool!)
+    if (state.waterRide && state.scene === 'water_country') {
+      const wr = state.waterRide;
+      wr.elapsed += dt;
+      const t = Math.min(1, wr.elapsed / wr.duration);
+      let rx = p.x, ry = p.y, ox = o.x, oy = o.y;
+      if (wr.pts) {
+        const pt1 = evalPolyline(wr.pts, t);
+        const pt2 = evalPolyline(wr.pts, Math.max(0, t - 0.08));
+        rx = pt1.x; ry = pt1.y; ox = pt2.x; oy = pt2.y;
+      } else if (wr.type === 'whirlpool') {
+        const ang = t * Math.PI * 4 - Math.PI / 2;
+        const rad = 152 - Math.sin(t * Math.PI) * 56;
+        rx = 2060 + Math.cos(ang) * rad;
+        ry = 415 + Math.sin(ang) * (rad * 0.86);
+        ox = 2060 + Math.cos(ang - 0.55) * rad;
+        oy = 415 + Math.sin(ang - 0.55) * (rad * 0.86);
+      } else if (wr.type === 'wave_pool') {
+        rx = 230 + t * 650;
+        ry = 855 + Math.sin(t * Math.PI * 6) * 26;
+        ox = rx - 62;
+        oy = 865 + Math.sin((t - 0.08) * Math.PI * 6) * 26;
+      }
+      p.x = rx; p.y = ry; o.x = ox; o.y = oy;
+      if (Math.random() < dt * 22) {
+        state.crumbs.push({
+          x: rx + (Math.random() - 0.5) * 18, y: ry - 6,
+          vx: (Math.random() - 0.5) * 65, vy: -35 - Math.random() * 55,
+          gravity: 210, size: 3.5 + Math.random() * 3,
+          color: wr.splashCols[Math.floor(Math.random() * wr.splashCols.length)],
+          isBubble: true, life: 0.55
+        });
+      }
+      if (t >= 1) {
+        const fin = state.waterRide;
+        state.waterRide = null;
+        p.x = fin.landX; p.y = fin.landY;
+        o.x = fin.landX - 48; o.y = fin.landY;
+        spawnWaterSplash(fin.landX, fin.landY - 20, fin.splashCols, 24, fin.caption);
+        sfxSparkle();
+        addStars(4, fin.landX, fin.landY - 25, '💦');
+        showToast(fin.msg);
+      }
+    } else if (state.activeCar && state.scene === 'town') {
       const car = state.activeCar;
       if (ix !== 0 || iy !== 0) {
         const targetAngle = Math.atan2(iy, ix);
@@ -5021,6 +5190,33 @@
       // Puffy Sketched Clouds along Lilly's Roof!
       drawSketchCloud(ctx, b.x + 42, b.y - 14, 0.56);
       drawSketchCloud(ctx, b.x + b.w - 24, b.y - 14, 0.56);
+    } else if (b.id === 'water_country') {
+      // Peeking Water Slide Towers Rising Above Water Country's Roof!
+      // 1) Left: Red-White-Blue Patriot Slide Loop
+      ctx.save();
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      const drawMiniFlume = (pts, cols, width) => {
+        ctx.strokeStyle = INK; ctx.lineWidth = width + 5;
+        ctx.beginPath(); pts.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.stroke();
+        cols.forEach((col, ci) => {
+          ctx.strokeStyle = col; ctx.lineWidth = Math.max(3, width - ci * (width / cols.length));
+          ctx.beginPath(); pts.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.stroke();
+        });
+      };
+      drawMiniFlume([[b.x + 42, b.y - 10], [b.x + 58, b.y - 54], [b.x + 110, b.y - 46], [b.x + 132, b.y - 10]], ['#dc2626', '#ffffff', '#2563eb'], 14);
+      // 2) Center: Steep White Fast Downslide Peak
+      drawMiniFlume([[b.x + 216, b.y - 10], [b.x + 226, b.y - 62], [b.x + 244, b.y - 10]], ['#e0f2fe', '#ffffff'], 13);
+      // 3) Right: Colorful Rainbow Slide Arch
+      drawMiniFlume([[b.x + 318, b.y - 10], [b.x + 344, b.y - 56], [b.x + 394, b.y - 44], [b.x + 412, b.y - 10]], ['#f472b6', '#facc15', '#38bdf8'], 14);
+      // Cute floating wave ribbons along the facade
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let wx = b.x + 16; wx < b.x + b.w - 16; wx += 26) {
+        ctx.moveTo(wx, b.y + 92);
+        ctx.quadraticCurveTo(wx + 13, b.y + 84, wx + 26, b.y + 92);
+      }
+      ctx.stroke();
+      ctx.restore();
     } else if (b.id === 'target') {
       ctx.fillStyle = '#e86335'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.arc(b.x + 52, b.y + 92, 21, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -5030,30 +5226,71 @@
       drawSketchStar(ctx, b.x + 52, b.y + 92, 16, '#f2c929', true, 0.15);
     }
 
-    // Paned Sketchbook Windows
-    const winCol = tKey === 'night' ? (b.id === 'tiffany_house' ? '#b388eb' : '#fef08a') : (b.id === 'tiffany_house' ? '#8c6ab8' : '#d6f2fc');
-    [b.x + 28, b.x + b.w - 90].forEach(wx => {
-      drawRR(wx, b.y + 120, 62, 46, 10, winCol, INK, 2.5);
-      ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(wx + 31, b.y + 120); ctx.lineTo(wx + 31, b.y + 166);
-      ctx.moveTo(wx, b.y + 143); ctx.lineTo(wx + 62, b.y + 143);
-      ctx.stroke();
-      // Diagonal glass gleam
-      ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(wx + 10, b.y + 136); ctx.lineTo(wx + 20, b.y + 126); ctx.stroke();
-    });
+    if (b.id === 'water_country') {
+      // Custom Water Country Front Plaza: Left "WELCOME" Entrance Arch & Right "SEE YOU LATER!" Exit Arch!
+      const archY = b.y + b.h - 76;
+      const inX = b.doorX; // 1665
+      const outX = b.x + b.w - 145; // 1835
 
-    // Door & Sketchy Welcome Mat
-    const doorTop = b.doorY < 800 ? b.y + b.h - 68 : b.y + 58;
-    const doorCol = b.id === 'tiffany_house' ? '#532d7c' : (b.id === 'lilly_house' ? '#f3d53b' : b.trim);
-    drawRR(b.doorX - 30, doorTop, 60, 66, 12, doorCol, INK, 2.6);
-    ctx.fillStyle = '#fffef7'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(b.doorX + 18, doorTop + 36, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = 'rgba(243, 213, 59, 0.72)'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.ellipse(b.doorX, b.doorY + (b.doorY < 800 ? 12 : -10), 36, 12, 0, 0, Math.PI * 2);
-    ctx.fill(); ctx.stroke();
+      // Left Entrance Archway ("WELCOME!")
+      drawRR(inX - 66, archY, 132, 76, 16, '#0284c7', INK, 2.8);
+      drawRR(inX - 50, archY + 24, 100, 52, 12, '#0c4a6e', INK, 2.2);
+      // Striped Entrance Columns
+      drawRR(inX - 66, archY + 22, 18, 54, 5, '#facc15', INK, 2);
+      drawRR(inX + 48, archY + 22, 18, 54, 5, '#facc15', INK, 2);
+      // Bold WELCOME Banner
+      drawRR(inX - 74, archY - 12, 148, 28, 12, '#fef08a', INK, 2.4);
+      ctx.fillStyle = '#0369a1'; ctx.font = '700 13px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('💦 WELCOME! 💦', inX, archY + 2);
+      // Entrance Mat
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.78)'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.ellipse(inX, b.doorY + 12, 46, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Right Exit Archway ("SEE YOU LATER!")
+      drawRR(outX - 66, archY, 132, 76, 16, '#f97316', INK, 2.8);
+      drawRR(outX - 50, archY + 24, 100, 52, 12, '#7c2d12', INK, 2.2);
+      drawRR(outX - 66, archY + 22, 18, 54, 5, '#fed7aa', INK, 2);
+      drawRR(outX + 48, archY + 22, 18, 54, 5, '#fed7aa', INK, 2);
+      // Bold SEE YOU LATER! Banner
+      drawRR(outX - 78, archY - 12, 156, 28, 12, '#fff7ed', INK, 2.4);
+      ctx.fillStyle = '#c2410c'; ctx.font = '700 12.2px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('👋 SEE YOU LATER!', outX, archY + 2);
+      // Exit Mat
+      ctx.fillStyle = 'rgba(251, 146, 60, 0.72)'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.ellipse(outX, b.doorY + 12, 46, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Cute Center $0 FREE Ticket Kiosk Badge
+      drawRR(b.x + 28, archY + 18, 42, 46, 8, '#fef08a', INK, 2.2);
+      ctx.fillStyle = INK; ctx.font = '700 10.5px Fredoka, sans-serif'; ctx.fillText('$0', b.x + 49, archY + 34);
+      ctx.fillText('FREE', b.x + 49, archY + 49);
+      drawRR(b.x + b.w - 64, archY + 18, 42, 46, 8, '#bae6fd', INK, 2.2);
+      ctx.fillStyle = '#0369a1'; ctx.font = '18px sans-serif'; ctx.fillText('🌊', b.x + b.w - 43, archY + 42);
+    } else {
+      // Paned Sketchbook Windows
+      const winCol = tKey === 'night' ? (b.id === 'tiffany_house' ? '#b388eb' : '#fef08a') : (b.id === 'tiffany_house' ? '#8c6ab8' : '#d6f2fc');
+      [b.x + 28, b.x + b.w - 90].forEach(wx => {
+        drawRR(wx, b.y + 120, 62, 46, 10, winCol, INK, 2.5);
+        ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(wx + 31, b.y + 120); ctx.lineTo(wx + 31, b.y + 166);
+        ctx.moveTo(wx, b.y + 143); ctx.lineTo(wx + 62, b.y + 143);
+        ctx.stroke();
+        // Diagonal glass gleam
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(wx + 10, b.y + 136); ctx.lineTo(wx + 20, b.y + 126); ctx.stroke();
+      });
+
+      // Door & Sketchy Welcome Mat
+      const doorTop = b.doorY < 800 ? b.y + b.h - 68 : b.y + 58;
+      const doorCol = b.id === 'tiffany_house' ? '#532d7c' : (b.id === 'lilly_house' ? '#f3d53b' : b.trim);
+      drawRR(b.doorX - 30, doorTop, 60, 66, 12, doorCol, INK, 2.6);
+      ctx.fillStyle = '#fffef7'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(b.doorX + 18, doorTop + 36, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(243, 213, 59, 0.72)'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(b.doorX, b.doorY + (b.doorY < 800 ? 12 : -10), 36, 12, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+    }
 
     // Hand-Inked Sign Banner
     const signBg = b.id === 'tiffany_house' ? '#3d225c' : '#fffef7';
@@ -6512,10 +6749,302 @@
       drawCheckoutLane(1100, 738, 2, '#16a34a', '#f3d53b');
     }
 
-    // Hand-Inked Exit Mat baked into the static room canvas!
-    drawRR(rm.w / 2 - 70, rm.h - 44, 140, 36, 12, '#f3d53b', INK, 2.8);
-    ctx.fillStyle = INK; ctx.font = '700 13.5px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('🚪 Exit to Town', rm.w / 2, rm.h - 26);
+    // =========================================================================
+    // WATER COUNTRY WATER PARK (2360 x 1240) — Slides, Whirlpool & Wave Pool!
+    // =========================================================================
+    if (sceneId === 'water_country') {
+      drawInteriorShell(rm, '#0284c7', '#eefaff', '#facc15', '💦 Water Country — Patriot Slide, White Fast Slide, Rainbow Slides, Whirlpool & Wave Pool!', 'paper');
+      // Sunny Waterpark Pool Deck Tile + Decorative Aqua Border
+      drawTileFloor(18, 134, rm.w - 36, rm.h - 148, '#f0fbff', '#def4ff', 52);
+      drawRR(24, 140, rm.w - 48, rm.h - 160, 18, null, '#38bdf8', 4);
+
+      // Festive Pennant Bunting along the top sky wall
+      const flagCols = ['#ef4444', '#facc15', '#38bdf8', '#f472b6', '#4ade80', '#a855f7'];
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(40, 136); ctx.lineTo(rm.w - 40, 136); ctx.stroke();
+      for (let fx = 55, fi = 0; fx < rm.w - 60; fx += 44, fi++) {
+        ctx.fillStyle = flagCols[fi % flagCols.length];
+        ctx.beginPath(); ctx.moveTo(fx, 136); ctx.lineTo(fx + 30, 136); ctx.lineTo(fx + 15, 156); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+
+      // Helper: Draw Smooth Hand-Inked Curved Water Slide Flume along polyline points
+      const drawWaterFlume = (pts, outerW, bands) => {
+        const traceSmooth = () => {
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          for (let i = 1; i < pts.length - 1; i++) {
+            const mx = (pts[i][0] + pts[i + 1][0]) * 0.5;
+            const my = (pts[i][1] + pts[i + 1][1]) * 0.5;
+            ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+          }
+          ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+        };
+        ctx.save();
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        // Drop shadow under slide
+        ctx.save(); ctx.translate(8, 12);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.18)'; ctx.lineWidth = outerW + 8;
+        traceSmooth(); ctx.stroke();
+        ctx.restore();
+        // Bold ink outer wall
+        ctx.strokeStyle = INK; ctx.lineWidth = outerW + 7;
+        traceSmooth(); ctx.stroke();
+        // Layered color stripes from outside in
+        bands.forEach(([col, w]) => {
+          ctx.strokeStyle = col; ctx.lineWidth = w;
+          traceSmooth(); ctx.stroke();
+        });
+        // Gleaming dashed water stream down center
+        ctx.strokeStyle = 'rgba(224, 247, 255, 0.85)'; ctx.lineWidth = 6; ctx.setLineDash([16, 12]);
+        traceSmooth(); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      };
+
+      // Helper: Draw Striped Beach Umbrella + Lounge Chair
+      const drawLoungeSpot = (lx, ly, col1, col2) => {
+        drawRR(lx - 18, ly - 32, 36, 62, 8, '#fef3c7', INK, 2.2);
+        drawRR(lx - 14, ly - 26, 28, 18, 5, col1, INK, 1.6);
+        drawRR(lx - 14, ly - 4, 28, 28, 5, '#ffffff', INK, 1.6);
+        // Striped umbrella next to chair
+        const ux = lx + 34, uy = ly - 6;
+        ctx.fillStyle = 'rgba(15,23,42,0.16)'; ctx.beginPath(); ctx.arc(ux + 5, uy + 7, 28, 0, Math.PI * 2); ctx.fill();
+        for (let s = 0; s < 8; s++) {
+          ctx.fillStyle = s % 2 === 0 ? col1 : col2;
+          ctx.beginPath(); ctx.moveTo(ux, uy);
+          ctx.arc(ux, uy, 28, s * Math.PI / 4, (s + 1) * Math.PI / 4);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(ux, uy, 28, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ux, uy, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      };
+
+      // ===============================================================
+      // 1. 🇺🇸 THE PATRIOT SLIDE (Red, White & Blue — NW, x=55..595)
+      // ===============================================================
+      drawRR(52, 162, 540, 412, 22, '#eff6ff', '#1d4ed8', 3.5);
+      // Patriot Splashdown Pool
+      drawRR(140, 452, 360, 108, 36, '#ffffff', INK, 3);
+      drawRR(152, 462, 336, 88, 28, '#38bdf8', '#0284c7', 2.4);
+      // Sparkling stars around Patriot deck
+      [[95, 220], [540, 220], [95, 490], [540, 490]].forEach(([sx, sy], i) => {
+        drawSketchStar(ctx, sx, sy, 12, i % 2 === 0 ? '#dc2626' : '#2563eb', true, 0.2);
+      });
+      // Slide Support Tower & Stairs
+      drawBox3D(135, 174, 138, 44, 14, '#bfdbfe', '#1d4ed8', '#1e3a8a');
+      ctx.fillStyle = '#fff'; ctx.font = '700 12px Fredoka, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🪜 CLIMB UP!', 204, 198);
+      // Twisting RED, WHITE & BLUE Patriot Slide Flume matching ride polyline!
+      drawWaterFlume(
+        [[205, 198], [430, 260], [175, 336], [445, 412], [320, 490]],
+        54,
+        [['#dc2626', 54], ['#ffffff', 36], ['#2563eb', 18]]
+      );
+      // White stars sprinkled along Patriot flume bends
+      [[350, 240], [220, 326], [398, 400]].forEach(([sx, sy]) => drawSketchStar(ctx, sx, sy, 7, '#ffffff', true, 0));
+      drawDeptSign(322, 170, '🇺🇸 THE PATRIOT SLIDE (RED, WHITE & BLUE!)', '#1d4ed8', '#ffffff');
+      drawRoomLabel(325, 534, '💦 Ride The Patriot!', false);
+
+      // ===============================================================
+      // 2. ⚡ WHITE FAST DOWNSLIDE (North-Center, x=640..1110)
+      // ===============================================================
+      drawRR(640, 162, 470, 412, 22, '#f0f9ff', '#0284c7', 3.5);
+      // High-Speed Hydro Runout Splash Trough
+      drawRR(775, 456, 200, 104, 24, '#e0f2fe', INK, 3);
+      drawRR(787, 466, 176, 84, 18, '#38bdf8', '#0284c7', 2.4);
+      // Tall Sleek Launch Tower
+      drawBox3D(785, 168, 180, 42, 16, '#e0f2fe', '#0284c7', '#0369a1');
+      ctx.fillStyle = '#fff'; ctx.font = '700 12px Fredoka, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('⚡ TURBO DROP START ⚡', 875, 192);
+      // Twin Steep Gleaming PURE WHITE Speed Slide Chutes!
+      // Outer deck shadow
+      drawRR(818, 194, 126, 308, 16, 'rgba(15,23,42,0.16)', null);
+      // Crisp Pure White Chute Shell
+      drawRR(812, 186, 126, 308, 18, '#ffffff', INK, 3.4);
+      // Dual Pure White Racing Lanes with ice-aqua shine
+      drawRR(822, 192, 48, 296, 10, '#f8fafc', '#cbd5e1', 2);
+      drawRR(880, 192, 48, 296, 10, '#f8fafc', '#cbd5e1', 2);
+      // Speed Chevrons down the fast white downslide!
+      ctx.fillStyle = '#38bdf8'; ctx.font = '700 20px Fredoka, sans-serif'; ctx.textAlign = 'center';
+      for (let cy = 230; cy <= 440; cy += 48) {
+        ctx.fillText('▼', 846, cy);
+        ctx.fillText('▼', 904, cy);
+      }
+      // Side safety stairs & speed signposts
+      drawRR(704, 232, 82, 200, 12, '#bae6fd', INK, 2.2);
+      for (let sy = 250; sy <= 414; sy += 20) {
+        ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(714, sy); ctx.lineTo(776, sy); ctx.stroke();
+      }
+      drawRR(966, 260, 114, 124, 14, '#ffffff', INK, 2.4);
+      ctx.fillStyle = '#0284c7'; ctx.font = '700 14px Fredoka, sans-serif';
+      ctx.fillText('⚡ SUPER', 1023, 302);
+      ctx.fillText('FAST!', 1023, 324);
+      ctx.fillStyle = '#0f172a'; ctx.font = '700 12px Fredoka, sans-serif';
+      ctx.fillText('60 MPH!', 1023, 352);
+      drawDeptSign(875, 170, '⚡ WHITE FAST DOWNSLIDE', '#0369a1', '#ffffff');
+      drawRoomLabel(875, 534, '⚡ Blast Down White Slide!', false);
+
+      // ===============================================================
+      // 3. 🌈 COLORFUL RAINBOW SLIDES (North-East, x=1155..1755)
+      // ===============================================================
+      drawRR(1155, 162, 600, 412, 22, '#fdf4ff', '#a855f7', 3.5);
+      // Rainbow Lagoon Splash Pool
+      drawRR(1210, 452, 490, 108, 36, '#fef9c3', INK, 3);
+      drawRR(1222, 462, 466, 88, 28, '#22d3ee', '#0891b2', 2.4);
+      // Bright Multi-Slide Start Platform
+      drawBox3D(1345, 170, 220, 42, 14, '#fbcfe8', '#ec4899', '#be185d');
+      // Companion Left Orange-Yellow Slide
+      drawWaterFlume(
+        [[1370, 198], [1235, 290], [1285, 390], [1275, 488]],
+        32,
+        [['#f97316', 32], ['#facc15', 16]]
+      );
+      // Companion Right Purple-Green Slide
+      drawWaterFlume(
+        [[1540, 198], [1675, 290], [1625, 390], [1635, 488]],
+        32,
+        [['#a855f7', 32], ['#4ade80', 16]]
+      );
+      // Center Wide Colorful Rainbow Slide matching ride polyline!
+      drawWaterFlume(
+        [[1455, 192], [1295, 264], [1615, 334], [1315, 410], [1455, 492]],
+        52,
+        [['#f472b6', 52], ['#facc15', 38], ['#4ade80', 26], ['#38bdf8', 14]]
+      );
+      drawDeptSign(1455, 170, '🌈 COLORFUL RAINBOW SLIDES!', '#db2777', '#ffffff');
+      drawRoomLabel(1455, 534, '🌈 Ride Colorful Slides!', false);
+
+      // ===============================================================
+      // 4. 🌀 COLORFUL STRIPED WHIRLPOOL (Far East, cx=2060, cy=415)
+      // ===============================================================
+      drawRR(1805, 162, 510, 505, 28, '#fff7ed', '#f97316', 3.5);
+      // Outer circular deck coping stones around whirlpool (spinning stripes drawn in dynamic layer!)
+      ctx.fillStyle = '#fef3c7'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(2060, 415, 202, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(2060, 415, 184, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Entry Steps at South Edge of Whirlpool
+      drawBox3D(2004, 594, 112, 46, 10, '#fde68a', '#f59e0b', '#b45309');
+      ctx.fillStyle = INK; ctx.font = '700 12px Fredoka, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🌀 SWIRL IN!', 2060, 622);
+      // Cute Life Preservers on Whirlpool Deck
+      [[1855, 225], [2265, 225], [1855, 600], [2265, 600]].forEach(([rx, ry]) => {
+        ctx.fillStyle = '#ef4444'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(rx, ry, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(rx, ry, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+      drawDeptSign(2060, 174, '🌀 COLORFUL STRIPED WHIRLPOOL!', '#ea580c', '#ffffff');
+
+      // ===============================================================
+      // 5. 🌊 GIANT WAVE POOL (South-West / Center, x=72..1065, y=675..1075)
+      // ===============================================================
+      drawRR(68, 668, 998, 405, 26, '#fffbeb', '#0284c7', 3.5);
+      // Concrete Pool Coping Rim
+      drawRR(88, 686, 956, 344, 24, '#e2e8f0', INK, 3.2);
+      // Deep-to-Shallow Ocean Gradient Wave Pool Basin!
+      const wpGrad = ctx.createLinearGradient(104, 700, 1030, 700);
+      wpGrad.addColorStop(0, '#0369a1');
+      wpGrad.addColorStop(0.45, '#0ea5e9');
+      wpGrad.addColorStop(0.82, '#38bdf8');
+      wpGrad.addColorStop(1, '#bae6fd');
+      drawRR(102, 700, 928, 316, 18, wpGrad, '#0284c7', 2.4);
+      // Left-Side Wave Machine Chamber Wall + Vents!
+      drawBox3D(94, 696, 62, 322, 16, '#94a3b8', '#475569', '#1e293b');
+      for (let vy = 724; vy <= 984; vy += 44) {
+        drawRR(106, vy, 38, 22, 6, '#0f172a', INK, 1.8);
+      }
+      // Zero-Entry Sandy Beach Slope Stripes on Right Side
+      ctx.fillStyle = 'rgba(254, 243, 199, 0.52)';
+      ctx.fillRect(960, 704, 66, 308);
+      // Painted Pool Depth Markers
+      ctx.fillStyle = '#0f172a'; ctx.font = '700 12px Fredoka, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('6 FT DEEP', 240, 695);
+      ctx.fillText('4 FT WAVES', 560, 695);
+      ctx.fillText('2 FT SHALLOW', 880, 695);
+      // Floating Rope Buoy Line at 6FT/4FT Boundary
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(310, 702); ctx.lineTo(310, 1014); ctx.stroke();
+      for (let by = 720; by <= 996; by += 34) {
+        ctx.fillStyle = by % 68 === 0 ? '#ef4444' : '#facc15'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.ellipse(310, by, 7, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      drawDeptSign(560, 670, '🌊 GIANT WAVE POOL — RIDE THE WAVES!', '#0284c7', '#ffffff');
+      drawRoomLabel(560, 1046, '🌊 Jump In & Surf the Wave Pool!', false);
+
+      // Sunny Lounge Chairs & Striped Umbrellas in Central Plaza
+      drawLoungeSpot(1165, 765, '#f472b6', '#ffffff');
+      drawLoungeSpot(1315, 765, '#38bdf8', '#facc15');
+      drawLoungeSpot(1465, 765, '#4ade80', '#ffffff');
+      drawLoungeSpot(1165, 920, '#f97316', '#fef08a');
+      drawLoungeSpot(1465, 920, '#a855f7', '#ffffff');
+
+      // ===============================================================
+      // 6. 🪣 SPLASH PAD & GIANT TIPPING BUCKET (x=1625..1895, y=755..995)
+      // ===============================================================
+      drawRR(1625, 755, 270, 240, 26, '#e0f2fe', '#0284c7', 3);
+      // Colorful Splash Pad Polka Dots
+      const spCols = ['#f472b6', '#facc15', '#4ade80', '#38bdf8', '#fb923c', '#a855f7'];
+      for (let i = 0; i < 12; i++) {
+        const px = 1664 + (i % 4) * 64, py = 795 + Math.floor(i / 4) * 68;
+        ctx.fillStyle = spCols[i % spCols.length]; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(px, py, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      // Tipping Bucket Wooden Support Frame (animated bucket drawn in dynamic layer!)
+      drawRR(1720, 775, 16, 118, 5, '#b45309', INK, 2.2);
+      drawRR(1784, 775, 16, 118, 5, '#b45309', INK, 2.2);
+      drawDeptSign(1760, 756, '🪣 GIANT TIPPING BUCKET!', '#0284c7', '#fef08a');
+      drawRoomLabel(1760, 976, '💦 Splash Pad!', false);
+
+      // ===============================================================
+      // 7. 🍨 WATER COUNTRY CABANA SNACK BAR (x=1945..2265, y=755..995)
+      // ===============================================================
+      drawRR(1945, 755, 320, 240, 22, '#fffbeb', '#f59e0b', 3);
+      drawBox3D(1972, 818, 266, 98, 18, '#fde68a', '#d97706', '#92400e');
+      drawRR(1988, 832, 234, 62, 10, '#fffef7', INK, 2.2);
+      drawFoodItem(ctx, 'ice_cream_bar', 0, 2052, 864, 1.35);
+      drawFoodItem(ctx, 'berry_punch', 0, 2158, 862, 1.35);
+      // Striped Cabana Tiki Awning
+      for (let ax = 1966, ai = 0; ax < 2240; ax += 34, ai++) {
+        drawRR(ax, 782, 34, 34, 6, ai % 2 === 0 ? '#f97316' : '#fef08a', INK, 2);
+      }
+      drawDeptSign(2105, 762, '🍨 CABANA SNACKS ($0 FREE!)', '#ea580c', '#ffffff');
+      drawRoomLabel(2105, 976, '🍨 Free Ice Cream & Punch!', false);
+
+      // ===============================================================
+      // 8. FRONT GATE PLAZA: "WELCOME" ENTRANCE & "SEE YOU LATER!" EXIT!
+      // ===============================================================
+      // Left Entrance Plaza Archway (spawns at x=985, y=1140)
+      drawRR(825, 1110, 320, 112, 20, '#dbeafe', '#0284c7', 3);
+      drawBox3D(836, 1118, 34, 92, 10, '#facc15', '#0284c7', '#0369a1');
+      drawBox3D(1100, 1118, 34, 92, 10, '#facc15', '#0284c7', '#0369a1');
+      drawRR(818, 1094, 334, 38, 16, '#fef08a', INK, 2.8);
+      ctx.fillStyle = '#0369a1'; ctx.font = '700 15.5px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('💦 WELCOME TO WATER COUNTRY! 💦', 985, 1113);
+      ctx.fillStyle = '#0284c7'; ctx.font = '700 12px Fredoka, sans-serif';
+      ctx.fillText('▲ ENTRANCE • $0 FREE ADMISSION ▲', 985, 1205);
+
+      // Right Exit Plaza Archway (exit detection at x=1380, y=1165!)
+      drawRR(1220, 1110, 320, 112, 20, '#ffedd5', '#ea580c', 3);
+      drawBox3D(1231, 1118, 34, 92, 10, '#fed7aa', '#f97316', '#c2410c');
+      drawBox3D(1495, 1118, 34, 92, 10, '#fed7aa', '#f97316', '#c2410c');
+      drawRR(1212, 1094, 336, 38, 16, '#fff7ed', INK, 2.8);
+      ctx.fillStyle = '#c2410c'; ctx.font = '700 15.5px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('👋 SEE YOU LATER! COME BACK SOON!', 1380, 1113);
+      // Golden Exit Mat Right Under the "See You Later!" Archway!
+      drawRR(1284, 1178, 192, 38, 12, '#facc15', INK, 2.8);
+      ctx.fillStyle = INK; ctx.font = '700 13.5px Fredoka, sans-serif';
+      ctx.fillText('👋 See You Later! (Exit)', 1380, 1197);
+    }
+
+    // Hand-Inked Exit Mat baked into the static room canvas (Water Country has its own custom "See You Later!" Exit Gate!)
+    if (sceneId !== 'water_country') {
+      drawRR(rm.w / 2 - 70, rm.h - 44, 140, 36, 12, '#f3d53b', INK, 2.8);
+      ctx.fillStyle = INK; ctx.font = '700 13.5px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🚪 Exit to Town', rm.w / 2, rm.h - 26);
+    }
   }
 
   // Tiny Lightweight Per-Frame Dynamic Overlays inside Rooms!
@@ -6602,6 +7131,120 @@
         ctx.beginPath(); ctx.moveTo(bx, by + 13); ctx.lineTo(bx - 3, 192); ctx.stroke();
         ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(bx, by, 11, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       });
+    } else if (sceneId === 'water_country') {
+      // 1) ANIMATED COLORFUL STRIPED WHIRLPOOL (cx=2060, cy=415, r=182)
+      const wpCols = ['#ef4444', '#f97316', '#facc15', '#4ade80', '#22d3ee', '#3b82f6', '#a855f7', '#f472b6'];
+      const spin = now * 0.0016;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(2060, 415, 182, 0, Math.PI * 2); ctx.clip();
+      const segCount = 16;
+      for (let i = 0; i < segCount; i++) {
+        const a0 = spin + (i * Math.PI * 2) / segCount;
+        const a1 = spin + ((i + 1) * Math.PI * 2) / segCount;
+        ctx.fillStyle = wpCols[i % wpCols.length];
+        ctx.beginPath();
+        ctx.moveTo(2060, 415);
+        ctx.arc(2060, 415, 188, a0, a1);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Subtle translucent water gloss over the colorful stripes
+      const gloss = ctx.createRadialGradient(2060, 415, 12, 2060, 415, 182);
+      gloss.addColorStop(0, 'rgba(14, 165, 233, 0.72)');
+      gloss.addColorStop(0.28, 'rgba(56, 189, 248, 0.25)');
+      gloss.addColorStop(1, 'rgba(255, 255, 255, 0.14)');
+      ctx.fillStyle = gloss;
+      ctx.fillRect(1870, 225, 380, 380);
+      // Swirling white foam spiral arms!
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+      for (let arm = 0; arm < 4; arm++) {
+        ctx.beginPath();
+        for (let t = 0; t <= 1; t += 0.08) {
+          const rr = 22 + t * 145;
+          const aa = spin * 1.4 + arm * (Math.PI / 2) + t * 2.2;
+          const px = 2060 + Math.cos(aa) * rr;
+          const py = 415 + Math.sin(aa) * rr;
+          if (t === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+      // Swirling center vortex eye
+      ctx.fillStyle = '#0369a1'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(2060, 415, 26 + Math.sin(now / 200) * 3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      // 2) ANIMATED GIANT WAVE POOL ROLLING WAVES (x=158..1026, y=704..1012)
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(156, 702, 872, 312, 16); ctx.clip();
+      for (let w = 0; w < 5; w++) {
+        const progress = ((now * 0.00028) + w * 0.2) % 1;
+        const wx = 158 + progress * 868;
+        const crestH = 14 + Math.sin(progress * Math.PI) * 14;
+        const alpha = Math.sin(progress * Math.PI) * 0.92;
+        // Aqua wave body band
+        ctx.fillStyle = `rgba(125, 211, 252, ${alpha * 0.48})`;
+        ctx.beginPath();
+        ctx.moveTo(wx - 28, 702);
+        for (let wy = 702; wy <= 1014; wy += 26) {
+          ctx.lineTo(wx + Math.sin(wy * 0.05 + now * 0.004 + w) * 7, wy);
+        }
+        ctx.lineTo(wx - 28, 1014);
+        ctx.closePath();
+        ctx.fill();
+        // Foamy white rolling wave crest!
+        ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.lineWidth = Math.max(2.5, crestH * 0.3);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let wy = 706; wy <= 1010; wy += 24) {
+          const cx = wx + Math.sin(wy * 0.05 + now * 0.004 + w) * 7;
+          if (wy === 706) ctx.moveTo(cx, wy); else ctx.lineTo(cx, wy);
+        }
+        ctx.stroke();
+      }
+      // Bobbing Colorful Floaties in the Wave Pool!
+      [
+        { x: 430, y: 785, col: '#f472b6', phase: 0 },
+        { x: 675, y: 925, col: '#facc15', phase: 2.1 },
+        { x: 830, y: 805, col: '#4ade80', phase: 4.0 }
+      ].forEach(fl => {
+        const bobX = fl.x + Math.sin(now / 520 + fl.phase) * 16;
+        const bobY = fl.y + Math.cos(now / 380 + fl.phase) * 7;
+        ctx.fillStyle = fl.col; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.ellipse(bobX, bobY, 22, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#0ea5e9';
+        ctx.beginPath(); ctx.ellipse(bobX, bobY, 10, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+      ctx.restore();
+
+      // 3) ANIMATED GIANT TIPPING BUCKET AT SPLASH PAD (x=1760, y=805)
+      const cycle = (now / 4200) % 1;
+      const tilt = cycle > 0.78 ? Math.sin(((cycle - 0.78) / 0.22) * Math.PI) * 1.45 : Math.sin(now / 600) * 0.06;
+      if (cycle > 0.80 && cycle < 0.96) {
+        // Pouring waterfall splash!
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.72)';
+        ctx.beginPath();
+        ctx.moveTo(1736, 822); ctx.lineTo(1784, 822);
+        ctx.lineTo(1820, 916); ctx.lineTo(1700, 916);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(1760, 914, 58, 16, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.save();
+      ctx.translate(1760, 808);
+      ctx.rotate(tilt);
+      ctx.fillStyle = '#facc15'; ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(-26, -24); ctx.lineTo(26, -24); ctx.lineTo(19, 22); ctx.lineTo(-19, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0284c7'; ctx.fillRect(-20, -6, 40, 10);
+      ctx.restore();
+
+      // 4) SHIMMERING SPLASH POOLS RIPPLES UNDER THE 3 SLIDES
+      [[320, 505], [875, 505], [1455, 505]].forEach(([rx, ry], idx) => {
+        const rp = ((now * 0.045) + idx * 18) % 42;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${Math.max(0, 0.8 - rp / 45)})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.ellipse(rx, ry, 24 + rp * 1.1, 10 + rp * 0.45, 0, 0, Math.PI * 2); ctx.stroke();
+      });
     }
   }
 
@@ -6640,8 +7283,23 @@
         drawList.push({ y: pt.y, fn: () => drawPet(pt) });
       }
     });
-    drawList.push({ y: getOtherSister().y, fn: () => drawAnimeCharacter(getOtherSister(), true, false) });
-    drawList.push({ y: getPlayer().y, fn: () => drawAnimeCharacter(getPlayer(), true, false) });
+    const drawSisterInRoom = (sis) => {
+      if (state.scene === 'water_country' && state.waterRide) {
+        const wr = state.waterRide;
+        // Draw bright hand-inked inflatable ride tube & foaming splash ring right under the riding sister!
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.beginPath(); ctx.ellipse(sis.x, sis.y + 4, 34, 16, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = wr.tubeCol; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.ellipse(sis.x, sis.y - 2, 26, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = wr.tubeTrim; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.ellipse(sis.x, sis.y - 2, 19, 8.5, 0, 0.3, Math.PI - 0.3); ctx.stroke();
+        ctx.restore();
+      }
+      drawAnimeCharacter(sis, true, false);
+    };
+    drawList.push({ y: getOtherSister().y, fn: () => drawSisterInRoom(getOtherSister()) });
+    drawList.push({ y: getPlayer().y, fn: () => drawSisterInRoom(getPlayer()) });
     drawList.sort((a, b) => a.y - b.y);
     drawList.forEach(item => item.fn());
 
