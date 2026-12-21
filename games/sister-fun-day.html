@@ -490,6 +490,87 @@
   }
   body.theme-tiffany .inv-empty { border-color: rgba(217, 196, 242, 0.35); }
 
+  /* ===== PLAYABLE 2-OCTAVE PIANO STUDIO ===== */
+  .piano-toolbar {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .piano-status {
+    padding: 8px 12px; border-radius: 14px; border: 2px solid var(--ink);
+    background: #f5ecff; font-size: 13px; font-weight: 700; margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  body.theme-tiffany .piano-status { background: #3b2654; color: #f5ecff; }
+  .piano-stage {
+    position: relative; width: 100%; overflow-x: auto; padding-bottom: 6px;
+  }
+  .piano-keys {
+    position: relative; display: flex; height: 184px; min-width: 580px;
+    border: 3px solid var(--ink); border-radius: 14px; overflow: hidden;
+    background: #1b1423; box-shadow: 4px 4px 0 var(--ink);
+  }
+  .p-white {
+    flex: 1; position: relative; background: linear-gradient(180deg, #fffef9 0%, #f1eef7 100%);
+    border-right: 2px solid var(--ink); cursor: pointer;
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+    padding-bottom: 8px; font-family: inherit; font-weight: 700; color: #2b2038;
+    transition: background 0.06s, transform 0.05s;
+  }
+  .p-white:last-child { border-right: none; }
+  .p-white .pk-note { font-size: 11px; line-height: 1.1; }
+  .p-white .pk-kb { font-size: 9.5px; opacity: 0.6; }
+  .p-white.active { background: linear-gradient(180deg, #e9d5ff, #c084fc); transform: translateY(2px); }
+  .p-white.guide { background: linear-gradient(180deg, #fef08a, #facc15); }
+  .p-black {
+    position: absolute; top: 0; width: 4.3%; height: 61%; z-index: 5;
+    background: linear-gradient(180deg, #312344 0%, #140d1d 100%);
+    border: 2px solid var(--ink); border-top: none; border-radius: 0 0 8px 8px;
+    color: #e9d5ff; cursor: pointer; font-family: inherit; font-weight: 700; font-size: 9px;
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 5px;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.45);
+  }
+  .p-black.active { background: linear-gradient(180deg, #9333ea, #581c87); height: 60%; }
+  .p-black.guide { background: linear-gradient(180deg, #f59e0b, #d97706); color: #1b1423; }
+
+  /* ===== LILLY'S INTERACTIVE ART EASEL STUDIO ===== */
+  .easel-canvas-wrap {
+    display: flex; justify-content: center; margin-bottom: 10px;
+  }
+  #easelCanvas {
+    width: 100%; max-width: 480px; aspect-ratio: 480 / 380; height: auto;
+    border: 3.5px solid var(--ink); border-radius: 16px; background: #fffef7;
+    box-shadow: 4px 4px 0 var(--ink); cursor: crosshair; touch-action: none; display: block;
+  }
+  .easel-palette {
+    display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin-bottom: 9px;
+  }
+  .color-dot {
+    width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid var(--ink);
+    cursor: pointer; transition: transform 0.1s; box-shadow: 1.5px 1.5px 0 var(--ink);
+  }
+  .color-dot.active { transform: scale(1.22); box-shadow: 0 0 0 3px #f3d53b, 2px 2px 0 var(--ink); }
+  .easel-tools {
+    display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; margin-bottom: 10px;
+  }
+
+  /* ===== MOUNTAIN GONDOLA & DOWNHILL SKIING MINIGAME ===== */
+  #skiCanvas {
+    width: 100%; max-width: 560px; aspect-ratio: 560 / 400; height: auto;
+    border: 3px solid var(--ink); border-radius: 18px; display: block; margin: 0 auto 10px;
+    background: #dff4ff; box-shadow: 4px 4px 0 var(--ink); touch-action: none;
+  }
+  .ski-controls {
+    display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+  }
+  .ski-btn {
+    padding: 11px 22px; border-radius: 16px; border: 2.5px solid var(--ink);
+    background: #39a4de; color: #fff; font-family: inherit; font-weight: 700; font-size: 15px;
+    cursor: pointer; box-shadow: 3px 3px 0 var(--ink);
+  }
+  .ski-btn.go { background: #44b856; font-size: 17px; padding: 12px 28px; }
+  .ski-btn.skip { background: #f39221; }
+  .ski-btn:active { transform: translate(1.5px, 1.5px); box-shadow: 1px 1px 0 var(--ink); }
+
   @media (max-width: 640px) {
     .pill { padding: 6px 8px; font-size: 11.5px; }
     .dpad { width: 110px; height: 110px; }
@@ -669,6 +750,78 @@
       </div>
       <div class="tabs-row" id="invTabs"></div>
       <div id="invGridWrap"></div>
+    </div>
+  </div>
+
+  <!-- Tiffany's Full Playable 2-Octave Piano & Synth Modal -->
+  <div class="modal-backdrop" id="pianoModal">
+    <div class="modal-card" style="max-width:740px;">
+      <div class="modal-header">
+        <div class="modal-title">🎹 Tiffany's Jam Studio — Playable 2-Octave Piano!</div>
+        <button class="close-btn" id="closePianoBtn">✕</button>
+      </div>
+      <div class="piano-toolbar">
+        <div class="tabs-row" id="pianoVoices" style="margin:0;"></div>
+        <div class="tabs-row" id="pianoSongs" style="margin:0;"></div>
+      </div>
+      <div class="piano-status">
+        <span id="pianoGuideText">🎵 Free Play! Tap any keys or use your keyboard (A–L &amp; W–P) to play!</span>
+        <span id="pianoNotesPlayed">⭐ Notes: 0</span>
+      </div>
+      <div class="piano-stage">
+        <div class="piano-keys" id="pianoKeys"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lilly's Interactive Art Easel Paint Studio Modal -->
+  <div class="modal-backdrop" id="easelModal">
+    <div class="modal-card" style="max-width:580px;">
+      <div class="modal-header">
+        <div class="modal-title">🎨 Lilly's Art Easel — Draw &amp; Display in House!</div>
+        <button class="close-btn" id="closeEaselBtn">✕</button>
+      </div>
+      <div class="easel-canvas-wrap">
+        <canvas id="easelCanvas" width="480" height="380"></canvas>
+      </div>
+      <div class="easel-palette" id="easelPalette"></div>
+      <div class="easel-tools" id="easelTools">
+        <button class="tab-btn active" data-size="4">✏️ Fine</button>
+        <button class="tab-btn" data-size="10">🖌️ Medium</button>
+        <button class="tab-btn" data-size="20">🎨 Thick</button>
+        <button class="tab-btn" id="easelEraserBtn">🧽 Eraser</button>
+        <button class="tab-btn" data-stamp="⭐">⭐</button>
+        <button class="tab-btn" data-stamp="💖">💖</button>
+        <button class="tab-btn" data-stamp="☁️">☁️</button>
+        <button class="tab-btn" data-stamp="🐱">🐱</button>
+        <button class="tab-btn" data-stamp="🌸">🌸</button>
+      </div>
+      <div class="ski-controls">
+        <button class="dlg-btn secondary" id="easelUndoBtn">↩️ Undo</button>
+        <button class="dlg-btn secondary" id="easelClearBtn">🗑️ Clear</button>
+        <button class="dlg-btn" id="easelSaveBtn">💾 Save &amp; Hang on Easel!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mountain Gondola Ride & Downhill Skiing Adventure Modal -->
+  <div class="modal-backdrop" id="skiModal">
+    <div class="modal-card" style="max-width:620px;">
+      <div class="modal-header">
+        <div class="modal-title" id="skiModalTitle">🚡 Starlight Mountain Gondola Ride!</div>
+        <button class="close-btn" id="closeSkiBtn">✕</button>
+      </div>
+      <div class="sing-stats">
+        <span id="skiElevationLabel">🏔️ Ascending to Summit...</span>
+        <span id="skiScoreLabel">⭐ Ski Stars: 0</span>
+      </div>
+      <canvas id="skiCanvas" width="560" height="400"></canvas>
+      <div class="ski-controls" id="skiControls">
+        <button class="ski-btn skip" id="skiSkipBtn">⏭️ Arrive at Summit</button>
+        <button class="ski-btn go" id="skiStartRunBtn" style="display:none;">⛷️ SKI DOWN TO SISTER TOWN!</button>
+        <button class="ski-btn" id="skiLeftBtn" style="display:none;">⬅️ Carve Left</button>
+        <button class="ski-btn" id="skiRightBtn" style="display:none;">Carve Right ➡️</button>
+      </div>
     </div>
   </div>
 </div>
@@ -874,7 +1027,7 @@
     night:     { label: '🌙 Night',     tint: 'rgba(24, 18, 66, 0.36)' }
   };
 
-  const WORLD = { w: 2300, h: 1480, horizonH: 195 };
+  const WORLD = { w: 3180, h: 1480, horizonH: 195 };
   const ROOM_SIZES = {
     tiffany_house: { w: 1460, h: 960 },
     lilly_house:   { w: 1460, h: 960 },
@@ -983,12 +1136,14 @@
 
   // Town & Store Wandering Anime NPCs
   const npcs = [
-    // Town Strollers
+    // Town Strollers (+ Sunny Beach & Mountain Gondola locals!)
     { name: 'Hana', scene: 'town', x: 640, y: 540, homeX: 640, homeY: 540, r: 160, hair: '#ec4899', top: '#fbcfe8', bottom: '#db2777', dir: 1, bob: 0, t: 0, msg: 'What a pretty anime day in Sister Town!' },
     { name: 'Sora', scene: 'town', x: 1460, y: 540, homeX: 1460, homeY: 540, r: 180, hair: '#0284c7', top: '#bae6fd', bottom: '#1e3a8a', dir: -1, bob: 1, t: 2, msg: 'Love your car! Everything in town is free today!' },
     { name: 'Yuki', scene: 'town', x: 1150, y: 920, homeX: 1150, homeY: 920, r: 210, hair: '#a855f7', top: '#e9d5ff', bottom: '#4c1d95', dir: 1, bob: 2, t: 4, msg: 'Heading over to Target & Hannaford for snacks!' },
     { name: 'Kaito', scene: 'town', x: 1840, y: 920, homeX: 1840, homeY: 920, r: 150, hair: '#1e293b', top: '#34d399', bottom: '#0f172a', dir: -1, bob: 3, t: 1, msg: 'The Dollar Store has awesome free stickers!' },
     { name: 'Mei', scene: 'town', x: 460, y: 920, homeX: 460, homeY: 920, r: 160, hair: '#f59e0b', top: '#fef08a', bottom: '#ea580c', dir: 1, bob: 0.5, t: 3, msg: 'Starlight Mall is huge! Come check out the Arcade!' },
+    { name: 'Kai', scene: 'town', x: 2560, y: 1085, homeX: 2610, homeY: 1085, r: 140, hair: '#f97316', top: '#38bdf8', bottom: '#0f172a', dir: 1, bob: 0.8, t: 1.5, msg: 'Welcome to Starlight Sunny Beach! Walk out on the boardwalk pier or grab a free beach treat!' },
+    { name: 'Nora', scene: 'town', x: 2490, y: 515, homeX: 2520, homeY: 515, r: 90, hair: '#e0f2fe', top: '#7c3aed', bottom: '#1e293b', dir: -1, bob: 1.1, t: 2.2, msg: 'Step up to the Gondola Station to ride to the Snowy Mountain Peak and ski all the way back to town!' },
     // Mall Shoppers across the expanded Grand Mall Promenade!
     { name: 'Aoi', scene: 'mall', x: 380, y: 500, homeX: 420, homeY: 500, r: 210, hair: '#38bdf8', top: '#f472b6', bottom: '#1e293b', dir: 1, bob: 0, t: 0.5, msg: 'The Sakura Boba Cafe & Gelato Parlor are SO good!' },
     { name: 'Ren', scene: 'mall', x: 1460, y: 510, homeX: 1460, homeY: 510, r: 220, hair: '#475569', top: '#a855f7', bottom: '#0f172a', dir: -1, bob: 1.2, t: 2.1, msg: 'I just won a Giant Cat Plushie at the Anime Claw Arcade!' },
@@ -1033,10 +1188,10 @@
     { id: 'dollar_store', name: 'Dollar Store', emoji: '🎈', x: 1690, y: 1120, w: 360, h: 215, doorX: 1870, doorY: 1120, wall: '#fefce8', side: '#fef08a', roof: '#16a34a', trim: '#facc15', subtitle: 'FREE Candy, Crafts & Fun!' }
   ];
 
-  // Pre-generated Lush Anime Flowers, Grass Tufts & Cherry Blossom Trees
+  // Pre-generated Lush Anime Flowers, Grass Tufts & Cherry Blossom Trees (confined to town meadow x < 2240)
   const FLOWERS = [];
   for (let i = 0; i < 160; i++) {
-    const fx = 60 + ((i * 211 + 47) % (WORLD.w - 120));
+    const fx = 60 + ((i * 211 + 47) % (2240 - 120));
     const fy = WORLD.horizonH + 25 + ((i * 157 + 29) % (WORLD.h - WORLD.horizonH - 60));
     FLOWERS.push({
       x: fx, y: fy,
@@ -1048,7 +1203,7 @@
   const GRASS_TUFTS = [];
   for (let i = 0; i < 210; i++) {
     GRASS_TUFTS.push({
-      x: 40 + ((i * 173 + 91) % (WORLD.w - 80)),
+      x: 40 + ((i * 173 + 91) % (2240 - 80)),
       y: WORLD.horizonH + 18 + ((i * 139 + 17) % (WORLD.h - WORLD.horizonH - 40)),
       phase: i * 0.5
     });
@@ -1734,6 +1889,8 @@
     grid.innerHTML = '';
     const spots = [
       { id: 'town', emoji: '🚗', name: 'Town & Cars' },
+      { id: 'beach_spot', emoji: '🏖️', name: 'Starlight Sunny Beach' },
+      { id: 'gondola_spot', emoji: '🚡', name: 'Ski Gondola & Peak' },
       { id: 'tiffany_house', emoji: '🌙', name: "Tiffany's House" },
       { id: 'lilly_house', emoji: '☁️', name: "Lilly's House" },
       { id: 'mall', emoji: '🛍️', name: 'Starlight Mall' },
@@ -1750,8 +1907,20 @@
       btn.innerHTML = `<span class="map-emoji">${s.emoji}</span><span>${s.name}</span>`;
       btn.addEventListener('click', () => {
         document.getElementById('mapModal').classList.remove('open');
-        enterScene(s.id);
-        showToast(`✨ Arrived at ${s.name}!`);
+        if (s.id === 'beach_spot') {
+          enterScene('town');
+          getPlayer().x = 2560; getPlayer().y = 1085;
+          getOtherSister().x = 2510; getOtherSister().y = 1090;
+          showToast('🏖️ Arrived at Starlight Sunny Beach!');
+        } else if (s.id === 'gondola_spot') {
+          enterScene('town');
+          getPlayer().x = 2540; getPlayer().y = 535;
+          getOtherSister().x = 2490; getOtherSister().y = 540;
+          showToast('🚡 Arrived at Starlight Mountain Gondola Base!');
+        } else {
+          enterScene(s.id);
+          showToast(`✨ Arrived at ${s.name}!`);
+        }
       });
       grid.appendChild(btn);
     });
@@ -2030,12 +2199,604 @@
   }
 
   // =========================================================
+  // 1. TIFFANY'S FULL PLAYABLE 2-OCTAVE PIANO & SYNTH STUDIO
+  // =========================================================
+  const PIANO_WHITE = [
+    { note: 'C4',  freq: 261.63, kb: 'A', code: 'KeyA' },
+    { note: 'D4',  freq: 293.66, kb: 'S', code: 'KeyS' },
+    { note: 'E4',  freq: 329.63, kb: 'D', code: 'KeyD' },
+    { note: 'F4',  freq: 349.23, kb: 'F', code: 'KeyF' },
+    { note: 'G4',  freq: 392.00, kb: 'G', code: 'KeyG' },
+    { note: 'A4',  freq: 440.00, kb: 'H', code: 'KeyH' },
+    { note: 'B4',  freq: 493.88, kb: 'J', code: 'KeyJ' },
+    { note: 'C5',  freq: 523.25, kb: 'K', code: 'KeyK' },
+    { note: 'D5',  freq: 587.33, kb: 'L', code: 'KeyL' },
+    { note: 'E5',  freq: 659.25, kb: ';', code: 'Semicolon' },
+    { note: 'F5',  freq: 698.46, kb: "'", code: 'Quote' },
+    { note: 'G5',  freq: 783.99, kb: 'Z', code: 'KeyZ' },
+    { note: 'A5',  freq: 880.00, kb: 'X', code: 'KeyX' },
+    { note: 'B5',  freq: 987.77, kb: 'C', code: 'KeyC' },
+    { note: 'C6',  freq: 1046.50, kb: 'V', code: 'KeyV' }
+  ];
+  // leftPct positions black keys cleanly between the 15 white keys (100/15 = 6.6667% each)
+  const PIANO_BLACK = [
+    { note: 'C#4', freq: 277.18, kb: 'W', code: 'KeyW', afterIdx: 0 },
+    { note: 'D#4', freq: 311.13, kb: 'E', code: 'KeyE', afterIdx: 1 },
+    { note: 'F#4', freq: 369.99, kb: 'T', code: 'KeyT', afterIdx: 3 },
+    { note: 'G#4', freq: 415.30, kb: 'Y', code: 'KeyY', afterIdx: 4 },
+    { note: 'A#4', freq: 466.16, kb: 'U', code: 'KeyU', afterIdx: 5 },
+    { note: 'C#5', freq: 554.37, kb: 'O', code: 'KeyO', afterIdx: 7 },
+    { note: 'D#5', freq: 622.25, kb: 'P', code: 'KeyP', afterIdx: 8 },
+    { note: 'F#5', freq: 739.99, kb: '[', code: 'BracketLeft', afterIdx: 10 },
+    { note: 'G#5', freq: 830.61, kb: ']', code: 'BracketRight', afterIdx: 11 },
+    { note: 'A#5', freq: 932.33, kb: 'B', code: 'KeyB', afterIdx: 12 }
+  ];
+  const PIANO_VOICES = [
+    { id: 'piano',    label: '🎹 Piano' },
+    { id: 'synth',    label: '🎸 Goth Synth' },
+    { id: 'musicbox', label: '✨ Music Box' },
+    { id: 'cat',      label: '🐱 Meow Synth' }
+  ];
+  const PIANO_GUIDES = [
+    { id: 'free',     label: '🎵 Free Play', notes: [] },
+    { id: 'twinkle',  label: '⭐ Twinkle Star', notes: ['C4','C4','G4','G4','A4','A4','G4','F4','F4','E4','E4','D4','D4','C4'] },
+    { id: 'mary',     label: '🐑 Mary’s Lamb',  notes: ['E4','D4','C4','D4','E4','E4','E4','D4','D4','D4','E4','G4','G4'] },
+    { id: 'birthday', label: '🎂 Happy B-Day',  notes: ['C4','C4','D4','C4','F4','E4','C4','C4','D4','C4','G4','F4'] }
+  ];
+  const pianoState = { open: false, voice: 'piano', guideId: 'free', guideIdx: 0, notesPlayed: 0, pointerDown: false, keyEls: {} };
+
+  function playPianoTone(freq, voice = pianoState.voice) {
+    if (muted) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    if (voice === 'piano') {
+      osc1.type = 'triangle'; osc2.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, now);
+      osc2.frequency.setValueAtTime(freq * 2, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.18, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+    } else if (voice === 'synth') {
+      osc1.type = 'sawtooth'; osc2.type = 'square';
+      osc1.frequency.setValueAtTime(freq, now);
+      osc2.frequency.setValueAtTime(freq * 0.5, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.10, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+    } else if (voice === 'musicbox') {
+      osc1.type = 'sine'; osc2.type = 'sine';
+      osc1.frequency.setValueAtTime(freq * 2, now);
+      osc2.frequency.setValueAtTime(freq * 3, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.14, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+    } else {
+      // Cute Cat Meow pitch-bend synth!
+      osc1.type = 'triangle'; osc2.type = 'sine';
+      osc1.frequency.setValueAtTime(freq * 0.85, now);
+      osc1.frequency.exponentialRampToValueAtTime(freq * 1.12, now + 0.09);
+      osc1.frequency.exponentialRampToValueAtTime(freq * 0.95, now + 0.36);
+      osc2.frequency.setValueAtTime(freq * 1.7, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.14, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+    }
+    osc1.connect(gain); osc2.connect(gain); gain.connect(audioCtx.destination);
+    osc1.start(now); osc2.start(now);
+    osc1.stop(now + 0.95); osc2.stop(now + 0.95);
+  }
+
+  function updatePianoGuideUI() {
+    Object.values(pianoState.keyEls).forEach(el => el.classList.remove('guide'));
+    const g = PIANO_GUIDES.find(x => x.id === pianoState.guideId);
+    const status = document.getElementById('pianoGuideText');
+    document.getElementById('pianoNotesPlayed').textContent = `⭐ Notes: ${pianoState.notesPlayed}`;
+    if (!g || g.notes.length === 0) {
+      status.textContent = '🎵 Free Play! Tap or drag across keys, or use computer keyboard A–V & W–P!';
+      return;
+    }
+    const target = g.notes[pianoState.guideIdx % g.notes.length];
+    if (pianoState.keyEls[target]) pianoState.keyEls[target].classList.add('guide');
+    status.textContent = `✨ ${g.label}: Press highlighted key ${target}! (${pianoState.guideIdx}/${g.notes.length})`;
+  }
+
+  function triggerPianoKey(noteObj) {
+    playPianoTone(noteObj.freq);
+    pianoState.notesPlayed++;
+    const el = pianoState.keyEls[noteObj.note];
+    if (el) {
+      el.classList.add('active');
+      setTimeout(() => el.classList.remove('active'), 170);
+    }
+    const g = PIANO_GUIDES.find(x => x.id === pianoState.guideId);
+    if (g && g.notes.length > 0 && g.notes[pianoState.guideIdx] === noteObj.note) {
+      pianoState.guideIdx++;
+      if (pianoState.guideIdx >= g.notes.length) {
+        pianoState.guideIdx = 0;
+        addStars(3, getPlayer().x, getPlayer().y, '🎹');
+        showToast(`🎹 Bravo! You played ${g.label} on Tiffany’s Piano! +3 ⭐`);
+      }
+    }
+    updatePianoGuideUI();
+  }
+
+  function buildPianoModalUI() {
+    const vWrap = document.getElementById('pianoVoices');
+    vWrap.innerHTML = '';
+    PIANO_VOICES.forEach(v => {
+      const b = document.createElement('button');
+      b.className = 'tab-btn' + (pianoState.voice === v.id ? ' active' : '');
+      b.textContent = v.label;
+      b.addEventListener('click', () => { pianoState.voice = v.id; buildPianoModalUI(); playPianoTone(523.25, v.id); });
+      vWrap.appendChild(b);
+    });
+    const sWrap = document.getElementById('pianoSongs');
+    sWrap.innerHTML = '';
+    PIANO_GUIDES.forEach(g => {
+      const b = document.createElement('button');
+      b.className = 'tab-btn' + (pianoState.guideId === g.id ? ' active' : '');
+      b.textContent = g.label;
+      b.addEventListener('click', () => { pianoState.guideId = g.id; pianoState.guideIdx = 0; buildPianoModalUI(); });
+      sWrap.appendChild(b);
+    });
+
+    const kWrap = document.getElementById('pianoKeys');
+    if (Object.keys(pianoState.keyEls).length === 0) {
+      kWrap.innerHTML = '';
+      PIANO_WHITE.forEach(k => {
+        const el = document.createElement('button');
+        el.className = 'p-white';
+        el.innerHTML = `<span class="pk-note">${k.note}</span><span class="pk-kb">${k.kb}</span>`;
+        el.addEventListener('pointerdown', e => { e.preventDefault(); pianoState.pointerDown = true; triggerPianoKey(k); });
+        el.addEventListener('pointerenter', () => { if (pianoState.pointerDown) triggerPianoKey(k); });
+        kWrap.appendChild(el);
+        pianoState.keyEls[k.note] = el;
+      });
+      const whiteW = 100 / PIANO_WHITE.length;
+      PIANO_BLACK.forEach(k => {
+        const el = document.createElement('button');
+        el.className = 'p-black';
+        el.style.left = `${(k.afterIdx + 1) * whiteW - 2.15}%`;
+        el.innerHTML = `<span>${k.note.replace('#', '♯')}</span><span style="opacity:0.65;font-size:8px;">${k.kb}</span>`;
+        el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); pianoState.pointerDown = true; triggerPianoKey(k); });
+        el.addEventListener('pointerenter', () => { if (pianoState.pointerDown) triggerPianoKey(k); });
+        kWrap.appendChild(el);
+        pianoState.keyEls[k.note] = el;
+      });
+    }
+    updatePianoGuideUI();
+  }
+
+  function openPianoModal() {
+    pianoState.open = true;
+    buildPianoModalUI();
+    document.getElementById('pianoModal').classList.add('open');
+    sfxSparkle();
+  }
+
+  function closePianoModal() {
+    pianoState.open = false;
+    pianoState.pointerDown = false;
+    document.getElementById('pianoModal').classList.remove('open');
+    if (pianoState.notesPlayed > 0) {
+      addStars(2, getPlayer().x, getPlayer().y, '🎹');
+      state.danceTimer = 1.4;
+      showToast(`🎹 Awesome piano jam! Played ${pianoState.notesPlayed} notes in Tiffany’s Studio!`);
+      pianoState.notesPlayed = 0;
+    }
+  }
+
+  // =========================================================
+  // 2. LILLY'S INTERACTIVE ART EASEL (SAVES & DISPLAYS IN HOUSE!)
+  // =========================================================
+  const EASEL_SAVE_KEY = 'sister_fun_day_easel_art_v1';
+  const EASEL_COLORS = ['#18121f', '#5b2b8a', '#a87de0', '#39a4de', '#2c82c9', '#f3d53b', '#f39221', '#e86335', '#44b856', '#f472b6', '#8b5e3c', '#ffffff'];
+  const easelState = { open: false, color: '#5b2b8a', size: 10, eraser: false, stamp: null, drawing: false, lastX: 0, lastY: 0, history: [], hasCustomArt: false };
+
+  // Offscreen copy of the saved easel artwork so Lilly's House draws it instantaneously every frame!
+  const easelSavedCanvas = document.createElement('canvas');
+  easelSavedCanvas.width = 480;
+  easelSavedCanvas.height = 380;
+  const easelSavedCtx = easelSavedCanvas.getContext('2d');
+
+  function paintDefaultEaselArt(targetCtx) {
+    targetCtx.fillStyle = '#fffef7';
+    targetCtx.fillRect(0, 0, 480, 380);
+    drawConceptBackdrop(targetCtx, 0, 0, 480, 380, 'split');
+  }
+
+  function loadSavedEaselArt() {
+    paintDefaultEaselArt(easelSavedCtx);
+    try {
+      const dataUrl = localStorage.getItem(EASEL_SAVE_KEY);
+      if (dataUrl && typeof Image !== 'undefined') {
+        const img = new Image();
+        img.onload = () => {
+          easelSavedCtx.clearRect(0, 0, 480, 380);
+          easelSavedCtx.drawImage(img, 0, 0, 480, 380);
+          easelState.hasCustomArt = true;
+        };
+        img.src = dataUrl;
+      }
+    } catch (e) {}
+  }
+
+  function pushEaselHistory() {
+    const ec = document.getElementById('easelCanvas');
+    if (!ec) return;
+    const snap = document.createElement('canvas');
+    snap.width = ec.width; snap.height = ec.height;
+    snap.getContext('2d').drawImage(ec, 0, 0);
+    easelState.history.push(snap);
+    if (easelState.history.length > 20) easelState.history.shift();
+  }
+
+  function buildEaselPaletteUI() {
+    const pal = document.getElementById('easelPalette');
+    pal.innerHTML = '';
+    EASEL_COLORS.forEach(col => {
+      const dot = document.createElement('button');
+      dot.className = 'color-dot' + (!easelState.eraser && !easelState.stamp && easelState.color === col ? ' active' : '');
+      dot.style.background = col;
+      dot.addEventListener('click', () => {
+        easelState.color = col; easelState.eraser = false; easelState.stamp = null;
+        document.getElementById('easelEraserBtn').classList.remove('active');
+        document.querySelectorAll('#easelTools [data-stamp]').forEach(b => b.classList.remove('active'));
+        buildEaselPaletteUI();
+      });
+      pal.appendChild(dot);
+    });
+  }
+
+  function openEaselModal() {
+    easelState.open = true;
+    easelState.history = [];
+    const ec = document.getElementById('easelCanvas');
+    const ectx = ec.getContext('2d');
+    ectx.clearRect(0, 0, ec.width, ec.height);
+    ectx.drawImage(easelSavedCanvas, 0, 0, ec.width, ec.height);
+    buildEaselPaletteUI();
+    document.getElementById('easelModal').classList.add('open');
+    sfxSparkle();
+  }
+
+  function saveEaselArt() {
+    const ec = document.getElementById('easelCanvas');
+    easelSavedCtx.clearRect(0, 0, 480, 380);
+    easelSavedCtx.drawImage(ec, 0, 0, 480, 380);
+    easelState.hasCustomArt = true;
+    try { localStorage.setItem(EASEL_SAVE_KEY, ec.toDataURL('image/png')); } catch (e) {}
+    easelState.open = false;
+    document.getElementById('easelModal').classList.remove('open');
+    sfxSparkle();
+    addStars(3, getPlayer().x, getPlayer().y, '🎨');
+    showToast('🎨 Saved! Your custom painting is now hanging LIVE on Lilly’s Art Easel!');
+  }
+
+  // =========================================================
+  // 3. MOUNTAIN GONDOLA RIDE & DOWNHILL SKIING MINIGAME!
+  // =========================================================
+  const skiState = {
+    open: false, phase: 'gondola', // 'gondola' | 'summit' | 'ski'
+    rafId: null, lastTs: 0, gondolaT: 0,
+    altitude: 1000, score: 0, playerX: 280, vx: 0,
+    jumpTimer: 0, stumbleTimer: 0,
+    leftHeld: false, rightHeld: false, targetX: null,
+    objects: [], tracks: [], bursts: [], spawnTimer: 0
+  };
+
+  function updateSkiButtons() {
+    document.getElementById('skiSkipBtn').style.display = skiState.phase === 'gondola' ? 'inline-block' : 'none';
+    document.getElementById('skiStartRunBtn').style.display = skiState.phase === 'summit' ? 'inline-block' : 'none';
+    document.getElementById('skiLeftBtn').style.display = skiState.phase === 'ski' ? 'inline-block' : 'none';
+    document.getElementById('skiRightBtn').style.display = skiState.phase === 'ski' ? 'inline-block' : 'none';
+    const title = document.getElementById('skiModalTitle');
+    if (skiState.phase === 'gondola') title.textContent = '🚡 Riding Gondola Up to Starlight Peak!';
+    else if (skiState.phase === 'summit') title.textContent = '🏔️ Starlight Mountain Summit (1,000m)!';
+    else title.textContent = '⛷️ Downhill Ski Run Back to Sister Town!';
+  }
+
+  function openGondolaSki() {
+    skiState.open = true;
+    skiState.phase = 'gondola';
+    skiState.gondolaT = 0;
+    skiState.altitude = 1000;
+    skiState.score = 0;
+    skiState.playerX = 280;
+    skiState.vx = 0;
+    skiState.jumpTimer = 0;
+    skiState.stumbleTimer = 0;
+    skiState.objects = [];
+    skiState.tracks = [];
+    skiState.bursts = [];
+    skiState.spawnTimer = 0.25;
+    skiState.leftHeld = false;
+    skiState.rightHeld = false;
+    skiState.targetX = null;
+    skiState.lastTs = performance.now();
+    updateSkiButtons();
+    document.getElementById('skiScoreLabel').textContent = '⭐ Ski Stars: 0';
+    document.getElementById('skiElevationLabel').textContent = '🚡 Riding Gondola: 0m / 1,000m';
+    document.getElementById('skiModal').classList.add('open');
+    if (skiState.rafId) cancelAnimationFrame(skiState.rafId);
+    skiState.rafId = requestAnimationFrame(skiLoop);
+    sfxSparkle();
+  }
+
+  function startSkiDescent() {
+    skiState.phase = 'ski';
+    skiState.altitude = 1000;
+    skiState.score = 0;
+    skiState.playerX = 280;
+    skiState.objects = [];
+    skiState.tracks = [];
+    skiState.bursts = [];
+    skiState.spawnTimer = 0.2;
+    updateSkiButtons();
+    sfxSparkle();
+  }
+
+  function finishSkiToTown(completedRun) {
+    skiState.open = false;
+    if (skiState.rafId) { cancelAnimationFrame(skiState.rafId); skiState.rafId = null; }
+    document.getElementById('skiModal').classList.remove('open');
+    // Land Tiffany & Lilly smoothly at the Ski Finish Landing back in Sister Town!
+    state.scene = 'town';
+    state.walkTarget = null;
+    const p = getPlayer(), o = getOtherSister();
+    p.x = 2465; p.y = 615;
+    o.x = 2415; o.y = 620;
+    updateHUD();
+    if (completedRun) {
+      const earned = Math.max(5, skiState.score);
+      addStars(earned, p.x, p.y, '⛷️');
+      addItemToBag('warm_cocoa', 1, true);
+      sfxSparkle();
+      showToast(`⛷️ Awesome Ski Run back to Town! Earned +${earned} ⭐ & +1 Warm Cocoa in 🎒 Bag!`);
+    }
+  }
+
+  function skiLoop(ts) {
+    if (!skiState.open) return;
+    const dt = Math.min(0.05, (ts - skiState.lastTs) / 1000);
+    skiState.lastTs = ts;
+
+    const sc = document.getElementById('skiCanvas');
+    const sctx = sc.getContext('2d');
+    const W = sc.width, H = sc.height;
+
+    if (skiState.phase === 'gondola') {
+      skiState.gondolaT = Math.min(1, skiState.gondolaT + dt / 4.2);
+      document.getElementById('skiElevationLabel').textContent = `🚡 Gondola Climbing: ${Math.round(skiState.gondolaT * 1000)}m / 1,000m`;
+      if (skiState.gondolaT >= 1) {
+        skiState.phase = 'summit';
+        updateSkiButtons();
+        sfxSparkle();
+      }
+      // Scenic Hand-Inked Gondola Ride Drawing!
+      const g = sctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#7ec8f2'); g.addColorStop(1, '#eefafd');
+      sctx.fillStyle = g; sctx.fillRect(0, 0, W, H);
+      drawSketchCloud(sctx, 110, 72, 0.75); drawSketchCloud(sctx, 430, 58, 0.7);
+      // Distant snowy mountain slope
+      sctx.fillStyle = '#e0f2fe'; sctx.strokeStyle = INK; sctx.lineWidth = 3;
+      sctx.beginPath(); sctx.moveTo(0, H); sctx.lineTo(130, 260); sctx.lineTo(440, 88); sctx.lineTo(W, 110); sctx.lineTo(W, H); sctx.closePath(); sctx.fill(); sctx.stroke();
+      // Snowy summit cap + tiny town houses & beach below!
+      sctx.fillStyle = '#ffffff';
+      sctx.beginPath(); sctx.moveTo(315, 155); sctx.lineTo(440, 88); sctx.lineTo(W, 110); sctx.lineTo(W, 185); sctx.closePath(); sctx.fill();
+      drawRR(26, 336, 46, 36, 6, '#532d7c', INK, 2, sctx);
+      drawRR(84, 340, 46, 32, 6, '#39a4de', INK, 2, sctx);
+      sctx.fillStyle = '#fde68a'; sctx.fillRect(145, 356, 120, 44);
+      sctx.fillStyle = '#38bdf8'; sctx.fillRect(265, 366, 130, 34);
+
+      // Diagonal Gondola Cable & Support Towers
+      sctx.strokeStyle = INK; sctx.lineWidth = 3;
+      sctx.beginPath(); sctx.moveTo(30, 315); sctx.lineTo(525, 84); sctx.stroke();
+      [180, 380].forEach((tx, i) => {
+        const ty = 315 + ((tx - 30) / 495) * (84 - 315);
+        sctx.strokeStyle = '#475569'; sctx.lineWidth = 6;
+        sctx.beginPath(); sctx.moveTo(tx, ty); sctx.lineTo(tx, ty + 110); sctx.stroke();
+      });
+
+      // Swinging Gondola Cabin with Tiffany & Lilly inside!
+      const gx = 55 + skiState.gondolaT * 430;
+      const gy = 303 + skiState.gondolaT * (98 - 303);
+      const sway = Math.sin(ts / 340) * 0.08;
+      sctx.save();
+      sctx.translate(gx, gy);
+      sctx.rotate(sway);
+      sctx.strokeStyle = INK; sctx.lineWidth = 3;
+      sctx.beginPath(); sctx.moveTo(0, 0); sctx.lineTo(0, 26); sctx.stroke();
+      drawRR(-44, 24, 88, 66, 14, '#e86335', INK, 3, sctx);
+      drawRR(-36, 32, 72, 34, 8, '#e0f2fe', INK, 2.2, sctx);
+      // Cute mini Tiffany & Lilly waving from cabin window!
+      sctx.fillStyle = '#3e1d5e'; sctx.beginPath(); sctx.arc(-14, 52, 11, 0, Math.PI * 2); sctx.fill();
+      sctx.fillStyle = '#f7ebf4'; sctx.beginPath(); sctx.arc(-14, 54, 7.5, 0, Math.PI * 2); sctx.fill();
+      sctx.fillStyle = '#f5f8fc'; sctx.beginPath(); sctx.arc(14, 52, 11, 0, Math.PI * 2); sctx.fill();
+      sctx.fillStyle = '#ffeade'; sctx.beginPath(); sctx.arc(14, 54, 7.5, 0, Math.PI * 2); sctx.fill();
+      sctx.fillStyle = '#fffef7'; sctx.font = '700 10px Fredoka, sans-serif'; sctx.textAlign = 'center';
+      sctx.fillText('STARLIGHT PEAK', 0, 79);
+      sctx.restore();
+    } else if (skiState.phase === 'summit') {
+      document.getElementById('skiElevationLabel').textContent = '🏔️ Summit Reached! Ready to Ski 1,000m to Town!';
+      const g = sctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#5bb4e8'); g.addColorStop(1, '#eefafd');
+      sctx.fillStyle = g; sctx.fillRect(0, 0, W, H);
+      drawSketchCloud(sctx, 90, 62, 0.72); drawSketchCloud(sctx, 470, 74, 0.72);
+      // Snowy Summit Ridge
+      sctx.fillStyle = '#ffffff'; sctx.strokeStyle = INK; sctx.lineWidth = 3;
+      sctx.beginPath(); sctx.moveTo(0, 265); sctx.quadraticCurveTo(W / 2, 195, W, 265); sctx.lineTo(W, H); sctx.lineTo(0, H); sctx.closePath(); sctx.fill(); sctx.stroke();
+      // Summit Wooden Trail Sign
+      drawRR(200, 148, 160, 52, 10, '#9a6439', INK, 2.6, sctx);
+      sctx.fillStyle = '#fffef7'; sctx.font = '700 13px Fredoka, sans-serif'; sctx.textAlign = 'center';
+      sctx.fillText('🏔️ STARLIGHT SUMMIT', 280, 168);
+      sctx.fillStyle = '#f3d53b'; sctx.fillText('⛷️ SKI RUN → SISTER TOWN', 280, 188);
+      // Tiffany & Lilly geared up at the top!
+      drawAnimeCharacterOn(sctx, sisters.tiffany, { x: 185, y: 345, scale: 0.9, showName: true, staticPose: true, isSister: true });
+      drawAnimeCharacterOn(sctx, sisters.lilly,   { x: 375, y: 345, scale: 0.9, showName: true, staticPose: true, isSister: true });
+    } else if (skiState.phase === 'ski') {
+      // --- DOWNHILL SKIING MINIGAME LOGIC ---
+      const speed = skiState.stumbleTimer > 0 ? 150 : (skiState.jumpTimer > 0 ? 330 : 255);
+      skiState.altitude = Math.max(0, skiState.altitude - (speed * 0.165) * dt);
+      if (skiState.jumpTimer > 0) skiState.jumpTimer = Math.max(0, skiState.jumpTimer - dt);
+      if (skiState.stumbleTimer > 0) skiState.stumbleTimer = Math.max(0, skiState.stumbleTimer - dt);
+
+      let steer = 0;
+      if (skiState.leftHeld || state.keys['ArrowLeft'] || state.keys['KeyA']) steer -= 1;
+      if (skiState.rightHeld || state.keys['ArrowRight'] || state.keys['KeyD']) steer += 1;
+      if (steer !== 0) {
+        skiState.targetX = null;
+        skiState.vx = steer * 270;
+      } else if (skiState.targetX !== null) {
+        const dx = skiState.targetX - skiState.playerX;
+        skiState.vx = Math.max(-300, Math.min(300, dx * 6));
+      } else {
+        skiState.vx *= Math.pow(0.02, dt);
+      }
+      skiState.playerX = Math.max(46, Math.min(W - 46, skiState.playerX + skiState.vx * dt));
+
+      // Leave carving ski tracks!
+      skiState.tracks.push({ x: skiState.playerX, y: 120, air: skiState.jumpTimer > 0 });
+      for (let i = skiState.tracks.length - 1; i >= 0; i--) {
+        skiState.tracks[i].y -= speed * dt;
+        if (skiState.tracks[i].y < -10) skiState.tracks.splice(i, 1);
+      }
+
+      // Spawn Slalom Gates, Stars, Jump Ramps & Snowy Pines/Snowmen
+      skiState.spawnTimer -= dt;
+      if (skiState.spawnTimer <= 0 && skiState.altitude > 65) {
+        skiState.spawnTimer = 0.42 + Math.random() * 0.34;
+        const r = Math.random();
+        if (r < 0.25) skiState.objects.push({ type: 'gate', x: 110 + Math.random() * (W - 220), y: H + 30, hit: false });
+        else if (r < 0.50) skiState.objects.push({ type: 'star', x: 65 + Math.random() * (W - 130), y: H + 30, hit: false });
+        else if (r < 0.65) skiState.objects.push({ type: 'ramp', x: 95 + Math.random() * (W - 190), y: H + 30, hit: false });
+        else skiState.objects.push({ type: r < 0.85 ? 'tree' : 'snowman', x: 60 + Math.random() * (W - 120), y: H + 30, hit: false });
+      }
+
+      // Move & Collide Objects
+      for (let i = skiState.objects.length - 1; i >= 0; i--) {
+        const ob = skiState.objects[i];
+        ob.y -= speed * dt;
+        if (!ob.hit && Math.abs(ob.y - 120) < 26) {
+          const dx = Math.abs(ob.x - skiState.playerX);
+          if (ob.type === 'gate' && dx < 54) {
+            ob.hit = true; skiState.score += 3; sfxSparkle();
+            skiState.bursts.push({ x: skiState.playerX, y: 95, text: 'NICE GATE! +3 ⭐', col: '#44b856', life: 1.0 });
+          } else if (ob.type === 'star' && dx < 36) {
+            ob.hit = true; skiState.score += 2; sfxSparkle();
+            skiState.bursts.push({ x: ob.x, y: 95, text: '+2 ⭐', col: '#f3d53b', life: 0.9 });
+          } else if (ob.type === 'ramp' && dx < 40 && skiState.jumpTimer <= 0) {
+            ob.hit = true; skiState.jumpTimer = 0.85; skiState.score += 5; sfxBounce();
+            skiState.bursts.push({ x: skiState.playerX, y: 85, text: 'AWESOME AIR! +5 ⭐', col: '#39a4de', life: 1.1 });
+          } else if ((ob.type === 'tree' || ob.type === 'snowman') && dx < 28 && skiState.jumpTimer <= 0) {
+            ob.hit = true; skiState.stumbleTimer = 0.55; sfxBounce();
+            skiState.bursts.push({ x: skiState.playerX, y: 92, text: 'Whoops! ❄️', col: '#e86335', life: 0.8 });
+          }
+        }
+        if (ob.y < -60) skiState.objects.splice(i, 1);
+      }
+
+      for (let i = skiState.bursts.length - 1; i >= 0; i--) {
+        skiState.bursts[i].y -= 35 * dt; skiState.bursts[i].life -= dt * 1.1;
+        if (skiState.bursts[i].life <= 0) skiState.bursts.splice(i, 1);
+      }
+
+      // Draw Snowy Downhill Slope
+      sctx.fillStyle = '#f2faff'; sctx.fillRect(0, 0, W, H);
+      // Soft side snowbanks
+      sctx.fillStyle = '#d8eefc'; sctx.fillRect(0, 0, 26, H); sctx.fillRect(W - 26, 0, 26, H);
+      // Twin carving ski tracks!
+      sctx.strokeStyle = 'rgba(120, 165, 205, 0.55)'; sctx.lineWidth = 2.5;
+      for (let i = 1; i < skiState.tracks.length; i++) {
+        const a = skiState.tracks[i - 1], b = skiState.tracks[i];
+        if (a.air || b.air) continue;
+        sctx.beginPath();
+        sctx.moveTo(a.x - 8, a.y); sctx.lineTo(b.x - 8, b.y);
+        sctx.moveTo(a.x + 8, a.y); sctx.lineTo(b.x + 8, b.y);
+        sctx.stroke();
+      }
+
+      // Draw Slope Objects
+      skiState.objects.forEach(ob => {
+        if (ob.type === 'gate') {
+          [-48, 48].forEach((ox, idx) => {
+            sctx.strokeStyle = INK; sctx.lineWidth = 3;
+            sctx.beginPath(); sctx.moveTo(ob.x + ox, ob.y + 14); sctx.lineTo(ob.x + ox, ob.y - 26); sctx.stroke();
+            sctx.fillStyle = ob.hit ? '#44b856' : (idx === 0 ? '#e86335' : '#39a4de');
+            sctx.beginPath(); sctx.moveTo(ob.x + ox, ob.y - 26); sctx.lineTo(ob.x + ox + 18, ob.y - 18); sctx.lineTo(ob.x + ox, ob.y - 10); sctx.closePath(); sctx.fill(); sctx.stroke();
+          });
+        } else if (ob.type === 'star' && !ob.hit) {
+          drawSketchStar(sctx, ob.x, ob.y, 13, '#f3d53b', true, ts / 350);
+        } else if (ob.type === 'ramp') {
+          drawRR(ob.x - 30, ob.y - 10, 60, 24, 6, '#7ec8f2', INK, 2.4, sctx);
+          sctx.fillStyle = '#fff'; sctx.font = '700 10px Fredoka, sans-serif'; sctx.textAlign = 'center';
+          sctx.fillText('▲ JUMP ▲', ob.x, ob.y + 5);
+        } else if (ob.type === 'tree') {
+          sctx.fillStyle = '#70492e'; sctx.fillRect(ob.x - 4, ob.y + 4, 8, 12);
+          sctx.fillStyle = '#2e8f3e'; sctx.strokeStyle = INK; sctx.lineWidth = 2;
+          sctx.beginPath(); sctx.moveTo(ob.x, ob.y - 26); sctx.lineTo(ob.x + 20, ob.y + 8); sctx.lineTo(ob.x - 20, ob.y + 8); sctx.closePath(); sctx.fill(); sctx.stroke();
+          sctx.fillStyle = '#fff'; sctx.beginPath(); sctx.moveTo(ob.x, ob.y - 26); sctx.lineTo(ob.x + 9, ob.y - 11); sctx.lineTo(ob.x - 9, ob.y - 11); sctx.closePath(); sctx.fill();
+        } else if (ob.type === 'snowman') {
+          sctx.fillStyle = '#fff'; sctx.strokeStyle = INK; sctx.lineWidth = 2;
+          sctx.beginPath(); sctx.arc(ob.x, ob.y + 4, 13, 0, Math.PI * 2); sctx.fill(); sctx.stroke();
+          sctx.beginPath(); sctx.arc(ob.x, ob.y - 12, 9, 0, Math.PI * 2); sctx.fill(); sctx.stroke();
+          sctx.fillStyle = '#f39221'; sctx.beginPath(); sctx.moveTo(ob.x, ob.y - 12); sctx.lineTo(ob.x + 8, ob.y - 10); sctx.lineTo(ob.x, ob.y - 8); sctx.fill();
+        }
+      });
+
+      // Finish Banner approaching Sister Town!
+      if (skiState.altitude < 75) {
+        const fy = 120 + (skiState.altitude / 75) * 280;
+        drawRR(80, fy - 20, W - 160, 34, 10, '#f3d53b', INK, 2.8, sctx);
+        sctx.fillStyle = INK; sctx.font = '700 15px Fredoka, sans-serif'; sctx.textAlign = 'center';
+        sctx.fillText('🏁 SISTER TOWN FINISH LINE! 🏁', W / 2, fy + 2);
+      }
+
+      // Draw Active Skier Sister (with skis & jump spin!)
+      const jumpLift = skiState.jumpTimer > 0 ? Math.sin((skiState.jumpTimer / 0.85) * Math.PI) * 34 : 0;
+      const tilt = Math.max(-0.26, Math.min(0.26, skiState.vx / 900));
+      sctx.save();
+      sctx.translate(skiState.playerX, 124 - jumpLift);
+      sctx.rotate(skiState.jumpTimer > 0 ? (1 - skiState.jumpTimer / 0.85) * Math.PI * 2 : tilt);
+      // Pair of colorful skis!
+      const skiCol = state.activeSister === 'tiffany' ? '#7c49a8' : '#39a4de';
+      drawRR(-13, -6, 6, 34, 3, skiCol, INK, 1.8, sctx);
+      drawRR(7, -6, 6, 34, 3, skiCol, INK, 1.8, sctx);
+      drawAnimeCharacterOn(sctx, getPlayer(), { x: 0, y: 12, scale: 0.62, showName: false, staticPose: true, isSister: true });
+      sctx.restore();
+
+      // Floating Score Captions
+      skiState.bursts.forEach(b => {
+        sctx.save(); sctx.globalAlpha = Math.max(0, b.life);
+        sctx.font = '700 16px Fredoka, sans-serif'; sctx.textAlign = 'center';
+        sctx.strokeStyle = INK; sctx.lineWidth = 3.5; sctx.strokeText(b.text, b.x, b.y);
+        sctx.fillStyle = b.col; sctx.fillText(b.text, b.x, b.y);
+        sctx.restore();
+      });
+
+      document.getElementById('skiElevationLabel').textContent = `⛷️ Distance to Town: ${Math.ceil(skiState.altitude)}m`;
+      document.getElementById('skiScoreLabel').textContent = `⭐ Ski Stars: ${skiState.score}`;
+
+      if (skiState.altitude <= 0) {
+        finishSkiToTown(true);
+        return;
+      }
+    }
+
+    skiState.rafId = requestAnimationFrame(skiLoop);
+  }
+
+  // =========================================================
   // INTERACTIVE HOTSPOTS ACROSS ALL 10 SCENES
   // =========================================================
   const SCENE_HOTSPOTS = {
     tiffany_house: [
       { x: 245, y: 280, r: 108, label: '🛏️ Bounce on Spiderweb Canopy Bed!', run: () => { sfxBounce(); state.danceTimer = 1.2; addStars(1, 245, 250, '🌙'); showToast('🛏️ Boing! Tiffany’s goth canopy bed is super cozy!'); } },
-      { x: 730, y: 270, r: 112, label: '🎸 Jam on Electric Guitar & Synth!', run: () => { sfxGuitar(); state.danceTimer = 1.5; addStars(2, 730, 240, '🎸'); showToast('🎸 Rocking out in Tiffany’s Purple Jam Studio!'); } },
+      { x: 730, y: 270, r: 118, label: '🎹 Play Full 2-Octave Piano & Synth!', run: openPianoModal },
       { x: 1215, y: 270, r: 105, label: '🛋️ Relax on Velvet Bat-Cat Sofa!', run: () => { sfxSparkle(); addStars(1, 1215, 245, '💜'); showToast('🐈‍⬛ Lounging on Tiffany’s plush velvet sofa with Shadow!'); } },
       { x: 240, y: 740, r: 110, label: '🍪 Eat Moon Cookies & Grab Punch!', run: () => { addItemToBag('berry_punch', 1, true); collectShopFood('moon_cookie', 240, 710, '🍪 Munching Moon Cookies! (+1 Cookie & +1 Purple Berry Punch saved in 🎒 Bag!)'); } },
       { x: 1205, y: 720, r: 110, label: '🔥 Warm Up by the Purple Fireplace!', run: () => { sfxSparkle(); addStars(1, 1205, 690, '🔥'); showToast('🔥 Cozy twilight fire in Tiffany’s Stone Hearth Parlor!'); } }
@@ -2044,7 +2805,8 @@
       { x: 245, y: 280, r: 108, label: '☁️ Jump on Fluffy Cloud Bed!', run: () => { sfxBounce(); state.danceTimer = 1.2; addStars(1, 245, 250, '☁️'); showToast('☁️ Bouncing on Lilly’s dreamy cloud bed!'); } },
       { x: 730, y: 275, r: 112, label: '🎵 Sing at Living Room Karaoke!', run: () => { sfxSparkle(); state.danceTimer = 1.8; addStars(2, 730, 245, '🎵'); showToast('🎵 La la la! Cozy living-room karaoke party!'); } },
       { x: 1205, y: 295, r: 112, label: '🧁 Eat Cupcakes & Grab Warm Cocoa!', run: () => { addItemToBag('warm_cocoa', 1, true); collectShopFood('rainbow_cupcake', 1205, 265, '🧁 Yummy Rainbow Cupcake! (+1 Cupcake & +1 Warm Cocoa saved in 🎒 Bag!)'); } },
-      { x: 255, y: 730, r: 112, label: '🎨 Sketch Doodle Art & Stickers!', run: () => { collectShopGear('glitter_stickers', 255, 700, '🎨 Sketched cute hearts & grabbed Glitter Art Stickers into 🎒 Bag!'); } },
+      { x: 135, y: 710, r: 105, label: '🎨 Paint on Lilly’s Art Easel!', run: openEaselModal },
+      { x: 325, y: 715, r: 95,  label: '✨ Grab Glitter Art Stickers!', run: () => { collectShopGear('glitter_stickers', 325, 690, '🎨 Grabbed FREE Glitter Art Stickers from Lilly’s Craft Desk into 🎒 Bag!'); } },
       { x: 1205, y: 730, r: 112, label: '🌸 Water the Sunroom Flowers!', run: () => { sfxSparkle(); addStars(2, 1205, 700, '🌸'); showToast('🌸 The sunroom sunflowers & cherry blossoms sparkle brightly!'); } }
     ],
     mall: [
@@ -2125,6 +2887,23 @@
         return {
           label: '⛲ Make a Town Wish! (FREE)',
           run: () => { sfxSparkle(); addStars(2, 1150, 765, '✨'); showToast('⛲ Town Heart Fountain sparkles with anime magic!'); }
+        };
+      }
+      // Mountain Gondola Station (North-East Alpine Base!)
+      if (Math.hypot(p.x - 2635, p.y - 515) < 120) {
+        return { label: '🚡 Ride Gondola to Mountain Peak & Ski!', run: openGondolaSki };
+      }
+      // Starlight Sunny Beach Tiki Hut & Sandcastle (South-East Coast!)
+      if (Math.hypot(p.x - 2555, p.y - 885) < 110) {
+        return {
+          label: '🍧 Grab FREE Beach Gelato & Berry Punch!',
+          run: () => { addItemToBag('berry_punch', 1, true); collectShopFood('rainbow_gelato', 2555, 855, '🏖️ Eating FREE Beach Gelato! (+1 Gelato & +1 Punch in 🎒 Bag!)'); }
+        };
+      }
+      if (Math.hypot(p.x - 2650, p.y - 1255) < 115) {
+        return {
+          label: '🐚 Build Sandcastle & Find Star Shells!',
+          run: () => { sfxSparkle(); state.danceTimer = 1.4; addStars(3, 2650, 1225, '🐚'); showToast('🏰 Built a sparkling anime sandcastle on Starlight Sunny Beach!'); }
         };
       }
     }
@@ -2274,7 +3053,7 @@
       const nx = car.x + Math.cos(car.angle) * car.speed * dt;
       const ny = car.y + Math.sin(car.angle) * car.speed * dt;
 
-      let blocked = nx < 45 || nx > WORLD.w - 45 || ny < WORLD.horizonH + 25 || ny > WORLD.h - 45;
+      let blocked = nx < 45 || nx > 2460 || ny < WORLD.horizonH + 25 || ny > WORLD.h - 45;
       if (!blocked) {
         for (const b of BUILDINGS) {
           if (nx > b.x - 28 && nx < b.x + b.w + 28 && ny > b.y - 18 && ny < b.y + b.h + 20) {
@@ -2384,6 +3163,10 @@
   function canWalkTo(nx, ny) {
     if (state.scene === 'town') {
       if (nx < 30 || nx > WORLD.w - 30 || ny < WORLD.horizonH + 15 || ny > WORLD.h - 30) return false;
+      // Keep sisters off deep mountain cliffs (North-East) & deep ocean (South-East, except on the Boardwalk Pier!)
+      if (nx > 2785 && ny < 485) return false;
+      const onPier = (ny >= 1042 && ny <= 1134 && nx <= 3075);
+      if (ny > 685 && nx > 2825 && !onPier) return false;
       for (const b of BUILDINGS) {
         if (nx > b.x - 10 && nx < b.x + b.w + 10 && ny > b.y + 18 && ny < b.y + b.h - 8) return false;
       }
@@ -4397,31 +5180,169 @@
       ctx.beginPath(); ctx.arc(fl.x, fl.y, fl.size * 0.48, 0, Math.PI * 2); ctx.fill();
     }
 
-    // 3. Hand-Inked Sketchbook Sidewalks & Paved Boulevards
-    drawRR(60, 545, WORLD.w - 120, 145, 16, '#e6eef5', INK, 2.8);
-    drawRR(60, 915, WORLD.w - 120, 145, 16, '#e6eef5', INK, 2.8);
+    // 3. Hand-Inked Sketchbook Sidewalks & Paved Boulevards (Core Town x=60..2260 + East Connector to Beach & Gondola!)
+    drawRR(60, 545, 2240, 145, 16, '#e6eef5', INK, 2.8);
+    drawRR(60, 915, 2240, 145, 16, '#e6eef5', INK, 2.8);
     ctx.fillStyle = '#403b4f';
-    ctx.fillRect(75, 565, WORLD.w - 150, 105);
-    ctx.fillRect(75, 935, WORLD.w - 150, 105);
+    ctx.fillRect(75, 565, 2210, 105);
+    ctx.fillRect(75, 935, 2210, 105);
     ctx.fillRect(75, 565, 100, 475);
-    ctx.fillRect(WORLD.w - 175, 565, 100, 475);
+    ctx.fillRect(2125, 565, 100, 475);
     ctx.fillRect(1100, 565, 100, 475);
     ctx.save();
     ctx.fillStyle = tex.hatch;
-    ctx.fillRect(75, 565, WORLD.w - 150, 105);
-    ctx.fillRect(75, 935, WORLD.w - 150, 105);
+    ctx.fillRect(75, 565, 2210, 105);
+    ctx.fillRect(75, 935, 2210, 105);
     ctx.restore();
     ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
-    ctx.strokeRect(75, 565, WORLD.w - 150, 105);
-    ctx.strokeRect(75, 935, WORLD.w - 150, 105);
+    ctx.strokeRect(75, 565, 2210, 105);
+    ctx.strokeRect(75, 935, 2210, 105);
 
     ctx.strokeStyle = '#f3d53b'; ctx.lineWidth = 4; ctx.setLineDash([22, 18]);
     ctx.beginPath();
-    ctx.moveTo(125, 617); ctx.lineTo(WORLD.w - 125, 617);
-    ctx.moveTo(125, 987); ctx.lineTo(WORLD.w - 125, 987);
+    ctx.moveTo(125, 617); ctx.lineTo(2260, 617);
+    ctx.moveTo(125, 987); ctx.lineTo(2260, 987);
     ctx.moveTo(125, 617); ctx.lineTo(125, 987);
-    ctx.moveTo(WORLD.w - 125, 617); ctx.lineTo(WORLD.w - 125, 987);
+    ctx.moveTo(2175, 617); ctx.lineTo(2175, 987);
     ctx.stroke(); ctx.setLineDash([]);
+
+    // =========================================================================
+    // EASTERN TOWN EXPANSION: 🏔️ SNOWY GONDOLA BASE (NE) & 🏖️ SUNNY BEACH (SE)!
+    // =========================================================================
+    // --- A. NORTH-EAST: STARLIGHT SNOW PEAK & MOUNTAIN GONDOLA STATION (x=2295..3180, y=195..685) ---
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(2320, WORLD.horizonH); ctx.lineTo(WORLD.w, WORLD.horizonH);
+    ctx.lineTo(WORLD.w, 678); ctx.quadraticCurveTo(2560, 695, 2320, 668);
+    ctx.quadraticCurveTo(2275, 440, 2320, WORLD.horizonH);
+    ctx.closePath();
+    ctx.fillStyle = tKey === 'night' ? '#334c66' : '#eaf7ff';
+    ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.8; ctx.stroke();
+    ctx.restore();
+
+    // Towering Hand-Inked Snow-Capped Mountain Peak!
+    ctx.fillStyle = tKey === 'night' ? '#475569' : '#cbd5e1';
+    ctx.strokeStyle = INK; ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(2710, 470); ctx.lineTo(2935, 112); ctx.lineTo(3065, 58); ctx.lineTo(3180, 240); ctx.lineTo(3180, 520); ctx.lineTo(2710, 520);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Crisp White Snow Cap
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(2862, 230); ctx.lineTo(2935, 112); ctx.lineTo(3065, 58); ctx.lineTo(3154, 198);
+    ctx.lineTo(3090, 218); ctx.lineTo(3045, 185); ctx.lineTo(2970, 236); ctx.lineTo(2920, 206);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Summit Peak Flag
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(3065, 58); ctx.lineTo(3065, 26); ctx.stroke();
+    ctx.fillStyle = '#e86335';
+    ctx.beginPath(); ctx.moveTo(3065, 26); ctx.lineTo(3095, 36); ctx.lineTo(3065, 46); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Snowy Alpine Pine Trees around Gondola Base
+    [[2370, 325], [2445, 275], [2820, 540], [2950, 560], [3075, 545]].forEach(([px, py]) => {
+      ctx.fillStyle = '#70492e'; ctx.fillRect(px - 5, py + 6, 10, 16);
+      ctx.fillStyle = '#2e8f3e'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(px, py - 38); ctx.lineTo(px + 24, py + 10); ctx.lineTo(px - 24, py + 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.moveTo(px, py - 38); ctx.lineTo(px + 11, py - 15); ctx.lineTo(px - 11, py - 15); ctx.closePath(); ctx.fill();
+    });
+
+    // Ski Run Snowy Landing Slope & Finish Archway!
+    drawRR(2360, 545, 196, 112, 22, '#ffffff', '#39a4de', 2.4);
+    drawRR(2385, 548, 146, 26, 10, '#f3d53b', INK, 2.2);
+    ctx.fillStyle = INK; ctx.font = '700 12px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🏁 SKI RUN FINISH', 2458, 561);
+
+    // Cozy Wooden Gondola Base Lodge (hotspot 2635, 515)
+    drawBox3D(2548, 354, 186, 122, 18, '#a8723c', '#9a6439', '#6e4526');
+    drawRR(2540, 344, 202, 24, 8, '#ffffff', INK, 2.4); // Snowy roof eaves!
+    drawRR(2596, 404, 88, 70, 10, '#39a4de', INK, 2.4); // Gondola boarding bay
+    drawRR(2558, 368, 166, 28, 10, '#fffef7', INK, 2.2);
+    ctx.fillStyle = INK; ctx.font = '700 13px Fredoka, sans-serif'; ctx.fillText('🚡 GONDOLA TO PEAK', 2641, 382.5);
+    // Steel Gondola Cable ascending diagonally up to Starlight Peak!
+    ctx.strokeStyle = INK; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(2640, 356); ctx.lineTo(3058, 92); ctx.stroke();
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(2848, 224); ctx.lineTo(2848, 395); ctx.stroke();
+
+    // --- B. SOUTH-EAST: 🏖️ STARLIGHT SUNNY BEACH & BOARDWALK PIER (x=2295..3180, y=690..1480) ---
+    // Warm Golden Beach Sand
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(2320, 690); ctx.lineTo(WORLD.w, 690); ctx.lineTo(WORLD.w, WORLD.h);
+    ctx.lineTo(2320, WORLD.h); ctx.quadraticCurveTo(2275, 1080, 2320, 690);
+    ctx.closePath();
+    ctx.fillStyle = tKey === 'night' ? '#8c7a5b' : '#fde8b0';
+    ctx.fill();
+    ctx.fillStyle = tex.paper; ctx.globalAlpha = 0.35; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.restore();
+
+    // Sparkling Turquoise Ocean along Eastern Coastline (x=2830..3180)
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(2850, 690);
+    ctx.quadraticCurveTo(2805, 920, 2845, 1120);
+    ctx.quadraticCurveTo(2880, 1300, 2830, WORLD.h);
+    ctx.lineTo(WORLD.w, WORLD.h); ctx.lineTo(WORLD.w, 690);
+    ctx.closePath();
+    ctx.fillStyle = tKey === 'night' ? '#1d4d6e' : '#38bdf8';
+    ctx.fill();
+    ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 6; ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.restore();
+
+    // Wooden Beach Boardwalk Pier jutting out over the Ocean!
+    drawBox3D(2720, 1044, 365, 86, 12, '#d9a468', '#b07b42', '#7c5328');
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+    for (let px = 2742; px < 3080; px += 22) {
+      ctx.beginPath(); ctx.moveTo(px, 1044); ctx.lineTo(px, 1130); ctx.stroke();
+    }
+    drawRoomLabel(2920, 1034, '🌊 Starlight Beach Pier', false);
+
+    // Beach Tiki Smoothie & Gelato Stand (hotspot 2555, 885)
+    drawBox3D(2455, 742, 200, 116, 18, '#fde047', '#f39221', '#c2690c');
+    drawRR(2472, 772, 166, 60, 10, '#fffef7', INK, 2.2);
+    drawFoodItem(ctx, 'rainbow_gelato', 0, 2522, 804, 1.2);
+    drawFoodItem(ctx, 'berry_punch', 0, 2594, 804, 1.2);
+    drawRoomLabel(2555, 738, '🍧 FREE Beach Tiki Bar', false);
+
+    // Striped Beach Towels & Umbrellas (Tiffany's Goth Purple & Lilly's Sunny Stripes!)
+    drawRR(2420, 1125, 62, 110, 8, '#6b38a3', INK, 2.2);
+    ctx.fillStyle = '#361b52'; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(2452, 1130, 42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    drawSketchStar(ctx, 2452, 1130, 12, '#f3d53b', true, 0.2);
+
+    drawRR(2535, 1135, 62, 110, 8, '#39a4de', INK, 2.2);
+    ctx.fillStyle = '#f3d53b'; ctx.fillRect(2556, 1137, 20, 106);
+    ctx.fillStyle = '#f39221'; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(2566, 1140, 42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    drawSketchHeart(ctx, 2566, 1140, 12, '#fffef7', 0.1);
+
+    // Hand-Drawn Anime Sandcastle & Seashells (hotspot 2650, 1255)
+    drawBox3D(2614, 1218, 72, 48, 12, '#f7d08a', '#e6b86a', '#c99748');
+    drawRR(2610, 1196, 22, 34, 4, '#f7d08a', INK, 2);
+    drawRR(2668, 1196, 22, 34, 4, '#f7d08a', INK, 2);
+    drawRR(2638, 1184, 24, 42, 4, '#f7d08a', INK, 2);
+    ctx.fillStyle = '#e86335'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(2650, 1184); ctx.lineTo(2650, 1166); ctx.lineTo(2666, 1172); ctx.lineTo(2650, 1178); ctx.fill(); ctx.stroke();
+    drawRoomLabel(2650, 1296, '🏰 Sandcastle & Shells', false);
+
+    // Colorful Beach Ball & Swaying Palm Trees!
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(2742, 1245, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#39a4de'; ctx.beginPath(); ctx.moveTo(2742, 1245); ctx.arc(2742, 1245, 15, 0, Math.PI * 0.65); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f3d53b'; ctx.beginPath(); ctx.moveTo(2742, 1245); ctx.arc(2742, 1245, 15, Math.PI, Math.PI * 1.65); ctx.closePath(); ctx.fill();
+    [[2385, 815], [2740, 810], [2390, 1345], [2745, 1375]].forEach(([px, py]) => {
+      ctx.strokeStyle = '#9a6439'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(px, py + 24); ctx.quadraticCurveTo(px - 10, py - 10, px + 6, py - 42); ctx.stroke();
+      ctx.fillStyle = '#44b856'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      for (let f = 0; f < 5; f++) {
+        const a = -Math.PI + (f * Math.PI) / 4;
+        ctx.beginPath(); ctx.ellipse(px + 6 + Math.cos(a) * 24, py - 42 + Math.sin(a) * 14, 22, 7.5, a, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    });
 
     // Central Sister Park & Concept-Art Heart Fountain!
     drawRR(990, 710, 320, 165, 30, '#f5fcff', INK, 3);
@@ -4459,6 +5380,34 @@
     // Single fast GPU blit of the pre-baked static Town canvas!
     const townCv = getCachedScene(`town_${tKey}`, WORLD.w, WORLD.h, () => buildTownStaticLayer(tKey));
     blitCachedScene(townCv, WORLD.w, WORLD.h);
+
+    // Live Town Animations on East Coast: Animated Gondola Cabin + Lapping Beach Ocean Waves!
+    const liveMs = performance.now();
+    if (vx1 > 2580 && vy0 < 480) {
+      const gt = 0.5 + 0.5 * Math.sin(liveMs / 2400);
+      const gx = 2665 + gt * 340;
+      const gy = 340 + gt * (115 - 340);
+      ctx.save();
+      ctx.translate(gx, gy);
+      ctx.rotate(Math.sin(liveMs / 420) * 0.08);
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 16); ctx.stroke();
+      drawRR(-22, 15, 44, 34, 8, '#e86335', INK, 2.4);
+      drawRR(-16, 20, 32, 16, 4, '#e0f2fe', INK, 1.6);
+      ctx.restore();
+    }
+    if (vx1 > 2800 && vy1 > 685) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+      for (let wi = 0; wi < 6; wi++) {
+        const wy = 755 + wi * 115;
+        const wx = 2915 + Math.sin(liveMs / 550 + wi * 1.4) * 18;
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.quadraticCurveTo(wx + 24, wy - 10, wx + 48, wy);
+        ctx.quadraticCurveTo(wx + 72, wy + 10, wx + 96, wy);
+        ctx.stroke();
+      }
+    }
 
     // Batched & Viewport-Culled Swaying Grass Blades (2 strokes total instead of 210!)
     const now = performance.now() / 650;
@@ -4891,25 +5840,24 @@
       drawFoodItem(ctx, 'warm_cocoa', 0, 1218, 356, 0.95);
       drawRoomLabel(1214, 162, '🧁 Sweet Bakery Kitchen (FREE!)', false);
 
-      // Room 4: Sunny Sketchbook Art Studio
+      // Room 4: Sunny Sketchbook Art Studio (Enlarged Easel shows player's LIVE saved artwork!)
       drawRR(66, 736, 386, 152, 22, '#fffef7', INK, 2.5);
       drawSketchHeart(ctx, 148, 812, 20, '#2c82c9', -0.15);
       drawSketchHeart(ctx, 372, 812, 20, '#49a34a', 0.15);
       drawSketchCloud(ctx, 258, 812, 0.85);
       ctx.strokeStyle = '#9a6439'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(132, 622); ctx.lineTo(104, 724); ctx.moveTo(132, 622); ctx.lineTo(160, 724); ctx.stroke();
-      drawRR(94, 626, 76, 62, 6, '#fff', INK, 2.4);
-      drawConceptBackdrop(ctx, 98, 630, 68, 54, 'split');
-      drawBox3D(206, 622, 184, 66, 18, '#fff5db', '#f39221', '#d97706');
-      drawRR(226, 634, 72, 42, 4, '#fff', INK, 1.8);
-      drawSketchHeart(ctx, 262, 655, 11, '#e86335', 0.1);
-      drawRR(328, 636, 26, 32, 6, '#bae6fd', INK, 1.8);
+      ctx.beginPath(); ctx.moveTo(130, 610); ctx.lineTo(94, 728); ctx.moveTo(130, 610); ctx.lineTo(166, 728); ctx.stroke();
+      drawRR(76, 612, 108, 86, 6, '#fff', INK, 2.6);
+      drawBox3D(214, 622, 180, 66, 18, '#fff5db', '#f39221', '#d97706');
+      drawRR(232, 634, 72, 42, 4, '#fff', INK, 1.8);
+      drawSketchHeart(ctx, 268, 655, 11, '#e86335', 0.1);
+      drawRR(332, 636, 26, 32, 6, '#bae6fd', INK, 1.8);
       ['#2c82c9', '#f39221', '#44b856', '#f2c929'].forEach((col, i) => {
         ctx.strokeStyle = col; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(333 + i * 5.5, 636); ctx.lineTo(331 + i * 6, 620); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(337 + i * 5.5, 636); ctx.lineTo(335 + i * 6, 620); ctx.stroke();
       });
       drawSketchCloud(ctx, 434, 682, 0.92, '#7c49a8');
-      drawRoomLabel(268, 606, '🎨 Sunny Sketchbook Art Studio', false);
+      drawRoomLabel(268, 600, '🎨 Sunny Sketchbook Art Studio', false);
 
       // Room 5: Sunroom Flower Conservatory (butterflies animated dynamically!)
       ctx.save();
@@ -5584,6 +6532,8 @@
         ctx.fillStyle = '#f3d53b'; ctx.beginPath(); ctx.ellipse(cx, 589 + fl * 0.2, 4, 6, 0, 0, Math.PI * 2); ctx.fill();
       });
     } else if (sceneId === 'lilly_house') {
+      // Display player's LIVE saved custom artwork right on Lilly's Artist Easel!
+      ctx.drawImage(easelSavedCanvas, 82, 618, 96, 74);
       // Fluttering Conservatory Butterflies!
       for (let bi = 0; bi < 2; bi++) {
         const bx = 1120 + bi * 155 + Math.sin(now / 520 + bi * 2) * 32;
@@ -5802,6 +6752,23 @@
   // =========================================================
   window.addEventListener('keydown', e => {
     state.keys[e.code] = true;
+    if (pianoState.open) {
+      if (e.code === 'Escape') { closePianoModal(); return; }
+      if (!e.repeat) {
+        const hit = PIANO_WHITE.find(k => k.code === e.code) || PIANO_BLACK.find(k => k.code === e.code);
+        if (hit) { e.preventDefault(); triggerPianoKey(hit); }
+      }
+      return;
+    }
+    if (easelState.open) {
+      if (e.code === 'Escape') { easelState.open = false; document.getElementById('easelModal').classList.remove('open'); }
+      return;
+    }
+    if (skiState.open) {
+      if (e.code === 'Escape') finishSkiToTown(false);
+      else if (skiState.phase === 'summit' && (e.code === 'Space' || e.code === 'Enter')) startSkiDescent();
+      return;
+    }
     if (singState.open) {
       if (e.code === 'KeyA') hitSingLane(0);
       if (e.code === 'KeyS') hitSingLane(1);
@@ -5909,6 +6876,111 @@
     btn.addEventListener('pointerdown', e => { e.preventDefault(); ensureAudio(); hitCheerMove(Number(btn.dataset.move)); });
   });
 
+  // Piano Studio Listeners
+  document.getElementById('closePianoBtn').addEventListener('click', closePianoModal);
+  window.addEventListener('pointerup', () => { pianoState.pointerDown = false; easelState.drawing = false; skiState.leftHeld = false; skiState.rightHeld = false; });
+
+  // Lilly's Interactive Art Easel Listeners
+  document.getElementById('closeEaselBtn').addEventListener('click', () => {
+    easelState.open = false;
+    document.getElementById('easelModal').classList.remove('open');
+  });
+  document.getElementById('easelSaveBtn').addEventListener('click', saveEaselArt);
+  document.getElementById('easelClearBtn').addEventListener('click', () => {
+    pushEaselHistory();
+    const ec = document.getElementById('easelCanvas');
+    const ectx = ec.getContext('2d');
+    ectx.fillStyle = '#fffef7';
+    ectx.fillRect(0, 0, ec.width, ec.height);
+    sfxSparkle();
+  });
+  document.getElementById('easelUndoBtn').addEventListener('click', () => {
+    if (easelState.history.length === 0) return;
+    const prev = easelState.history.pop();
+    const ec = document.getElementById('easelCanvas');
+    const ectx = ec.getContext('2d');
+    ectx.clearRect(0, 0, ec.width, ec.height);
+    ectx.drawImage(prev, 0, 0);
+  });
+  document.querySelectorAll('#easelTools [data-size]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      easelState.size = Number(btn.dataset.size);
+      easelState.eraser = false; easelState.stamp = null;
+      document.querySelectorAll('#easelTools .tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      buildEaselPaletteUI();
+    });
+  });
+  document.getElementById('easelEraserBtn').addEventListener('click', () => {
+    easelState.eraser = true; easelState.stamp = null;
+    document.querySelectorAll('#easelTools .tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('easelEraserBtn').classList.add('active');
+    buildEaselPaletteUI();
+  });
+  document.querySelectorAll('#easelTools [data-stamp]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      easelState.stamp = btn.dataset.stamp; easelState.eraser = false;
+      document.querySelectorAll('#easelTools .tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      buildEaselPaletteUI();
+    });
+  });
+  const easelCv = document.getElementById('easelCanvas');
+  function getEaselPos(e) {
+    const r = easelCv.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * easelCv.width, y: ((e.clientY - r.top) / r.height) * easelCv.height };
+  }
+  easelCv.addEventListener('pointerdown', e => {
+    if (!easelState.open) return;
+    e.preventDefault();
+    pushEaselHistory();
+    const pt = getEaselPos(e);
+    const ectx = easelCv.getContext('2d');
+    if (easelState.stamp) {
+      ectx.font = '36px sans-serif'; ectx.textAlign = 'center'; ectx.textBaseline = 'middle';
+      ectx.fillText(easelState.stamp, pt.x, pt.y);
+      sfxSparkle();
+      return;
+    }
+    easelState.drawing = true;
+    easelState.lastX = pt.x; easelState.lastY = pt.y;
+    ectx.fillStyle = easelState.eraser ? '#fffef7' : easelState.color;
+    ectx.beginPath(); ectx.arc(pt.x, pt.y, (easelState.eraser ? 16 : easelState.size) / 2, 0, Math.PI * 2); ectx.fill();
+  });
+  easelCv.addEventListener('pointermove', e => {
+    if (!easelState.open || !easelState.drawing) return;
+    e.preventDefault();
+    const pt = getEaselPos(e);
+    const ectx = easelCv.getContext('2d');
+    ectx.strokeStyle = easelState.eraser ? '#fffef7' : easelState.color;
+    ectx.lineWidth = easelState.eraser ? 18 : easelState.size;
+    ectx.lineCap = 'round'; ectx.lineJoin = 'round';
+    ectx.beginPath(); ectx.moveTo(easelState.lastX, easelState.lastY); ectx.lineTo(pt.x, pt.y); ectx.stroke();
+    easelState.lastX = pt.x; easelState.lastY = pt.y;
+  });
+
+  // Mountain Gondola & Downhill Skiing Listeners
+  document.getElementById('closeSkiBtn').addEventListener('click', () => finishSkiToTown(false));
+  document.getElementById('skiSkipBtn').addEventListener('click', () => {
+    if (skiState.phase === 'gondola') { skiState.gondolaT = 1; skiState.phase = 'summit'; updateSkiButtons(); sfxSparkle(); }
+  });
+  document.getElementById('skiStartRunBtn').addEventListener('click', startSkiDescent);
+  document.getElementById('skiLeftBtn').addEventListener('pointerdown', e => { e.preventDefault(); skiState.leftHeld = true; });
+  document.getElementById('skiRightBtn').addEventListener('pointerdown', e => { e.preventDefault(); skiState.rightHeld = true; });
+  const skiCvEl = document.getElementById('skiCanvas');
+  skiCvEl.addEventListener('pointerdown', e => {
+    if (skiState.open && skiState.phase === 'ski') {
+      const r = skiCvEl.getBoundingClientRect();
+      skiState.targetX = ((e.clientX - r.left) / r.width) * skiCvEl.width;
+    }
+  });
+  skiCvEl.addEventListener('pointermove', e => {
+    if (skiState.open && skiState.phase === 'ski' && e.buttons) {
+      const r = skiCvEl.getBoundingClientRect();
+      skiState.targetX = ((e.clientX - r.left) / r.width) * skiCvEl.width;
+    }
+  });
+
   let chosenStarter = 'tiffany';
   document.getElementById('pickTiffanyBtn').addEventListener('click', () => {
     chosenStarter = 'tiffany';
@@ -5932,6 +7004,7 @@
 
   window.onload = () => {
     resizeCanvas();
+    loadSavedEaselArt();
     updateHUD();
     lastFrame = performance.now();
     requestAnimationFrame(gameLoop);
