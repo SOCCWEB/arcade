@@ -599,7 +599,6 @@
     <div class="hud-group">
       <div class="pill pill-free">✨ All Free!</div>
       <div class="pill" id="starsBadge">⭐ 0</div>
-      <div class="pill" id="friendsBadge">💖 0/4</div>
       <div class="pill" id="petsBadge">🐾 0/3</div>
       <button class="pill pill-bag" id="bagBtn" title="Open Backpack Inventory (Key: I or B)">🎒 Bag (0)</button>
       <button class="pill" id="mapBtn">🗺️ Map</button>
@@ -1353,7 +1352,6 @@
     else if (rMode === 'pop') { rBtn.textContent = '📻 Pop FM ♪'; rBtn.className = 'pill pill-radio-pop'; }
     else { rBtn.textContent = '🎸 Rock FM ♪'; rBtn.className = 'pill pill-radio-rock'; }
 
-    document.getElementById('friendsBadge').textContent = `💖 ${friends.filter(f => f.following).length}/4`;
     document.getElementById('petsBadge').textContent = `🐾 ${pets.filter(pt => pt.following).length}/3`;
     const totalBag = Object.values(state.inventory).reduce((a, b) => a + b, 0);
     const bagBtn = document.getElementById('bagBtn');
@@ -1646,8 +1644,14 @@
   // =========================================================
   // SCENE TRANSITIONS & CARS
   // =========================================================
+  function clearAllSeats() {
+    sisters.tiffany.seatedChair = null;
+    sisters.lilly.seatedChair = null;
+  }
+
   function enterScene(sceneId) {
     if (state.activeCar) exitCar(true);
+    clearAllSeats();
     state.scene = sceneId;
     state.walkTarget = null;
     state.waterRide = null;
@@ -1669,14 +1673,6 @@
       o.x = rm.w / 2 - 50; o.y = rm.h - 80;
     }
 
-    let idx = 0;
-    friends.forEach(f => {
-      if (f.following) {
-        f.x = p.x + (idx % 2 === 0 ? 48 : -48) * (Math.floor(idx / 2) + 1);
-        f.y = p.y - 10;
-        idx++;
-      }
-    });
     let pIdx = 0;
     pets.forEach(pt => {
       if (pt.following) {
@@ -1691,6 +1687,7 @@
   function exitToTown() {
     const prev = state.scene;
     const b = BUILDINGS.find(x => x.id === prev);
+    clearAllSeats();
     state.scene = 'town';
     state.walkTarget = null;
     state.waterRide = null;
@@ -1712,9 +1709,6 @@
         o.y = p.y;
       }
     }
-    friends.forEach((f, i) => {
-      if (f.following) { f.x = p.x + (i - 1.5) * 36; f.y = p.y + 24; }
-    });
     pets.forEach((pt, i) => {
       if (pt.following) { pt.x = p.x + (i - 1) * 30; pt.y = p.y + 38; }
     });
@@ -1723,6 +1717,7 @@
 
   function enterCar(car) {
     if (state.scene !== 'town') return;
+    clearAllSeats();
     state.activeCar = car;
     state.walkTarget = null;
     sfxHonk();
@@ -1738,7 +1733,6 @@
     p.x = Math.max(50, Math.min(WORLD.w - 50, c.x));
     p.y = Math.max(WORLD.horizonH + 35, Math.min(WORLD.h - 50, c.y + 50));
     o.x = p.x - 44; o.y = p.y;
-    friends.forEach((f, i) => { if (f.following) { f.x = p.x + (i + 1) * 34; f.y = p.y; } });
     pets.forEach((pt, i) => { if (pt.following) { pt.x = p.x - (i + 1) * 28; pt.y = p.y + 22; } });
     c.speed = 0;
     state.activeCar = null;
@@ -1755,23 +1749,6 @@
     document.getElementById('dlgText').textContent = friend.quote;
     const act = document.getElementById('dlgActions');
     act.innerHTML = '';
-
-    const followBtn = document.createElement('button');
-    followBtn.className = 'dlg-btn';
-    followBtn.textContent = friend.following ? '👋 Chill Here' : '✨ Come Hang Out With Us!';
-    followBtn.addEventListener('click', () => {
-      friend.following = !friend.following;
-      sfxSparkle();
-      if (friend.following) {
-        addStars(1, friend.x, friend.y, '💖');
-        showToast(`💖 ${friend.name} joined your fun crew!`);
-      } else {
-        showToast(`👋 ${friend.name} will relax here!`);
-      }
-      updateHUD();
-      closeDialogue();
-    });
-    act.appendChild(followBtn);
 
     const dressBtn = document.createElement('button');
     dressBtn.className = 'dlg-btn';
@@ -1798,7 +1775,7 @@
 
     const followBtn = document.createElement('button');
     followBtn.className = 'dlg-btn';
-    followBtn.textContent = pet.following ? '🛏️ Stay & Nap Here' : `🐾 Follow Me Everywhere!`;
+    followBtn.textContent = pet.following ? '🐾 Stay & Relax Here' : `🐾 Follow Me Everywhere!`;
     followBtn.addEventListener('click', () => {
       pet.following = !pet.following;
       sfxPet();
@@ -2852,6 +2829,7 @@
 
   function startWaterRide(rideType) {
     if (state.waterRide) return;
+    clearAllSeats();
     state.walkTarget = null;
     sfxBounce();
     const configs = {
@@ -2906,23 +2884,98 @@
   }
 
   // =========================================================
+  // SITTABLE CHAIRS, SOFAS, BENCHES & LOUNGERS ACROSS SCENES!
+  // =========================================================
+  const SEAT_SPOTS = {
+    tiffany_house: [
+      { id: 'th_sofa_l', x: 1102, y: 256, r: 70, label: '🛋️ Sit on Velvet Bat-Cat Sofa' },
+      { id: 'th_sofa_r', x: 1196, y: 256, r: 70, label: '🛋️ Sit on Velvet Bat-Cat Sofa' },
+      { id: 'th_din_l',  x: 133,  y: 774, r: 66, label: '🪑 Sit in Dining Chair' },
+      { id: 'th_din_r',  x: 369,  y: 774, r: 66, label: '🪑 Sit in Dining Chair' },
+      { id: 'th_arm_l',  x: 1040, y: 786, r: 72, label: '🪑 Sit in Velvet Armchair' },
+      { id: 'th_arm_r',  x: 1344, y: 786, r: 72, label: '🪑 Sit in Velvet Armchair' }
+    ],
+    lilly_house: [
+      { id: 'lh_sofa_l', x: 620,  y: 252, r: 70, label: '🛋️ Sit on Sunny Heart Sofa' },
+      { id: 'lh_sofa_r', x: 706,  y: 252, r: 70, label: '🛋️ Sit on Sunny Heart Sofa' },
+      { id: 'lh_din_l',  x: 1079, y: 368, r: 66, label: '🪑 Sit in Bakery Chair' },
+      { id: 'lh_din_r',  x: 1305, y: 368, r: 66, label: '🪑 Sit in Bakery Chair' },
+      { id: 'lh_bench',  x: 1194, y: 834, r: 76, label: '🪑 Sit on Conservatory Bench' }
+    ],
+    mall: [
+      { id: 'ml_b1', x: 648,  y: 540, r: 68, label: '🪑 Sit on Mall Bench' },
+      { id: 'ml_b2', x: 648,  y: 642, r: 68, label: '🪑 Sit on Mall Bench' },
+      { id: 'ml_b3', x: 1688, y: 540, r: 68, label: '🪑 Sit on Mall Bench' },
+      { id: 'ml_b4', x: 1688, y: 642, r: 68, label: '🪑 Sit on Mall Bench' }
+    ],
+    boutique: [
+      { id: 'bt_ott_l', x: 260,  y: 586, r: 76, label: '🪑 Sit on Velvet Ottoman' },
+      { id: 'bt_ott_r', x: 1100, y: 586, r: 76, label: '🪑 Sit on Heart Ottoman' }
+    ],
+    target: [
+      { id: 'tg_c1', x: 110, y: 798, r: 62, label: '🪑 Sit at Target Cafe Table' },
+      { id: 'tg_c2', x: 260, y: 798, r: 62, label: '🪑 Sit at Target Cafe Table' },
+      { id: 'tg_c3', x: 410, y: 798, r: 62, label: '🪑 Sit at Target Cafe Table' }
+    ],
+    water_country: [
+      { id: 'wc_l1', x: 1165, y: 775, r: 68, label: '🪑 Sit in Poolside Lounge Chair' },
+      { id: 'wc_l2', x: 1315, y: 775, r: 68, label: '🪑 Sit in Poolside Lounge Chair' },
+      { id: 'wc_l3', x: 1465, y: 775, r: 68, label: '🪑 Sit in Poolside Lounge Chair' },
+      { id: 'wc_l4', x: 1165, y: 930, r: 68, label: '🪑 Sit in Poolside Lounge Chair' },
+      { id: 'wc_l5', x: 1465, y: 930, r: 68, label: '🪑 Sit in Poolside Lounge Chair' }
+    ],
+    town: [
+      { id: 'tn_p1', x: 1045, y: 796, r: 64, label: '🪑 Sit on Sister Park Bench' },
+      { id: 'tn_p2', x: 1255, y: 796, r: 64, label: '🪑 Sit on Sister Park Bench' },
+      { id: 'tn_b1', x: 2452, y: 1192, r: 68, label: '🪑 Sit on Goth Beach Lounger' },
+      { id: 'tn_b2', x: 2566, y: 1200, r: 68, label: '🪑 Sit on Sunny Beach Lounger' }
+    ]
+  };
+
+  function sitInChair(chair) {
+    const p = getPlayer();
+    p.standX = p.x;
+    p.standY = p.y;
+    p.x = chair.x;
+    p.y = chair.y;
+    p.seatedChair = chair;
+    state.walkTarget = null;
+    sfxSparkle();
+    state.particles.push({ x: chair.x, y: chair.y - 78, vx: 0, vy: -22, life: 1.0, caption: '🪑 Cozy!' });
+    showToast(`${chair.label}! Move or press E/Space to stand up.`);
+  }
+
+  function standUpFromChair(ch = getPlayer(), silent = false) {
+    if (!ch || !ch.seatedChair) return;
+    const chair = ch.seatedChair;
+    ch.seatedChair = null;
+    if (ch.standX != null && ch.standY != null && canWalkTo(ch.standX, ch.standY)) {
+      ch.x = ch.standX;
+      ch.y = ch.standY;
+    } else if (canWalkTo(chair.x, chair.y + 34)) {
+      ch.y = chair.y + 34;
+    }
+    if (!silent) {
+      sfxBounce();
+      showToast('🧍 Stood up from chair!');
+    }
+  }
+
+  // =========================================================
   // INTERACTIVE HOTSPOTS ACROSS ALL 10 SCENES
   // =========================================================
   const SCENE_HOTSPOTS = {
     tiffany_house: [
-      { x: 245, y: 280, r: 108, label: '🛏️ Bounce on Spiderweb Canopy Bed!', run: () => { sfxBounce(); state.danceTimer = 1.2; addStars(1, 245, 250, '🌙'); showToast('🛏️ Boing! Tiffany’s goth canopy bed is super cozy!'); } },
       { x: 730, y: 270, r: 118, label: '🎹 Play Full 2-Octave Piano & Synth!', run: openPianoModal },
-      { x: 1215, y: 270, r: 105, label: '🛋️ Relax on Velvet Bat-Cat Sofa!', run: () => { sfxSparkle(); addStars(1, 1215, 245, '💜'); showToast('🐈‍⬛ Lounging on Tiffany’s plush velvet sofa with Shadow!'); } },
-      { x: 240, y: 740, r: 110, label: '🍪 Eat Moon Cookies & Grab Punch!', run: () => { addItemToBag('berry_punch', 1, true); collectShopFood('moon_cookie', 240, 710, '🍪 Munching Moon Cookies! (+1 Cookie & +1 Purple Berry Punch saved in 🎒 Bag!)'); } },
-      { x: 1205, y: 720, r: 110, label: '🔥 Warm Up by the Purple Fireplace!', run: () => { sfxSparkle(); addStars(1, 1205, 690, '🔥'); showToast('🔥 Cozy twilight fire in Tiffany’s Stone Hearth Parlor!'); } }
+      { x: 248, y: 724, r: 88, label: '🍪 Eat Moon Cookies & Grab Punch!', run: () => { addItemToBag('berry_punch', 1, true); collectShopFood('moon_cookie', 248, 700, '🍪 Munching Moon Cookies! (+1 Cookie & +1 Purple Berry Punch saved in 🎒 Bag!)'); } },
+      { x: 1192, y: 696, r: 96, label: '🔥 Warm Up by the Purple Fireplace!', run: () => { sfxSparkle(); addStars(1, 1192, 670, '🔥'); showToast('🔥 Cozy twilight fire in Tiffany’s Stone Hearth Parlor!'); } }
     ],
     lilly_house: [
-      { x: 245, y: 280, r: 108, label: '☁️ Jump on Fluffy Cloud Bed!', run: () => { sfxBounce(); state.danceTimer = 1.2; addStars(1, 245, 250, '☁️'); showToast('☁️ Bouncing on Lilly’s dreamy cloud bed!'); } },
-      { x: 730, y: 275, r: 112, label: '🎵 Sing at Living Room Karaoke!', run: () => { sfxSparkle(); state.danceTimer = 1.8; addStars(2, 730, 245, '🎵'); showToast('🎵 La la la! Cozy living-room karaoke party!'); } },
-      { x: 1205, y: 295, r: 112, label: '🧁 Eat Cupcakes & Grab Warm Cocoa!', run: () => { addItemToBag('warm_cocoa', 1, true); collectShopFood('rainbow_cupcake', 1205, 265, '🧁 Yummy Rainbow Cupcake! (+1 Cupcake & +1 Warm Cocoa saved in 🎒 Bag!)'); } },
+      { x: 868, y: 275, r: 105, label: '🎵 Sing at Living Room Karaoke!', run: () => { sfxSparkle(); state.danceTimer = 1.8; addStars(2, 868, 245, '🎵'); showToast('🎵 La la la! Cozy living-room karaoke party!'); } },
+      { x: 1192, y: 312, r: 88, label: '🧁 Eat Cupcakes & Grab Warm Cocoa!', run: () => { addItemToBag('warm_cocoa', 1, true); collectShopFood('rainbow_cupcake', 1192, 285, '🧁 Yummy Rainbow Cupcake! (+1 Cupcake & +1 Warm Cocoa saved in 🎒 Bag!)'); } },
       { x: 135, y: 710, r: 105, label: '🎨 Paint on Lilly’s Art Easel!', run: openEaselModal },
       { x: 325, y: 715, r: 95,  label: '✨ Grab Glitter Art Stickers!', run: () => { collectShopGear('glitter_stickers', 325, 690, '🎨 Grabbed FREE Glitter Art Stickers from Lilly’s Craft Desk into 🎒 Bag!'); } },
-      { x: 1205, y: 730, r: 112, label: '🌸 Water the Sunroom Flowers!', run: () => { sfxSparkle(); addStars(2, 1205, 700, '🌸'); showToast('🌸 The sunroom sunflowers & cherry blossoms sparkle brightly!'); } }
+      { x: 1192, y: 718, r: 92, label: '🌸 Water the Sunroom Flowers!', run: () => { sfxSparkle(); addStars(2, 1192, 690, '🌸'); showToast('🌸 The sunroom sunflowers & cherry blossoms sparkle brightly!'); } }
     ],
     mall: [
       // North Wing (5 Detailed Shops)
@@ -2995,6 +3048,21 @@
   function getNearestInteraction() {
     const p = getPlayer();
     if (state.activeCar) return null;
+    if (p.seatedChair) {
+      return { label: '🧍 Stand Up from Chair', run: () => standUpFromChair(p) };
+    }
+
+    const other = getOtherSister();
+    const findNearestChair = () => {
+      const chairs = SEAT_SPOTS[state.scene] || [];
+      let best = null, bestD = Infinity;
+      for (const ch of chairs) {
+        if (other.seatedChair && other.seatedChair.id === ch.id) continue;
+        const d = Math.hypot(p.x - ch.x, p.y - ch.y);
+        if (d < ch.r && d < bestD) { best = ch; bestD = d; }
+      }
+      return best ? { chair: best, dist: bestD } : null;
+    };
 
     if (state.scene === 'town') {
       for (const c of cars) {
@@ -3006,6 +3074,10 @@
         if (Math.hypot(p.x - b.doorX, p.y - b.doorY) < 82) {
           return { label: `🚪 Enter ${b.name}`, run: () => enterScene(b.id) };
         }
+      }
+      const nearTownChair = findNearestChair();
+      if (nearTownChair && nearTownChair.dist < 56) {
+        return { label: nearTownChair.chair.label, run: () => sitInChair(nearTownChair.chair) };
       }
       if (Math.hypot(p.x - 1150, p.y - 785) < 95) {
         return {
@@ -3030,6 +3102,9 @@
           run: () => { sfxSparkle(); state.danceTimer = 1.4; addStars(3, 2650, 1225, '🐚'); showToast('🏰 Built a sparkling anime sandcastle on Starlight Sunny Beach!'); }
         };
       }
+      if (nearTownChair) {
+        return { label: nearTownChair.chair.label, run: () => sitInChair(nearTownChair.chair) };
+      }
     }
 
     // Check Pets (anywhere in current scene!)
@@ -3039,11 +3114,17 @@
       }
     }
 
-    // Check Friends
+    // Check Friends (in their home scene)
     for (const f of friends) {
-      if ((f.following || f.homeScene === state.scene) && Math.hypot(p.x - f.x, p.y - f.y) < 72) {
-        return { label: `💖 Talk to ${f.name}`, run: () => openDialogue(f) };
+      if (f.homeScene === state.scene && Math.hypot(p.x - f.x, p.y - f.y) < 72) {
+        return { label: `💬 Talk to ${f.name}`, run: () => openDialogue(f) };
       }
+    }
+
+    // Check if standing right at a Chair before wandering NPCs so passing NPCs never block sitting!
+    const closeChair = findNearestChair();
+    if (closeChair && closeChair.dist < 44) {
+      return { label: closeChair.chair.label, run: () => sitInChair(closeChair.chair) };
     }
 
     // Check Town/Store NPCs
@@ -3053,7 +3134,7 @@
       }
     }
 
-    // Interior Exit & Scene Hotspots
+    // Interior Exit, Sittable Chairs & Scene Hotspots (picks whichever chair or hotspot is closest!)
     if (state.scene !== 'town') {
       const rm = getRoomSize();
       const exitX = state.scene === 'water_country' ? 1380 : rm.w / 2;
@@ -3061,10 +3142,17 @@
       if (Math.hypot(p.x - exitX, p.y - exitY) < 95) {
         return { label: state.scene === 'water_country' ? '👋 Exit via "See You Later!" Gate' : '🚪 Go Back Outside', run: exitToTown };
       }
+      let bestSpot = null, bestDist = Infinity;
       const list = SCENE_HOTSPOTS[state.scene] || [];
       for (const h of list) {
-        if (Math.hypot(p.x - h.x, p.y - h.y) < h.r) return h;
+        const d = Math.hypot(p.x - h.x, p.y - h.y);
+        if (d < h.r && d < bestDist) { bestSpot = h; bestDist = d; }
       }
+      const nearChair = findNearestChair();
+      if (nearChair && nearChair.dist < bestDist) {
+        return { label: nearChair.chair.label, run: () => sitInChair(nearChair.chair) };
+      }
+      if (bestSpot) return bestSpot;
     }
     return null;
   }
@@ -3233,7 +3321,6 @@
       if (!blocked) { car.x = nx; car.y = ny; } else { car.speed *= -0.25; }
 
       p.x = car.x; p.y = car.y; o.x = car.x; o.y = car.y;
-      friends.forEach(f => { if (f.following) { f.x = car.x; f.y = car.y; } });
       pets.forEach(pt => { if (pt.following) { pt.x = car.x; pt.y = car.y; } });
 
       if (car.speed > 120 && Math.random() < dt * 10) {
@@ -3245,31 +3332,35 @@
       }
     } else {
       let moveX = ix, moveY = iy;
-      if (moveX === 0 && moveY === 0 && state.walkTarget) {
-        const dx = state.walkTarget.x - p.x, dy = state.walkTarget.y - p.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 10) { moveX = dx / dist; moveY = dy / dist; } else { state.walkTarget = null; }
+      if (p.seatedChair && (moveX !== 0 || moveY !== 0 || state.walkTarget)) {
+        standUpFromChair(p, true);
       }
-      const len = Math.hypot(moveX, moveY);
-      const speed = 235;
-      if (len > 0.01) {
-        moveX /= len; moveY /= len;
-        if (Math.abs(moveX) > 0.1) p.dir = moveX > 0 ? 1 : -1;
-        p.bob += dt * 11;
-        const nx = p.x + moveX * speed * dt;
-        const ny = p.y + moveY * speed * dt;
-        if (canWalkTo(nx, p.y)) p.x = nx;
-        if (canWalkTo(p.x, ny)) p.y = ny;
+      if (!p.seatedChair) {
+        if (moveX === 0 && moveY === 0 && state.walkTarget) {
+          const dx = state.walkTarget.x - p.x, dy = state.walkTarget.y - p.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 10) { moveX = dx / dist; moveY = dy / dist; } else { state.walkTarget = null; }
+        }
+        const len = Math.hypot(moveX, moveY);
+        const speed = 235;
+        if (len > 0.01) {
+          moveX /= len; moveY /= len;
+          if (Math.abs(moveX) > 0.1) p.dir = moveX > 0 ? 1 : -1;
+          p.bob += dt * 11;
+          const nx = p.x + moveX * speed * dt;
+          const ny = p.y + moveY * speed * dt;
+          if (canWalkTo(nx, p.y)) p.x = nx;
+          if (canWalkTo(p.x, ny)) p.y = ny;
+        }
       }
 
-      followTarget(o, p.x, p.y, 54, 210, dt);
+      if (!o.seatedChair) {
+        followTarget(o, p.x, p.y, 54, 210, dt);
+      }
 
-      let leader = o;
-      friends.forEach(f => {
-        if (f.following) { followTarget(f, leader.x, leader.y, 48, 200, dt); leader = f; }
-        else f.bob += dt * 2.2;
-      });
+      friends.forEach(f => { f.bob += dt * 2.2; });
       // Pets happily trot right behind the crew!
+      let leader = o.seatedChair ? p : o;
       pets.forEach(pt => {
         if (pt.following) { followTarget(pt, leader.x, leader.y, 40, 215, dt); leader = pt; }
         else pt.bob += dt * 3.2;
@@ -4207,8 +4298,9 @@
     }
 
     const now = performance.now();
-    const walkWave = staticPose ? 0 : Math.sin((ch.bob || 0) * 1.15);
-    const bounce = staticPose ? 0 : (Math.abs(Math.sin(ch.bob || 0)) * 3.5 + (dance ? Math.abs(Math.sin(now / 110)) * 8 : 0));
+    const isSeated = !staticPose && !!ch.seatedChair;
+    const walkWave = (staticPose || isSeated) ? 0 : Math.sin((ch.bob || 0) * 1.15);
+    const bounce = (staticPose || isSeated) ? (isSeated ? -10 : 0) : (Math.abs(Math.sin(ch.bob || 0)) * 3.5 + (dance ? Math.abs(Math.sin(now / 110)) * 8 : 0));
     const isTiffany = ch.id === 'tiffany';
     const isLilly = ch.id === 'lilly';
     const skin = ch.skin || '#ffeade';
@@ -4217,18 +4309,20 @@
     c.translate(opts.x != null ? opts.x : ch.x, opts.y != null ? opts.y : ch.y);
     c.scale(scale, scale);
 
-    // Sketchy colored-pencil ground shadow (matching concept art!)
-    c.save();
-    c.fillStyle = isLilly ? 'rgba(96, 134, 178, 0.28)' : 'rgba(24, 16, 36, 0.34)';
-    c.beginPath();
-    c.ellipse(0, 3, isLilly ? 24 : 21, 6.5, 0, 0, Math.PI * 2);
-    c.fill();
-    c.strokeStyle = isLilly ? 'rgba(116, 152, 192, 0.5)' : 'rgba(20, 12, 30, 0.45)';
-    c.lineWidth = 1.1;
-    for (let sx = -16; sx <= 16; sx += 5) {
-      c.beginPath(); c.moveTo(sx, 6); c.lineTo(sx + 6, 0); c.stroke();
+    // Sketchy colored-pencil ground shadow (matching concept art! Subtle cushion shadow when seated)
+    if (!isSeated) {
+      c.save();
+      c.fillStyle = isLilly ? 'rgba(96, 134, 178, 0.28)' : 'rgba(24, 16, 36, 0.34)';
+      c.beginPath();
+      c.ellipse(0, 3, isLilly ? 24 : 21, 6.5, 0, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = isLilly ? 'rgba(116, 152, 192, 0.5)' : 'rgba(20, 12, 30, 0.45)';
+      c.lineWidth = 1.1;
+      for (let sx = -16; sx <= 16; sx += 5) {
+        c.beginPath(); c.moveTo(sx, 6); c.lineTo(sx + 6, 0); c.stroke();
+      }
+      c.restore();
     }
-    c.restore();
 
     c.translate(0, -bounce);
 
@@ -4274,10 +4368,38 @@
     }
 
     // -----------------------------------------
-    // 2. LEGS & BOOTS / SHOES
+    // 2. LEGS & BOOTS / SHOES (Seated Pose vs Standing Pose!)
     // -----------------------------------------
-    const legSwing = staticPose ? 0 : walkWave * 2.8;
-    if (!isLilly) {
+    const legSwing = (staticPose || isSeated) ? 0 : walkWave * 2.8;
+    if (isSeated) {
+      // Cozy seated legs gently swinging in front of the chair!
+      const dangle = Math.sin(now / 420 + (isTiffany ? 0 : 1.4)) * 2.2;
+      if (!isLilly) {
+        c.fillStyle = skin; c.strokeStyle = INK; c.lineWidth = 1.8;
+        drawRR(-11.5, -31, 7, 13, 3.2, skin, INK, 1.8, c);
+        drawRR(4.5, -31, 7, 13, 3.2, skin, INK, 1.8, c);
+        // Cute tucked boots/shoes swinging gently forward
+        [-8.5, 8.5].forEach((bx, bi) => {
+          const swingY = bi === 0 ? dangle : -dangle;
+          c.fillStyle = isTiffany ? '#3f2857' : outfit.bottom;
+          c.strokeStyle = INK; c.lineWidth = 1.9;
+          c.beginPath();
+          c.roundRect(bx - 6, -21 + swingY, 12, 11, 4);
+          c.fill(); c.stroke();
+          if (isTiffany) {
+            c.fillStyle = '#21142e';
+            c.beginPath(); c.roundRect(bx - 6.5, -13 + swingY, 13, 4.2, 2); c.fill(); c.stroke();
+          }
+        });
+      } else {
+        // Lilly's flats neatly resting forward under her seated maxi skirt
+        c.fillStyle = '#182230'; c.strokeStyle = INK; c.lineWidth = 1.6;
+        c.beginPath();
+        c.ellipse(-7, -12 + dangle * 0.5, 5.8, 3.2, 0, 0, Math.PI * 2);
+        c.ellipse(7, -12 - dangle * 0.5, 5.8, 3.2, 0, 0, Math.PI * 2);
+        c.fill(); c.stroke();
+      }
+    } else if (!isLilly) {
       // Bare legs (slender anime stance like Tiffany's concept art!)
       c.fillStyle = skin;
       c.strokeStyle = INK;
@@ -4367,15 +4489,16 @@
     c.lineWidth = 2.0;
     c.lineJoin = 'round';
     if (isLilly) {
-      // Lilly's sweeping floor-length dark navy/black maxi skirt (identical to concept art!)
-      const swayHem = staticPose ? 0 : walkWave * 2.2;
+      // Lilly's sweeping floor-length dark navy/black maxi skirt (draped neatly over lap when seated!)
+      const swayHem = (staticPose || isSeated) ? 0 : walkWave * 2.2;
+      const hemY = isSeated ? -13 : -1;
       c.beginPath();
       c.moveTo(-9.5, -53);
       c.lineTo(9.5, -53);
-      c.bezierCurveTo(14, -36, 19 + swayHem, -14, 24 + swayHem, -1);
-      c.quadraticCurveTo(12, 2.5, 0, 1.5);
-      c.quadraticCurveTo(-12, 2.5, -24 + swayHem, -1);
-      c.bezierCurveTo(-19 + swayHem, -14, -14, -36, -9.5, -53);
+      c.bezierCurveTo(14, -36, 19 + swayHem, isSeated ? -22 : -14, (isSeated ? 20 : 24) + swayHem, hemY);
+      c.quadraticCurveTo(12, hemY + 3.5, 0, hemY + 2.5);
+      c.quadraticCurveTo(-12, hemY + 3.5, -(isSeated ? 20 : 24) + swayHem, hemY);
+      c.bezierCurveTo(-19 + swayHem, isSeated ? -22 : -14, -14, -36, -9.5, -53);
       c.closePath();
       c.fill();
 
@@ -5590,6 +5713,11 @@
     ctx.fillStyle = '#8ad6f5'; ctx.strokeStyle = INK; ctx.lineWidth = 3.2;
     ctx.beginPath(); ctx.arc(1150, 792, 48, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     drawSketchHeart(ctx, 1150, 792, 20, '#e86335', 0);
+    // Cozy Sittable Park Benches flanking Sister Park Heart Fountain!
+    [1018, 1228].forEach(bx => {
+      drawBox3D(bx, 782, 54, 26, 8, '#fde68a', '#d99a5b', '#9a6439');
+      drawRR(bx + 4, 786, 46, 8, 3, '#fff7cf', INK, 1.4);
+    });
 
     // 4. 2.5D Hand-Inked Buildings (pre-baked into static town cache!)
     BUILDINGS.forEach(drawBuilding3D);
@@ -5691,7 +5819,7 @@
       }
     });
     friends.forEach(f => {
-      if ((f.homeScene === 'town' || f.following) && !(f.following && state.activeCar) && f.x >= vx0 && f.x <= vx1 && f.y >= vy0 && f.y <= vy1) {
+      if (f.homeScene === 'town' && f.x >= vx0 && f.x <= vx1 && f.y >= vy0 && f.y <= vy1) {
         drawList.push({ y: f.y, fn: () => drawAnimeCharacter(f, false, false) });
       }
     });
@@ -7274,7 +7402,7 @@
       }
     });
     friends.forEach(f => {
-      if ((f.homeScene === state.scene || f.following) && f.x >= vx0 && f.x <= vx1 && f.y >= vy0 && f.y <= vy1) {
+      if (f.homeScene === state.scene && f.x >= vx0 && f.x <= vx1 && f.y >= vy0 && f.y <= vy1) {
         drawList.push({ y: f.y, fn: () => drawAnimeCharacter(f, false, false) });
       }
     });
